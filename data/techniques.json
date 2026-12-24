@@ -14,5 +14,1248 @@
     "notes": "Add a position vector before projecting tokens to queries and keys.",
     "complexity": "O(nd) work · O(nd) table",
     "state": "Unchanged"
+  },
+  {
+    "id": "techniques-learned-absolute-embeddings",
+    "name": "Learned absolute embeddings",
+    "family": "Position",
+    "year": 2018,
+    "source": "https://arxiv.org/abs/1810.04805",
+    "adopters": [
+      "BERT",
+      "GPT-2"
+    ],
+    "formula": "x′ = x + Pₜ",
+    "intuition": "Look up a trainable vector for each position.",
+    "tradeoff": "Unseen positions need new rows.",
+    "notes": "Use consistent position indices at prefill and decode. With a rolling cache, the physical slot can differ from the token’s logical position.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-rotary-position-embeddings-rope",
+    "name": "Rotary position embeddings (RoPE)",
+    "family": "Position",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2104.09864",
+    "adopters": [
+      "Llama 2",
+      "RoFormer"
+    ],
+    "formula": "θᵢ = t·10000^(−2i/d)",
+    "intuition": "Rotate every channel pair at its own frequency.",
+    "tradeoff": "Changing the base changes learned phase relationships.",
+    "notes": "Use consistent position indices at prefill and decode. With a rolling cache, the physical slot can differ from the token’s logical position.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-position-interpolation",
+    "name": "Position interpolation",
+    "family": "Position",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2306.15595",
+    "adopters": [
+      "LLaMA PI"
+    ],
+    "formula": "t′ = t/s",
+    "intuition": "Compress long positions into the training range.",
+    "tradeoff": "Nearby positions become harder to distinguish.",
+    "notes": "Use consistent position indices at prefill and decode. With a rolling cache, the physical slot can differ from the token’s logical position.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-ntk-aware-scaling",
+    "name": "NTK-aware scaling",
+    "family": "Position",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2309.00071",
+    "adopters": [
+      "YaRN Llama"
+    ],
+    "formula": "b′ = b·s^(d/(d−2))",
+    "intuition": "Stretch low frequencies more than high ones.",
+    "tradeoff": "Some frequencies still extrapolate.",
+    "notes": "Use consistent position indices at prefill and decode. With a rolling cache, the physical slot can differ from the token’s logical position.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-yarn",
+    "name": "YaRN",
+    "family": "Position",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2309.00071",
+    "adopters": [
+      "YaRN Llama"
+    ],
+    "formula": "ω′ = (1−γ)ω/s + γω",
+    "intuition": "Blend interpolation and extrapolation by wavelength and rescale attention.",
+    "tradeoff": "Requires schedule and temperature choices.",
+    "notes": "Use consistent position indices at prefill and decode. With a rolling cache, the physical slot can differ from the token’s logical position.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-alibi",
+    "name": "ALiBi",
+    "family": "Position",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2108.12409",
+    "adopters": [
+      "BLOOM"
+    ],
+    "formula": "bᵢⱼ = −mₕ(i−j)",
+    "intuition": "Subtract a distance penalty from causal scores.",
+    "tradeoff": "Distant keys face a bias.",
+    "notes": "Use consistent position indices at prefill and decode. With a rolling cache, the physical slot can differ from the token’s logical position.",
+    "complexity": "O(hn²) additions · O(h) slopes",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-nope",
+    "name": "NoPE",
+    "family": "Position",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2305.19466",
+    "adopters": [
+      "NoPE Transformers"
+    ],
+    "formula": "x′ = x",
+    "intuition": "Rely on causal order instead of explicit position vectors.",
+    "tradeoff": "Order can be ambiguous in shallow layers.",
+    "notes": "Use consistent position indices at prefill and decode. With a rolling cache, the physical slot can differ from the token’s logical position.",
+    "complexity": "No added work or memory",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-xpos",
+    "name": "xPos",
+    "family": "Position",
+    "year": 2022,
+    "source": "https://arxiv.org/abs/2212.10554",
+    "adopters": [
+      "LEX Transformer"
+    ],
+    "formula": "q′ = ζᵗRₜq, k′ = ζ⁻ᵗRₜk",
+    "intuition": "Pair rotary phases with reciprocal scales.",
+    "tradeoff": "Extreme scales need numerical care.",
+    "notes": "Use consistent position indices at prefill and decode. With a rolling cache, the physical slot can differ from the token’s logical position.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-fire",
+    "name": "FIRE",
+    "family": "Position",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2310.04418",
+    "adopters": [
+      "FIRE Transformer"
+    ],
+    "formula": "b = f(log(1+cΔ)/log(1+c max(i,L)))",
+    "intuition": "Learn a bias from normalized log distance.",
+    "tradeoff": "Per-pair network adds cost.",
+    "notes": "Use consistent position indices at prefill and decode. With a rolling cache, the physical slot can differ from the token’s logical position.",
+    "complexity": "O(n²) bias evaluations · O(hn²)",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-t5-relative-bias",
+    "name": "T5 relative bias",
+    "family": "Position",
+    "year": 2019,
+    "source": "https://arxiv.org/abs/1910.10683",
+    "adopters": [
+      "T5"
+    ],
+    "formula": "b = table[bucket(Δ)]",
+    "intuition": "Use fine bins nearby and logarithmic bins farther away.",
+    "tradeoff": "Distant offsets can share a bin.",
+    "notes": "Use consistent position indices at prefill and decode. With a rolling cache, the physical slot can differ from the token’s logical position.",
+    "complexity": "O(hn²) lookups · O(hn²) explicit",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-shaw-relative-embeddings",
+    "name": "Shaw relative embeddings",
+    "family": "Position",
+    "year": 2018,
+    "source": "https://arxiv.org/abs/1803.02155",
+    "adopters": [
+      "Shaw NMT"
+    ],
+    "formula": "a = E[clip(i−j,−k,k)]",
+    "intuition": "Give nearby relative offsets distinct learned vectors.",
+    "tradeoff": "Clipping discards exact long distances.",
+    "notes": "Use consistent position indices at prefill and decode. With a rolling cache, the physical slot can differ from the token’s logical position.",
+    "complexity": "O(n²d) work · O(kd) table",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-longrope",
+    "name": "LongRoPE",
+    "family": "Position",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2402.13753",
+    "adopters": [
+      "LongRoPE"
+    ],
+    "formula": "θ′ᵢ = θᵢ/λᵢ",
+    "intuition": "Search for nonuniform interpolation factors across dimensions.",
+    "tradeoff": "Search requires validation sequences.",
+    "notes": "Use consistent position indices at prefill and decode. With a rolling cache, the physical slot can differ from the token’s logical position.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-layernorm",
+    "name": "LayerNorm",
+    "family": "Normalization",
+    "year": 2016,
+    "source": "https://arxiv.org/abs/1607.06450",
+    "adopters": [
+      "BERT"
+    ],
+    "formula": "γ(x−μ)/√(var(x)+ε) + β",
+    "intuition": "Center and rescale features for each token.",
+    "tradeoff": "Two statistics must be computed.",
+    "notes": "Reduce across the feature axis for each token. Small positive epsilon terms are implicit in denominators. Residual placement determines which path carries unscaled gradients.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-rmsnorm",
+    "name": "RMSNorm",
+    "family": "Normalization",
+    "year": 2019,
+    "source": "https://arxiv.org/abs/1910.07467",
+    "adopters": [
+      "Llama 2",
+      "T5"
+    ],
+    "formula": "γx/√(mean(x²)+ε)",
+    "intuition": "Rescale by root mean square without centering.",
+    "tradeoff": "Preserves mean offsets.",
+    "notes": "Reduce across the feature axis for each token. Small positive epsilon terms are implicit in denominators. Residual placement determines which path carries unscaled gradients.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-pre-norm",
+    "name": "Pre-norm",
+    "family": "Normalization",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2002.04745",
+    "adopters": [
+      "GPT-2"
+    ],
+    "formula": "y = x + F(N(x))",
+    "intuition": "Normalize before the sublayer to preserve a direct gradient path.",
+    "tradeoff": "Residual magnitudes can grow.",
+    "notes": "Reduce across the feature axis for each token. Small positive epsilon terms are implicit in denominators. Residual placement determines which path carries unscaled gradients.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-post-norm",
+    "name": "Post-norm",
+    "family": "Normalization",
+    "year": 2017,
+    "source": "https://arxiv.org/abs/1706.03762",
+    "adopters": [
+      "Transformer",
+      "BERT"
+    ],
+    "formula": "y = N(x + F(x))",
+    "intuition": "Normalize the combined residual and update.",
+    "tradeoff": "Deep stacks may need warmup.",
+    "notes": "Reduce across the feature axis for each token. Small positive epsilon terms are implicit in denominators. Residual placement determines which path carries unscaled gradients.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-qk-norm",
+    "name": "QK-norm",
+    "family": "Normalization",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2010.04245",
+    "adopters": [
+      "QKNorm"
+    ],
+    "formula": "s = g(q/‖q‖)·(k/‖k‖)",
+    "intuition": "Bound score growth with normalized head vectors.",
+    "tradeoff": "Removes norm-based confidence.",
+    "notes": "Reduce across the feature axis for each token. Small positive epsilon terms are implicit in denominators. Residual placement determines which path carries unscaled gradients.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-deepnorm",
+    "name": "DeepNorm",
+    "family": "Normalization",
+    "year": 2022,
+    "source": "https://arxiv.org/abs/2203.00555",
+    "adopters": [
+      "DeepNet"
+    ],
+    "formula": "y = LN(αx + F(x))",
+    "intuition": "Pair residual scaling with depth-dependent initialization.",
+    "tradeoff": "Coefficients depend on architecture.",
+    "notes": "Reduce across the feature axis for each token. Small positive epsilon terms are implicit in denominators. Residual placement determines which path carries unscaled gradients.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-dynamic-tanh-dyt",
+    "name": "Dynamic Tanh (DyT)",
+    "family": "Normalization",
+    "year": 2025,
+    "source": "https://arxiv.org/abs/2503.10622",
+    "adopters": [
+      "DyT ViT"
+    ],
+    "formula": "y = γ tanh(αx) + β",
+    "intuition": "Learn a bounded substitute for normalization statistics.",
+    "tradeoff": "Saturation shrinks gradients.",
+    "notes": "Reduce across the feature axis for each token. Small positive epsilon terms are implicit in denominators. Residual placement determines which path carries unscaled gradients.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-peri-ln",
+    "name": "Peri-LN",
+    "family": "Normalization",
+    "year": 2025,
+    "source": "https://arxiv.org/abs/2502.02732",
+    "adopters": [
+      "Peri-LN Transformer"
+    ],
+    "formula": "y = x + N₂(F(N₁(x)))",
+    "intuition": "Normalize the input and output of each residual branch.",
+    "tradeoff": "Extra normalization increases traffic.",
+    "notes": "Reduce across the feature axis for each token. Small positive epsilon terms are implicit in denominators. Residual placement determines which path carries unscaled gradients.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-scalenorm",
+    "name": "ScaleNorm",
+    "family": "Normalization",
+    "year": 2019,
+    "source": "https://arxiv.org/abs/1910.05895",
+    "adopters": [
+      "ScaleNorm NMT"
+    ],
+    "formula": "y = gx/‖x‖",
+    "intuition": "Learn one target norm for a whole vector.",
+    "tradeoff": "Less channel flexibility.",
+    "notes": "Reduce across the feature axis for each token. Small positive epsilon terms are implicit in denominators. Residual placement determines which path carries unscaled gradients.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-prmsnorm",
+    "name": "pRMSNorm",
+    "family": "Normalization",
+    "year": 2019,
+    "source": "https://arxiv.org/abs/1910.07467",
+    "adopters": [
+      "pRMSNorm"
+    ],
+    "formula": "y = γx/RMS(x[:p])",
+    "intuition": "Estimate scale from a subset of channels.",
+    "tradeoff": "Nonrepresentative subsets bias the estimate.",
+    "notes": "Reduce across the feature axis for each token. Small positive epsilon terms are implicit in denominators. Residual placement determines which path carries unscaled gradients.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-fixnorm",
+    "name": "FixNorm",
+    "family": "Normalization",
+    "year": 2019,
+    "source": "https://arxiv.org/abs/1910.05895",
+    "adopters": [
+      "FixNorm NMT"
+    ],
+    "formula": "e′ = ge/‖e‖",
+    "intuition": "Constrain embedding length so direction carries lexical information.",
+    "tradeoff": "Frequency information in magnitudes is lost.",
+    "notes": "Reduce across the feature axis for each token. Small positive epsilon terms are implicit in denominators. Residual placement determines which path carries unscaled gradients.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-relu-ffn",
+    "name": "ReLU FFN",
+    "family": "Feed-forward and MoE",
+    "year": 2017,
+    "source": "https://arxiv.org/abs/1706.03762",
+    "adopters": [
+      "Transformer"
+    ],
+    "formula": "W₂ max(0,W₁x)",
+    "intuition": "Expand channels then keep positive features before projecting back.",
+    "tradeoff": "Negative channels stop receiving gradients.",
+    "notes": "Apply the feed-forward network separately at each token. In expert layers group tokens by destination, run the selected projections and combine results with router weights. f denotes hidden width and E expert count.",
+    "complexity": "O(ndf) work · O(nf) hidden",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-gelu-ffn",
+    "name": "GELU FFN",
+    "family": "Feed-forward and MoE",
+    "year": 2018,
+    "source": "https://arxiv.org/abs/1810.04805",
+    "adopters": [
+      "BERT"
+    ],
+    "formula": "W₂ GELU(W₁x)",
+    "intuition": "Use a smooth threshold in the expansion layer.",
+    "tradeoff": "More arithmetic than a hard rectifier.",
+    "notes": "Apply the feed-forward network separately at each token. In expert layers group tokens by destination, run the selected projections and combine results with router weights. f denotes hidden width and E expert count.",
+    "complexity": "O(ndf) work · O(nf) hidden",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-swiglu-ffn",
+    "name": "SwiGLU FFN",
+    "family": "Feed-forward and MoE",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2002.05202",
+    "adopters": [
+      "Llama 2",
+      "PaLM"
+    ],
+    "formula": "Wₒ(SiLU(Wₐx) ⊙ Wᵦx)",
+    "intuition": "Multiply a content projection by a smooth gate.",
+    "tradeoff": "Three matrices require width adjustment.",
+    "notes": "Apply the feed-forward network separately at each token. In expert layers group tokens by destination, run the selected projections and combine results with router weights. f denotes hidden width and E expert count.",
+    "complexity": "O(ndf) work · O(nf) hidden",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-geglu-ffn",
+    "name": "GEGLU FFN",
+    "family": "Feed-forward and MoE",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2002.05202",
+    "adopters": [
+      "T5 v1.1"
+    ],
+    "formula": "Wₒ(GELU(Wₐx) ⊙ Wᵦx)",
+    "intuition": "Use a Gaussian gate to modulate features.",
+    "tradeoff": "Extra projection increases memory.",
+    "notes": "Apply the feed-forward network separately at each token. In expert layers group tokens by destination, run the selected projections and combine results with router weights. f denotes hidden width and E expert count.",
+    "complexity": "O(ndf) work · O(nf) hidden",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-reglu-ffn",
+    "name": "ReGLU FFN",
+    "family": "Feed-forward and MoE",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2002.05202",
+    "adopters": [
+      "GLU Transformer"
+    ],
+    "formula": "Wₒ(ReLU(Wₐx) ⊙ Wᵦx)",
+    "intuition": "Switch projected channels off with rectified gates.",
+    "tradeoff": "Closed gates give zero gradients.",
+    "notes": "Apply the feed-forward network separately at each token. In expert layers group tokens by destination, run the selected projections and combine results with router weights. f denotes hidden width and E expert count.",
+    "complexity": "O(ndf) work · O(nf) hidden",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-top-k-moe",
+    "name": "Top-k MoE",
+    "family": "Feed-forward and MoE",
+    "year": 2017,
+    "source": "https://arxiv.org/abs/1701.06538",
+    "adopters": [
+      "Mixtral"
+    ],
+    "formula": "y = Σᵢ∈topk pᵢFᵢ(x)",
+    "intuition": "Activate only a few specialists per token.",
+    "tradeoff": "Uneven routing can overload devices.",
+    "notes": "Apply the feed-forward network separately at each token. In expert layers group tokens by destination, run the selected projections and combine results with router weights. f denotes hidden width and E expert count.",
+    "complexity": "O(nd(E+kf)) · O(Edf) weights",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-top-1-routing",
+    "name": "Top-1 routing",
+    "family": "Feed-forward and MoE",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2101.03961",
+    "adopters": [
+      "Switch Transformer"
+    ],
+    "formula": "y = pⱼFⱼ(x), j = argmax p",
+    "intuition": "Send each token to one expert.",
+    "tradeoff": "Routing mistakes have no fallback.",
+    "notes": "Apply the feed-forward network separately at each token. In expert layers group tokens by destination, run the selected projections and combine results with router weights. f denotes hidden width and E expert count.",
+    "complexity": "O(nd(E+f)) · O(Edf) weights",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-shared-experts",
+    "name": "Shared experts",
+    "family": "Feed-forward and MoE",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2401.06066",
+    "adopters": [
+      "DeepSeekMoE"
+    ],
+    "formula": "y = Fshared(x) + MoE(x)",
+    "intuition": "Keep a common expert active for every token.",
+    "tradeoff": "Consumes part of the active compute budget.",
+    "notes": "Apply the feed-forward network separately at each token. In expert layers group tokens by destination, run the selected projections and combine results with router weights. f denotes hidden width and E expert count.",
+    "complexity": "O(nd(E+(k+1)f)) · O(Edf) weights",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-fine-grained-experts",
+    "name": "Fine-grained experts",
+    "family": "Feed-forward and MoE",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2401.06066",
+    "adopters": [
+      "DeepSeekMoE"
+    ],
+    "formula": "f′ = f/m, E′ = mE",
+    "intuition": "Split wide experts into smaller specialists.",
+    "tradeoff": "More routing and communication.",
+    "notes": "Apply the feed-forward network separately at each token. In expert layers group tokens by destination, run the selected projections and combine results with router weights. f denotes hidden width and E expert count.",
+    "complexity": "O(nd(mE+kf)) · O(Edf) weights",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-expert-choice-routing",
+    "name": "Expert-choice routing",
+    "family": "Feed-forward and MoE",
+    "year": 2022,
+    "source": "https://arxiv.org/abs/2202.09368",
+    "adopters": [
+      "Expert Choice Transformer"
+    ],
+    "formula": "Tₑ = topkₜ pₜₑ",
+    "intuition": "Let each expert pick a fixed quota of tokens.",
+    "tradeoff": "Some tokens receive no expert.",
+    "notes": "Apply the feed-forward network separately at each token. In expert layers group tokens by destination, run the selected projections and combine results with router weights. f denotes hidden width and E expert count.",
+    "complexity": "O(nEd+Ekdf) · O(nE) scores",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-auxiliary-loss-free-balancing",
+    "name": "Auxiliary-loss-free balancing",
+    "family": "Feed-forward and MoE",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2408.15664",
+    "adopters": [
+      "DeepSeek-V3"
+    ],
+    "formula": "bᵢ ← bᵢ + u sign(target−loadᵢ)",
+    "intuition": "Adjust selection biases from observed expert loads.",
+    "tradeoff": "Update speed controls oscillation.",
+    "notes": "Apply the feed-forward network separately at each token. In expert layers group tokens by destination, run the selected projections and combine results with router weights. f denotes hidden width and E expert count.",
+    "complexity": "O(E) update · O(E) statistics",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-relu",
+    "name": "ReLU",
+    "family": "Activations",
+    "year": 2017,
+    "source": "https://arxiv.org/abs/1706.03762",
+    "adopters": [
+      "Transformer"
+    ],
+    "formula": "max(0,x)",
+    "intuition": "Pass positive values unchanged.",
+    "tradeoff": "Negative inputs have no gradient.",
+    "notes": "Evaluate elementwise, often in the same kernel as a bias or gated product. Compare gradients near zero and saturation at large magnitudes.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-gelu",
+    "name": "GELU",
+    "family": "Activations",
+    "year": 2016,
+    "source": "https://arxiv.org/abs/1606.08415",
+    "adopters": [
+      "BERT",
+      "GPT-2"
+    ],
+    "formula": "xΦ(x)",
+    "intuition": "Weight values by their Gaussian percentile.",
+    "tradeoff": "Exact CDF evaluation is expensive.",
+    "notes": "Evaluate elementwise, often in the same kernel as a bias or gated product. Compare gradients near zero and saturation at large magnitudes.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-silu-swish",
+    "name": "SiLU (Swish)",
+    "family": "Activations",
+    "year": 2017,
+    "source": "https://arxiv.org/abs/1710.05941",
+    "adopters": [
+      "Llama 2"
+    ],
+    "formula": "xσ(x)",
+    "intuition": "Use the input as its own sigmoid gate.",
+    "tradeoff": "Small negative outputs make it nonmonotonic.",
+    "notes": "Evaluate elementwise, often in the same kernel as a bias or gated product. Compare gradients near zero and saturation at large magnitudes.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-glu",
+    "name": "GLU",
+    "family": "Activations",
+    "year": 2016,
+    "source": "https://arxiv.org/abs/1612.08083",
+    "adopters": [
+      "ConvS2S"
+    ],
+    "formula": "a ⊙ σ(b)",
+    "intuition": "Let one channel control another.",
+    "tradeoff": "Two input streams are required.",
+    "notes": "Evaluate elementwise, often in the same kernel as a bias or gated product. Compare gradients near zero and saturation at large magnitudes.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-tanh",
+    "name": "Tanh",
+    "family": "Activations",
+    "year": 2025,
+    "source": "https://arxiv.org/abs/2503.10622",
+    "adopters": [
+      "DyT ViT"
+    ],
+    "formula": "(exp(2x)−1)/(exp(2x)+1)",
+    "intuition": "Squash values symmetrically around zero.",
+    "tradeoff": "Large inputs saturate.",
+    "notes": "Evaluate elementwise, often in the same kernel as a bias or gated product. Compare gradients near zero and saturation at large magnitudes.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-sigmoid",
+    "name": "Sigmoid",
+    "family": "Activations",
+    "year": 2016,
+    "source": "https://arxiv.org/abs/1612.08083",
+    "adopters": [
+      "Gated CNN"
+    ],
+    "formula": "1/(1+exp(−x))",
+    "intuition": "Convert logits to soft switches.",
+    "tradeoff": "Large magnitudes have weak gradients.",
+    "notes": "Evaluate elementwise, often in the same kernel as a bias or gated product. Compare gradients near zero and saturation at large magnitudes.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-residual-addition",
+    "name": "Residual addition",
+    "family": "Residual connections",
+    "year": 2015,
+    "source": "https://arxiv.org/abs/1512.03385",
+    "adopters": [
+      "ResNet",
+      "Transformer"
+    ],
+    "formula": "y = x + F(x)",
+    "intuition": "Learn a correction to a running representation.",
+    "tradeoff": "Both branches must match shape.",
+    "notes": "Trace the shortcut separately from the sublayer. Scaling changes how quickly each update can perturb the shared hidden representation.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-parallel-blocks",
+    "name": "Parallel blocks",
+    "family": "Residual connections",
+    "year": 2022,
+    "source": "https://arxiv.org/abs/2204.02311",
+    "adopters": [
+      "PaLM"
+    ],
+    "formula": "y = x + A(N(x)) + M(N(x))",
+    "intuition": "Run attention and MLP from the same input.",
+    "tradeoff": "MLP cannot use fresh attention output.",
+    "notes": "Trace the shortcut separately from the sublayer. Scaling changes how quickly each update can perturb the shared hidden representation.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-sequential-blocks",
+    "name": "Sequential blocks",
+    "family": "Residual connections",
+    "year": 2017,
+    "source": "https://arxiv.org/abs/1706.03762",
+    "adopters": [
+      "Transformer"
+    ],
+    "formula": "z = N(x+A(x)), y = N(z+M(z))",
+    "intuition": "Let the MLP process the attention result immediately.",
+    "tradeoff": "Sublayers must run in order.",
+    "notes": "Trace the shortcut separately from the sublayer. Scaling changes how quickly each update can perturb the shared hidden representation.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-deepnorm-residual-scaling",
+    "name": "DeepNorm residual scaling",
+    "family": "Residual connections",
+    "year": 2022,
+    "source": "https://arxiv.org/abs/2203.00555",
+    "adopters": [
+      "DeepNet"
+    ],
+    "formula": "y = N(αx + F(x))",
+    "intuition": "Strengthen the skip path in very deep networks.",
+    "tradeoff": "Requires matching initialization.",
+    "notes": "Trace the shortcut separately from the sublayer. Scaling changes how quickly each update can perturb the shared hidden representation.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-layerscale",
+    "name": "LayerScale",
+    "family": "Residual connections",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2103.17239",
+    "adopters": [
+      "CaiT"
+    ],
+    "formula": "y = x + λ ⊙ F(x)",
+    "intuition": "Initialize per-channel updates near zero.",
+    "tradeoff": "Tiny scales can slow learning.",
+    "notes": "Trace the shortcut separately from the sublayer. Scaling changes how quickly each update can perturb the shared hidden representation.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-rezero-gate",
+    "name": "ReZero gate",
+    "family": "Residual connections",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2003.04887",
+    "adopters": [
+      "ReZero"
+    ],
+    "formula": "y = x + αF(x), α₀ = 0",
+    "intuition": "Start each block as an identity.",
+    "tradeoff": "Branch weights wait for the gate to open.",
+    "notes": "Trace the shortcut separately from the sublayer. Scaling changes how quickly each update can perturb the shared hidden representation.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-stochastic-depth",
+    "name": "Stochastic depth",
+    "family": "Residual connections",
+    "year": 2016,
+    "source": "https://arxiv.org/abs/1603.09382",
+    "adopters": [
+      "DeiT"
+    ],
+    "formula": "y = x + mF(x)/p",
+    "intuition": "Randomly skip residual branches during training.",
+    "tradeoff": "Aggressive dropping raises variance.",
+    "notes": "Trace the shortcut separately from the sublayer. Scaling changes how quickly each update can perturb the shared hidden representation.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-reversible-residuals",
+    "name": "Reversible residuals",
+    "family": "Residual connections",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2001.04451",
+    "adopters": [
+      "Reformer"
+    ],
+    "formula": "y₁ = x₁+F(x₂), y₂ = x₂+G(y₁)",
+    "intuition": "Reconstruct inputs from outputs during backpropagation.",
+    "tradeoff": "Recomputation costs time.",
+    "notes": "Trace the shortcut separately from the sublayer. Scaling changes how quickly each update can perturb the shared hidden representation.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-tanh-residual-gate",
+    "name": "Tanh residual gate",
+    "family": "Residual connections",
+    "year": 2022,
+    "source": "https://arxiv.org/abs/2204.14198",
+    "adopters": [
+      "Flamingo"
+    ],
+    "formula": "y = x + tanh(α)F(x)",
+    "intuition": "Open a bounded path to a new modality.",
+    "tradeoff": "A saturated gate adapts slowly.",
+    "notes": "Trace the shortcut separately from the sublayer. Scaling changes how quickly each update can perturb the shared hidden representation.",
+    "complexity": "O(nd) work · O(nd) activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-token-embeddings",
+    "name": "Token embeddings",
+    "family": "Embeddings and tokenization",
+    "year": 2017,
+    "source": "https://arxiv.org/abs/1706.03762",
+    "adopters": [
+      "Transformer"
+    ],
+    "formula": "xₜ = E[idₜ]",
+    "intuition": "Replace each discrete token ID with a trainable vector.",
+    "tradeoff": "Rare tokens get fewer updates.",
+    "notes": "Keep token IDs aligned with the model vocabulary. Tokenization changes sequence length before attention, while the embedding table maps each resulting ID to a learned vector. V denotes vocabulary size.",
+    "complexity": "O(nd) lookup · O(Vd) parameters",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-byte-pair-encoding-bpe",
+    "name": "Byte pair encoding (BPE)",
+    "family": "Embeddings and tokenization",
+    "year": 2015,
+    "source": "https://arxiv.org/abs/1508.07909",
+    "adopters": [
+      "GPT-2"
+    ],
+    "formula": "pair = argmax count(a,b)",
+    "intuition": "Repeatedly merge frequent adjacent units into subwords.",
+    "tradeoff": "Greedy merges can split related words inconsistently.",
+    "notes": "Keep token IDs aligned with the model vocabulary. Tokenization changes sequence length before attention, while the embedding table maps each resulting ID to a learned vector. V denotes vocabulary size.",
+    "complexity": "O(n log n) heap encoding · O(n+V)",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-unigram-tokenization",
+    "name": "Unigram tokenization",
+    "family": "Embeddings and tokenization",
+    "year": 2018,
+    "source": "https://arxiv.org/abs/1804.10959",
+    "adopters": [
+      "T5"
+    ],
+    "formula": "T* = argmax Σ log p(tᵢ)",
+    "intuition": "Choose the most probable segmentation from candidate pieces.",
+    "tradeoff": "Dynamic programming adds work.",
+    "notes": "Keep token IDs aligned with the model vocabulary. Tokenization changes sequence length before attention, while the embedding table maps each resulting ID to a learned vector. V denotes vocabulary size.",
+    "complexity": "O(nk) edges · O(n+V)",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-subword-regularization",
+    "name": "Subword regularization",
+    "family": "Embeddings and tokenization",
+    "year": 2018,
+    "source": "https://arxiv.org/abs/1804.10959",
+    "adopters": [
+      "Kudo NMT"
+    ],
+    "formula": "P(T) ∝ p(T)^α",
+    "intuition": "Sample alternative segmentations during training.",
+    "tradeoff": "Adds length variance.",
+    "notes": "Keep token IDs aligned with the model vocabulary. Tokenization changes sequence length before attention, while the embedding table maps each resulting ID to a learned vector. V denotes vocabulary size.",
+    "complexity": "O(nk) edges · O(n+V)",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-sentencepiece",
+    "name": "SentencePiece",
+    "family": "Embeddings and tokenization",
+    "year": 2018,
+    "source": "https://arxiv.org/abs/1808.06226",
+    "adopters": [
+      "T5",
+      "Llama 2"
+    ],
+    "formula": "space → ▁",
+    "intuition": "Represent whitespace explicitly before subword segmentation.",
+    "tradeoff": "Normalization choices affect reversibility.",
+    "notes": "Keep token IDs aligned with the model vocabulary. Tokenization changes sequence length before attention, while the embedding table maps each resulting ID to a learned vector. V denotes vocabulary size.",
+    "complexity": "O(n) normalization · O(n+V)",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-wordpiece",
+    "name": "WordPiece",
+    "family": "Embeddings and tokenization",
+    "year": 2018,
+    "source": "https://arxiv.org/abs/1810.04805",
+    "adopters": [
+      "BERT"
+    ],
+    "formula": "piece = longestMatch(prefix)",
+    "intuition": "Greedily take the longest available word fragment.",
+    "tradeoff": "Unknown words may collapse to one symbol.",
+    "notes": "Keep token IDs aligned with the model vocabulary. Tokenization changes sequence length before attention, while the embedding table maps each resulting ID to a learned vector. V denotes vocabulary size.",
+    "complexity": "O(nk) naive trie · O(Vk)",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-tied-embeddings",
+    "name": "Tied embeddings",
+    "family": "Embeddings and tokenization",
+    "year": 2016,
+    "source": "https://arxiv.org/abs/1608.05859",
+    "adopters": [
+      "Transformer",
+      "GPT-2"
+    ],
+    "formula": "Wout = Eᵀ",
+    "intuition": "Use one vocabulary matrix for reading and predicting tokens.",
+    "tradeoff": "Couples input and output geometry.",
+    "notes": "Keep token IDs aligned with the model vocabulary. Tokenization changes sequence length before attention, while the embedding table maps each resulting ID to a learned vector. V denotes vocabulary size.",
+    "complexity": "O(nd) lookup · O(Vd) parameters",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-segment-embeddings",
+    "name": "Segment embeddings",
+    "family": "Embeddings and tokenization",
+    "year": 2018,
+    "source": "https://arxiv.org/abs/1810.04805",
+    "adopters": [
+      "BERT"
+    ],
+    "formula": "x′ = x + Esegment[s]",
+    "intuition": "Mark sentence membership with a learned vector.",
+    "tradeoff": "Fixed segment types limit generality.",
+    "notes": "Keep token IDs aligned with the model vocabulary. Tokenization changes sequence length before attention, while the embedding table maps each resulting ID to a learned vector. V denotes vocabulary size.",
+    "complexity": "O(nd) work · O(d) per type",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-maximal-update-parametrization-p",
+    "name": "Maximal update parametrization (μP)",
+    "family": "Embeddings and tokenization",
+    "year": 2022,
+    "source": "https://arxiv.org/abs/2203.03466",
+    "adopters": [
+      "μTransfer Transformer"
+    ],
+    "formula": "readout scale ∝ 1/d",
+    "intuition": "Scale parameter groups to preserve feature learning across widths.",
+    "tradeoff": "Requires width-aware learning rates and initialization.",
+    "notes": "Keep token IDs aligned with the model vocabulary. Tokenization changes sequence length before attention, while the embedding table maps each resulting ID to a learned vector. V denotes vocabulary size.",
+    "complexity": "O(1) scale per group · no extra activations",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-factorized-embeddings",
+    "name": "Factorized embeddings",
+    "family": "Embeddings and tokenization",
+    "year": 2019,
+    "source": "https://arxiv.org/abs/1909.11942",
+    "adopters": [
+      "ALBERT"
+    ],
+    "formula": "E = AB",
+    "intuition": "Separate vocabulary width from hidden width with a small bottleneck.",
+    "tradeoff": "Rank limits direct expressiveness.",
+    "notes": "Keep token IDs aligned with the model vocabulary. Tokenization changes sequence length before attention, while the embedding table maps each resulting ID to a learned vector. V denotes vocabulary size.",
+    "complexity": "O(nrd) · O(Vr+rd) weights",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-adam",
+    "name": "Adam",
+    "family": "Training",
+    "year": 2014,
+    "source": "https://arxiv.org/abs/1412.6980",
+    "adopters": [
+      "Transformer"
+    ],
+    "formula": "Δθ = −ηm̂/(√v̂+ε)",
+    "intuition": "Scale momentum by recent squared gradients.",
+    "tradeoff": "Two moment buffers consume memory.",
+    "notes": "The formula isolates the update or loss term. Measure optimizer storage separately from activations. P denotes parameter count and V vocabulary size.",
+    "complexity": "O(P) update · O(P) state",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-adamw",
+    "name": "AdamW",
+    "family": "Training",
+    "year": 2017,
+    "source": "https://arxiv.org/abs/1711.05101",
+    "adopters": [
+      "GPT-3",
+      "Llama 2"
+    ],
+    "formula": "θ′ = (1−ηλ)θ + ΔAdam",
+    "intuition": "Apply weight decay separately from adaptive updates.",
+    "tradeoff": "Decay still depends on the learning rate.",
+    "notes": "The formula isolates the update or loss term. Measure optimizer storage separately from activations. P denotes parameter count and V vocabulary size.",
+    "complexity": "O(P) update · O(P) state",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-muon",
+    "name": "Muon",
+    "family": "Training",
+    "year": 2025,
+    "source": "https://arxiv.org/abs/2502.16982",
+    "adopters": [
+      "Moonlight"
+    ],
+    "formula": "ΔW ∝ −polar(M)",
+    "intuition": "Orthogonalize matrix momentum using Newton–Schulz iterations.",
+    "tradeoff": "Extra matrix products and special handling for vectors.",
+    "notes": "The formula isolates the update or loss term. Measure optimizer storage separately from activations. P denotes parameter count and V vocabulary size.",
+    "complexity": "O(kmn min(m,n)) · O(mn)",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-warmup-stable-decay-wsd",
+    "name": "Warmup stable decay (WSD)",
+    "family": "Training",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2404.06395",
+    "adopters": [
+      "MiniCPM"
+    ],
+    "formula": "η = ramp → plateau → decay",
+    "intuition": "Train at a stable rate before a short cooldown.",
+    "tradeoff": "Final quality depends on cooldown length.",
+    "notes": "The formula isolates the update or loss term. Measure optimizer storage separately from activations. P denotes parameter count and V vocabulary size.",
+    "complexity": "O(1) schedule · O(1)",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-inverse-square-root-schedule",
+    "name": "Inverse square root schedule",
+    "family": "Training",
+    "year": 2017,
+    "source": "https://arxiv.org/abs/1706.03762",
+    "adopters": [
+      "Transformer"
+    ],
+    "formula": "η ∝ min(t⁻⁰·⁵,t/w¹·⁵)",
+    "intuition": "Increase the learning rate before gradual inverse-root decay.",
+    "tradeoff": "Warmup steps require tuning.",
+    "notes": "The formula isolates the update or loss term. Measure optimizer storage separately from activations. P denotes parameter count and V vocabulary size.",
+    "complexity": "O(1) schedule · O(1)",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-cosine-decay",
+    "name": "Cosine decay",
+    "family": "Training",
+    "year": 2016,
+    "source": "https://arxiv.org/abs/1608.03983",
+    "adopters": [
+      "Llama 2"
+    ],
+    "formula": "η = ηₘᵢₙ + Δ(1+cos(πt/T))/2",
+    "intuition": "Smoothly reduce update size toward a floor.",
+    "tradeoff": "Extending training changes the schedule.",
+    "notes": "The formula isolates the update or loss term. Measure optimizer storage separately from activations. P denotes parameter count and V vocabulary size.",
+    "complexity": "O(1) schedule · O(1)",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-router-z-loss",
+    "name": "Router z-loss",
+    "family": "Training",
+    "year": 2022,
+    "source": "https://arxiv.org/abs/2202.08906",
+    "adopters": [
+      "ST-MoE"
+    ],
+    "formula": "L = mean(logsumexp(z)²)",
+    "intuition": "Penalize large router log partitions.",
+    "tradeoff": "Excess weight can distort routing.",
+    "notes": "The formula isolates the update or loss term. Measure optimizer storage separately from activations. P denotes parameter count and V vocabulary size.",
+    "complexity": "O(nE) · O(n)",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-qk-clip",
+    "name": "QK-Clip",
+    "family": "Training",
+    "year": 2025,
+    "source": "https://arxiv.org/abs/2507.20534",
+    "adopters": [
+      "Kimi K2"
+    ],
+    "formula": "s = min(1,√(τ/maxLogit))",
+    "intuition": "Rescale query and key weights after extreme logits.",
+    "tradeoff": "Clipping may constrain expressive heads.",
+    "notes": "The formula isolates the update or loss term. Measure optimizer storage separately from activations. P denotes parameter count and V vocabulary size.",
+    "complexity": "O(P) scaling · O(h) maxima",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-label-smoothing",
+    "name": "Label smoothing",
+    "family": "Training",
+    "year": 2017,
+    "source": "https://arxiv.org/abs/1706.03762",
+    "adopters": [
+      "Transformer"
+    ],
+    "formula": "y′ = (1−ε)y + εu",
+    "intuition": "Reserve some target mass for alternatives.",
+    "tradeoff": "Reduces confidence even on clear cases.",
+    "notes": "The formula isolates the update or loss term. Measure optimizer storage separately from activations. P denotes parameter count and V vocabulary size.",
+    "complexity": "O(nV) · O(n) reductions",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-activation-checkpointing",
+    "name": "Activation checkpointing",
+    "family": "Training",
+    "year": 2016,
+    "source": "https://arxiv.org/abs/1604.06174",
+    "adopters": [
+      "Megatron-LM"
+    ],
+    "formula": "memory ∝ L/k + k",
+    "intuition": "Save selected activations and recompute the rest.",
+    "tradeoff": "Lower peak memory costs extra forward work.",
+    "notes": "The formula isolates the update or loss term. Measure optimizer storage separately from activations. P denotes parameter count and V vocabulary size.",
+    "complexity": "O(L) layer calls · O(√L) balanced checkpoints",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-speculative-decoding",
+    "name": "Speculative decoding",
+    "family": "Inference",
+    "year": 2022,
+    "source": "https://arxiv.org/abs/2211.17192",
+    "adopters": [
+      "Speculative sampling"
+    ],
+    "formula": "paccept = min(1,p/q)",
+    "intuition": "Verify several cheap draft tokens together with a target model.",
+    "tradeoff": "Low acceptance wastes draft compute.",
+    "notes": "Separate prompt processing from one-token generation. Compare time to first token and time per output token under the same request load.",
+    "complexity": "O(k) draft steps + one verification · O(k) extra slots",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-medusa",
+    "name": "Medusa",
+    "family": "Inference",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2401.10774",
+    "adopters": [
+      "Medusa"
+    ],
+    "formula": "draftᵢ = headᵢ(h)",
+    "intuition": "Predict several future offsets from one hidden state.",
+    "tradeoff": "Tree verification consumes extra slots.",
+    "notes": "Separate prompt processing from one-token generation. Compare time to first token and time per output token under the same request load.",
+    "complexity": "O(k) heads · O(tree size) slots",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-eagle",
+    "name": "EAGLE",
+    "family": "Inference",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2401.15077",
+    "adopters": [
+      "EAGLE"
+    ],
+    "formula": "ĥₜ₊₁ = f(hₜ,tokenₜ₊₁)",
+    "intuition": "Draft in feature space using the sampled token to reduce ambiguity.",
+    "tradeoff": "Needs a trained predictor.",
+    "notes": "Separate prompt processing from one-token generation. Compare time to first token and time per output token under the same request load.",
+    "complexity": "O(k) draft steps · O(kd) features",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-chunked-prefill",
+    "name": "Chunked prefill",
+    "family": "Inference",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2403.02310",
+    "adopters": [
+      "Sarathi-Serve"
+    ],
+    "formula": "chunks = ⌈n/B⌉",
+    "intuition": "Interleave prompt chunks with decode work.",
+    "tradeoff": "Small chunks can delay first output.",
+    "notes": "Separate prompt processing from one-token generation. Compare time to first token and time per output token under the same request load.",
+    "complexity": "O(n²d) attention · O(Bd) chunk inputs",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-continuous-batching",
+    "name": "Continuous batching",
+    "family": "Inference",
+    "year": 2022,
+    "source": "https://www.usenix.org/conference/osdi22/presentation/yu",
+    "adopters": [
+      "Orca",
+      "vLLM"
+    ],
+    "formula": "batchₜ = activeₜ ∪ admittedₜ",
+    "intuition": "Replace finished requests at iteration boundaries.",
+    "tradeoff": "Scheduling fairness requires care.",
+    "notes": "Separate prompt processing from one-token generation. Compare time to first token and time per output token under the same request load.",
+    "complexity": "O(batch) bookkeeping · O(batch) records",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-prefix-caching",
+    "name": "Prefix caching",
+    "family": "Inference",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2312.07104",
+    "adopters": [
+      "SGLang"
+    ],
+    "formula": "reuse = LCP(prompt,cache)",
+    "intuition": "Skip prefill for an identical cached prefix.",
+    "tradeoff": "Low overlap leaves idle memory.",
+    "notes": "Separate prompt processing from one-token generation. Compare time to first token and time per output token under the same request load.",
+    "complexity": "O(n) token lookup · O(cached tokens)",
+    "state": "Unchanged"
+  },
+  {
+    "id": "techniques-kv-caching",
+    "name": "KV caching",
+    "family": "Inference",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2309.06180",
+    "adopters": [
+      "vLLM"
+    ],
+    "formula": "Kₜ = [Kₜ₋₁,kₜ]",
+    "intuition": "Keep projected history for future decode steps.",
+    "tradeoff": "Avoids repeated projections but memory grows with context.",
+    "notes": "Separate prompt processing from one-token generation. Compare time to first token and time per output token under the same request load.",
+    "complexity": "O(nd) attention per step · O(nd)",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "techniques-nucleus-sampling",
+    "name": "Nucleus sampling",
+    "family": "Inference",
+    "year": 2019,
+    "source": "https://arxiv.org/abs/1904.09751",
+    "adopters": [
+      "GPT-2 sampling"
+    ],
+    "formula": "S = shortest prefix with Σp ≥ p₀",
+    "intuition": "Sample from a variable set covering a chosen probability mass.",
+    "tradeoff": "Truncation can suppress rare words.",
+    "notes": "Separate prompt processing from one-token generation. Compare time to first token and time per output token under the same request load.",
+    "complexity": "O(V log V) sorting · O(V)",
+    "state": "Unchanged"
   }
 ]

@@ -48,5 +48,1962 @@
     "notes": "Form query–key scores, normalize each row, then take a weighted sum of values. A fused kernel can avoid storing the full score matrix.",
     "complexity": "O(n²d) work · O(hn²) scores",
     "state": "2hdₖ"
+  },
+  {
+    "id": "attention-bidirectional-attention",
+    "name": "Bidirectional attention",
+    "family": "Dense attention",
+    "year": 2018,
+    "source": "https://arxiv.org/abs/1810.04805",
+    "adopters": [
+      "BERT"
+    ],
+    "formula": "S = QKᵀ/√dₖ",
+    "intuition": "Read both sides of each word.",
+    "tradeoff": "Rich context requires recomputing earlier outputs on extension.",
+    "notes": "Compute a score for each allowed pair. Normalize across the key axis before multiplying by values unless the formula supplies a different mixer.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-additive-attention",
+    "name": "Additive attention",
+    "family": "Dense attention",
+    "year": 2014,
+    "source": "https://arxiv.org/abs/1409.0473",
+    "adopters": [
+      "RNNsearch"
+    ],
+    "formula": "e = vᵀtanh(Wq + Uk)",
+    "intuition": "Learn alignment with a small neural network.",
+    "tradeoff": "Flexible scores need extra activations per pair.",
+    "notes": "Compute a score for each allowed pair. Normalize across the key axis before multiplying by values unless the formula supplies a different mixer.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-bilinear-attention",
+    "name": "Bilinear attention",
+    "family": "Dense attention",
+    "year": 2015,
+    "source": "https://arxiv.org/abs/1508.04025",
+    "adopters": [
+      "Luong NMT"
+    ],
+    "formula": "e = qᵀWk",
+    "intuition": "Learn a change of basis between queries and keys.",
+    "tradeoff": "Adds a learned projection.",
+    "notes": "Compute a score for each allowed pair. Normalize across the key axis before multiplying by values unless the formula supplies a different mixer.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-dot-attention",
+    "name": "Dot attention",
+    "family": "Dense attention",
+    "year": 2015,
+    "source": "https://arxiv.org/abs/1508.04025",
+    "adopters": [
+      "Luong NMT"
+    ],
+    "formula": "e = qᵀk",
+    "intuition": "Align states by their raw inner product.",
+    "tradeoff": "Large magnitudes can dominate.",
+    "notes": "Compute a score for each allowed pair. Normalize across the key axis before multiplying by values unless the formula supplies a different mixer.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-concat-attention",
+    "name": "Concat attention",
+    "family": "Dense attention",
+    "year": 2015,
+    "source": "https://arxiv.org/abs/1508.04025",
+    "adopters": [
+      "Luong NMT"
+    ],
+    "formula": "e = vᵀtanh(W[q,k])",
+    "intuition": "Score joined states with a nonlinear map.",
+    "tradeoff": "Harder to fuse than a dot product.",
+    "notes": "Compute a score for each allowed pair. Normalize across the key axis before multiplying by values unless the formula supplies a different mixer.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-dense-synthesizer",
+    "name": "Dense Synthesizer",
+    "family": "Dense attention",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2005.00743",
+    "adopters": [
+      "Synthesizer"
+    ],
+    "formula": "A = softmax(W₂ReLU(W₁X))",
+    "intuition": "Predict mixing weights directly from each query.",
+    "tradeoff": "No explicit key matching and a fixed output length.",
+    "notes": "Compute a score for each allowed pair. Normalize across the key axis before multiplying by values unless the formula supplies a different mixer.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "hdₖ values"
+  },
+  {
+    "id": "attention-random-synthesizer",
+    "name": "Random Synthesizer",
+    "family": "Dense attention",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2005.00743",
+    "adopters": [
+      "Synthesizer"
+    ],
+    "formula": "A = softmax(R)",
+    "intuition": "Share a learned mixing matrix across inputs.",
+    "tradeoff": "Cheap scores ignore content.",
+    "notes": "Compute a score for each allowed pair. Normalize across the key axis before multiplying by values unless the formula supplies a different mixer.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "hdₖ values"
+  },
+  {
+    "id": "attention-fourier-mixing",
+    "name": "Fourier mixing",
+    "family": "Dense attention",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2105.03824",
+    "adopters": [
+      "FNet"
+    ],
+    "formula": "Y = Re(FFT₂(X))",
+    "intuition": "Mix tokens and channels with Fourier transforms.",
+    "tradeoff": "Fast global exchange lacks content selection.",
+    "notes": "Compute a score for each allowed pair. Normalize across the key axis before multiplying by values unless the formula supplies a different mixer.",
+    "complexity": "O(nd log(nd)) · O(nd)",
+    "state": "None"
+  },
+  {
+    "id": "attention-token-mixing-mlp",
+    "name": "Token mixing MLP",
+    "family": "Dense attention",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2105.01601",
+    "adopters": [
+      "MLP-Mixer"
+    ],
+    "formula": "Y = W₂σ(W₁X)",
+    "intuition": "Use a shared network along the sequence axis.",
+    "tradeoff": "Parameter shapes tie the mixer to a sequence length.",
+    "notes": "Compute a score for each allowed pair. Normalize across the key axis before multiplying by values unless the formula supplies a different mixer.",
+    "complexity": "O(nrd) · O(rd)",
+    "state": "None"
+  },
+  {
+    "id": "attention-real-fourier-projection",
+    "name": "Real Fourier projection",
+    "family": "Dense attention",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2105.03824",
+    "adopters": [
+      "FNet"
+    ],
+    "formula": "Y = Re(FₙXFᵀᵈ)",
+    "intuition": "Apply fixed DFT matrices as dense multiplications.",
+    "tradeoff": "Useful on matrix accelerators but quadratic in length.",
+    "notes": "Compute a score for each allowed pair. Normalize across the key axis before multiplying by values unless the formula supplies a different mixer.",
+    "complexity": "O(n²d + nd²) · O(n²+d²)",
+    "state": "None"
+  },
+  {
+    "id": "attention-hybrid-fourier-attention",
+    "name": "Hybrid Fourier attention",
+    "family": "Dense attention",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2105.03824",
+    "adopters": [
+      "FNet"
+    ],
+    "formula": "Y = Attn(FFTBlock(X))",
+    "intuition": "Reserve learned alignment for selected layers.",
+    "tradeoff": "Fewer attention layers may reduce accuracy.",
+    "notes": "Compute a score for each allowed pair. Normalize across the key axis before multiplying by values unless the formula supplies a different mixer.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-spatial-gating",
+    "name": "Spatial gating",
+    "family": "Dense attention",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2105.08050",
+    "adopters": [
+      "gMLP"
+    ],
+    "formula": "Y = U ⊙ (WV + b)",
+    "intuition": "Gate half the features with a spatial mixture of the other half.",
+    "tradeoff": "Sequence projection has fixed dimensions.",
+    "notes": "Compute a score for each allowed pair. Normalize across the key axis before multiplying by values unless the formula supplies a different mixer.",
+    "complexity": "O(n²d) · O(n²)",
+    "state": "None"
+  },
+  {
+    "id": "attention-multi-query-attention-mqa",
+    "name": "Multi-query attention (MQA)",
+    "family": "KV sharing",
+    "year": 2019,
+    "source": "https://arxiv.org/abs/1911.02150",
+    "adopters": [
+      "PaLM",
+      "Falcon"
+    ],
+    "formula": "Kₕ = K₁, Vₕ = V₁",
+    "intuition": "All query heads read one shared key and value stream.",
+    "tradeoff": "Minimal bandwidth can limit head specialization.",
+    "notes": "Map each query head or layer to its KV producer. Avoid physically repeating the shared tensors in the decode kernel.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2dₖ"
+  },
+  {
+    "id": "attention-grouped-query-attention-gqa",
+    "name": "Grouped-query attention (GQA)",
+    "family": "KV sharing",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2305.13245",
+    "adopters": [
+      "Llama 2 70B",
+      "Mistral"
+    ],
+    "formula": "group(i) = ⌊ig/h⌋",
+    "intuition": "Group neighboring query heads around a shared KV pair.",
+    "tradeoff": "More groups increase capacity and cache size.",
+    "notes": "Map each query head or layer to its KV producer. Avoid physically repeating the shared tensors in the decode kernel.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2gdₖ"
+  },
+  {
+    "id": "attention-gqa-uptraining",
+    "name": "GQA uptraining",
+    "family": "KV sharing",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2305.13245",
+    "adopters": [
+      "GQA T5"
+    ],
+    "formula": "K′ = meanᵢ(Kᵢ)",
+    "intuition": "Pool projection weights within groups before continued training.",
+    "tradeoff": "Reuses checkpoints but needs recovery training.",
+    "notes": "Map each query head or layer to its KV producer. Avoid physically repeating the shared tensors in the decode kernel.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2gdₖ"
+  },
+  {
+    "id": "attention-multi-head-latent-attention-mla",
+    "name": "Multi-head latent attention (MLA)",
+    "family": "KV sharing",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2405.04434",
+    "adopters": [
+      "DeepSeek-V2",
+      "DeepSeek-V3"
+    ],
+    "formula": "c = Wᴅx, [K,V] = Wᵤc",
+    "intuition": "Store one compressed vector and a separate rotary key.",
+    "tradeoff": "Absorbing up-projections saves reads but expands score width.",
+    "notes": "Map each query head or layer to its KV producer. Avoid physically repeating the shared tensors in the decode kernel.",
+    "complexity": "O(n²hr) · O(hn²)",
+    "state": "r + rotary width"
+  },
+  {
+    "id": "attention-decoupled-rotary-attention",
+    "name": "Decoupled rotary attention",
+    "family": "KV sharing",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2405.04434",
+    "adopters": [
+      "DeepSeek-V2"
+    ],
+    "formula": "s = qᶜ·kᶜ + qᴿ·kᴿ",
+    "intuition": "Split content and position so the content projection can be absorbed.",
+    "tradeoff": "An extra positional key must be stored.",
+    "notes": "Map each query head or layer to its KV producer. Avoid physically repeating the shared tensors in the decode kernel.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "r + rotary width"
+  },
+  {
+    "id": "attention-cross-layer-attention-cla",
+    "name": "Cross-layer attention (CLA)",
+    "family": "KV sharing",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2405.12981",
+    "adopters": [
+      "CLA"
+    ],
+    "formula": "KVₗ = KV⌊ₗ/ₛ⌋ₛ",
+    "intuition": "Reuse one layer’s projections in adjacent layers.",
+    "tradeoff": "Fewer KV writes restrict layer independence.",
+    "notes": "Map each query head or layer to its KV producer. Avoid physically repeating the shared tensors in the decode kernel.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2gdₖ/s average"
+  },
+  {
+    "id": "attention-you-only-cache-once",
+    "name": "You only cache once",
+    "family": "KV sharing",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2405.05254",
+    "adopters": [
+      "YOCO"
+    ],
+    "formula": "Yₗ = Attn(Qₗ,K*,V*)",
+    "intuition": "Let the upper decoder read one shared global memory.",
+    "tradeoff": "Cheap prefill requires a split decoder.",
+    "notes": "Map each query head or layer to its KV producer. Avoid physically repeating the shared tensors in the decode kernel.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2gdₖ across cross-decoder"
+  },
+  {
+    "id": "attention-self-decoder-local-mixing",
+    "name": "Self-decoder local mixing",
+    "family": "KV sharing",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2405.05254",
+    "adopters": [
+      "YOCO"
+    ],
+    "formula": "Sᵢ = KV[max(0,i−w+1):i+1]",
+    "intuition": "Use a bounded local decoder to produce reusable context.",
+    "tradeoff": "Distant information must travel through the cross-decoder.",
+    "notes": "Map each query head or layer to its KV producer. Avoid physically repeating the shared tensors in the decode kernel.",
+    "complexity": "O(nwd) · O(hnw)",
+    "state": "2gdₖw total"
+  },
+  {
+    "id": "attention-interleaved-local-and-global-gqa",
+    "name": "Interleaved local and global GQA",
+    "family": "KV sharing",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2408.00118",
+    "adopters": [
+      "Gemma 2"
+    ],
+    "formula": "wₗ ∈ {w,n}",
+    "intuition": "Alternate full and bounded context with grouped KV heads.",
+    "tradeoff": "Full layers still grow with length.",
+    "notes": "Map each query head or layer to its KV producer. Avoid physically repeating the shared tensors in the decode kernel.",
+    "complexity": "O(nwₗd) · O(hnwₗ)",
+    "state": "2gdₖ per retained token"
+  },
+  {
+    "id": "attention-sliding-window-attention",
+    "name": "Sliding window attention",
+    "family": "Sparse and local",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2310.06825",
+    "adopters": [
+      "Mistral"
+    ],
+    "formula": "0 ≤ i−j < w",
+    "intuition": "Read only the most recent window.",
+    "tradeoff": "Older evidence needs multiple layers to propagate.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd) work · O(hnw) scores",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-longformer",
+    "name": "Longformer",
+    "family": "Sparse and local",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2004.05150",
+    "adopters": [
+      "Longformer"
+    ],
+    "formula": "Aᵢ = local(i) ∪ global",
+    "intuition": "Let selected hub tokens reach the entire sequence.",
+    "tradeoff": "Global token choice matters.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd) work · O(hnw) scores",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-dilated-window-attention",
+    "name": "Dilated window attention",
+    "family": "Sparse and local",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2004.05150",
+    "adopters": [
+      "Longformer"
+    ],
+    "formula": "j = i + kδ",
+    "intuition": "Skip regularly spaced keys to expand reach.",
+    "tradeoff": "Misses intervening tokens.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd) work · O(hnw) scores",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-global-token-attention",
+    "name": "Global token attention",
+    "family": "Sparse and local",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2004.05150",
+    "adopters": [
+      "Longformer"
+    ],
+    "formula": "Aᵢ = all if i ∈ G",
+    "intuition": "Give task tokens their own full-context projections.",
+    "tradeoff": "Each hub adds a full row and column.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd) work · O(hnw) scores",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-bigbird",
+    "name": "BigBird",
+    "family": "Sparse and local",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2007.14062",
+    "adopters": [
+      "BigBird"
+    ],
+    "formula": "Aᵢ = local ∪ random ∪ global",
+    "intuition": "Connect neighborhoods with random shortcuts and hubs.",
+    "tradeoff": "Random gathers complicate tiling.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd) work · O(hnw) scores",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-random-block-attention",
+    "name": "Random block attention",
+    "family": "Sparse and local",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2007.14062",
+    "adopters": [
+      "BigBird"
+    ],
+    "formula": "Aᵢ = sample(blocks,r)",
+    "intuition": "Sample entire key blocks for distant context.",
+    "tradeoff": "Coverage varies with the draw.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd) work · O(hnw) scores",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-strided-attention",
+    "name": "Strided attention",
+    "family": "Sparse and local",
+    "year": 2019,
+    "source": "https://arxiv.org/abs/1904.10509",
+    "adopters": [
+      "Sparse Transformer"
+    ],
+    "formula": "j ≡ i mod s",
+    "intuition": "Connect tokens at a regular stride.",
+    "tradeoff": "Periodic access can miss useful offsets.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd) work · O(hnw) scores",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-fixed-sparse-attention",
+    "name": "Fixed sparse attention",
+    "family": "Sparse and local",
+    "year": 2019,
+    "source": "https://arxiv.org/abs/1904.10509",
+    "adopters": [
+      "Sparse Transformer"
+    ],
+    "formula": "Aᵢ = block(i) ∪ tails",
+    "intuition": "Read a small suffix from each earlier block.",
+    "tradeoff": "Suffixes become information bottlenecks.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd) work · O(hnw) scores",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-factorized-sparse-attention",
+    "name": "Factorized sparse attention",
+    "family": "Sparse and local",
+    "year": 2019,
+    "source": "https://arxiv.org/abs/1904.10509",
+    "adopters": [
+      "Sparse Transformer"
+    ],
+    "formula": "A = A₂ ∘ A₁",
+    "intuition": "Route information through complementary sparse patterns.",
+    "tradeoff": "Two hops replace direct access.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(n√n d) · O(hn√n)",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-lsh-attention",
+    "name": "LSH attention",
+    "family": "Sparse and local",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2001.04451",
+    "adopters": [
+      "Reformer"
+    ],
+    "formula": "Aᵢ = {j : hash(qᵢ)=hash(kⱼ)}",
+    "intuition": "Sort similar vectors into shared buckets.",
+    "tradeoff": "Hash collisions and sorting cost time.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nd log n + nwd) · O(nw)",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-routing-transformer",
+    "name": "Routing Transformer",
+    "family": "Sparse and local",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2003.05997",
+    "adopters": [
+      "Routing Transformer"
+    ],
+    "formula": "cluster(x) = argmin ‖x−μ‖",
+    "intuition": "Route queries and keys to nearby centroids.",
+    "tradeoff": "Cluster balancing adds complexity.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(n√n d) · O(hn√n)",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-sinkhorn-attention",
+    "name": "Sinkhorn attention",
+    "family": "Sparse and local",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2002.11296",
+    "adopters": [
+      "Sparse Sinkhorn"
+    ],
+    "formula": "P ≈ Sinkhorn(S)",
+    "intuition": "Learn to reorder blocks before local attention.",
+    "tradeoff": "Sorting adds an auxiliary matrix.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd + (n/B)²d) · O(nw+(n/B)²)",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-window-attention",
+    "name": "Window attention",
+    "family": "Sparse and local",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2103.14030",
+    "adopters": [
+      "Swin"
+    ],
+    "formula": "block(i) = block(j)",
+    "intuition": "Partition image patches into disjoint windows.",
+    "tradeoff": "Window boundaries isolate adjacent patches.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd) work · O(hnw) scores",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-shifted-windows",
+    "name": "Shifted windows",
+    "family": "Sparse and local",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2103.14030",
+    "adopters": [
+      "Swin"
+    ],
+    "formula": "block(i+s) = block(j+s)",
+    "intuition": "Shift partitions every other layer to connect neighbors.",
+    "tradeoff": "Requires masking wrapped edges.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd) work · O(hnw) scores",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-longnet-dilated-attention",
+    "name": "LongNet dilated attention",
+    "family": "Sparse and local",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2307.02486",
+    "adopters": [
+      "LongNet"
+    ],
+    "formula": "δₗ ∝ segmentₗ",
+    "intuition": "Use larger strides in longer segments.",
+    "tradeoff": "Sparse distant samples can lose detail.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd) work · O(hnw) scores",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-native-sparse-attention-nsa",
+    "name": "Native sparse attention (NSA)",
+    "family": "Sparse and local",
+    "year": 2025,
+    "source": "https://arxiv.org/abs/2502.11089",
+    "adopters": [
+      "NSA"
+    ],
+    "formula": "Y = g₁C + g₂S + g₃W",
+    "intuition": "Combine compressed blocks, selected blocks and a local window.",
+    "tradeoff": "Training must coordinate three branches.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nd(n/B+w)) · O(hn(n/B+w))",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-compressed-block-attention",
+    "name": "Compressed block attention",
+    "family": "Sparse and local",
+    "year": 2025,
+    "source": "https://arxiv.org/abs/2502.11089",
+    "adopters": [
+      "NSA"
+    ],
+    "formula": "cᵢ = MLP(K[iB:iB+B])",
+    "intuition": "Summarize key blocks before global scoring.",
+    "tradeoff": "Compression blurs individual details.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(n²d/B) · O(hn²/B)",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-selected-block-attention",
+    "name": "Selected block attention",
+    "family": "Sparse and local",
+    "year": 2025,
+    "source": "https://arxiv.org/abs/2502.11089",
+    "adopters": [
+      "NSA"
+    ],
+    "formula": "S = topk(blockMass)",
+    "intuition": "Use coarse probabilities to choose full-resolution blocks.",
+    "tradeoff": "Low-ranked blocks lose direct access.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd) work · O(hnw) scores",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-mixture-of-block-attention-moba",
+    "name": "Mixture of block attention (MoBA)",
+    "family": "Sparse and local",
+    "year": 2025,
+    "source": "https://arxiv.org/abs/2502.13189",
+    "adopters": [
+      "MoBA"
+    ],
+    "formula": "S = topk(q·mean(Kᵦ))",
+    "intuition": "Route each query to promising blocks and its own block.",
+    "tradeoff": "Routing still scans summaries.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nd(n/B+w)) · O(hn(n/B+w))",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-infini-attention",
+    "name": "Infini-attention",
+    "family": "Sparse and local",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2404.07143",
+    "adopters": [
+      "Infini-Transformer"
+    ],
+    "formula": "Y = σ(β)M + (1−σ(β))A",
+    "intuition": "Blend local attention with compressed memory across segments.",
+    "tradeoff": "Distant recall is approximate.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nd(w+dₖ)) · O(hnw+ddₖ)",
+    "state": "Window + fixed matrix"
+  },
+  {
+    "id": "attention-attention-sinks",
+    "name": "Attention sinks",
+    "family": "Sparse and local",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2309.17453",
+    "adopters": [
+      "StreamingLLM"
+    ],
+    "formula": "Aᵢ = first(s) ∪ recent(w)",
+    "intuition": "Keep early probability sinks alongside recent tokens.",
+    "tradeoff": "Stable streaming loses middle context.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd) work · O(hnw) scores",
+    "state": "2hdₖ(w+s) total"
+  },
+  {
+    "id": "attention-vertical-slash-attention",
+    "name": "Vertical slash attention",
+    "family": "Sparse and local",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2407.02490",
+    "adopters": [
+      "MInference"
+    ],
+    "formula": "Aᵢ = columns ∪ diagonals(i)",
+    "intuition": "Track globally popular keys and relative offsets.",
+    "tradeoff": "Pattern estimation adds overhead.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd) work · O(hnw) scores",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-a-shape-attention",
+    "name": "A-shape attention",
+    "family": "Sparse and local",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2407.02490",
+    "adopters": [
+      "MInference"
+    ],
+    "formula": "Aᵢ = prefix ∪ band(i)",
+    "intuition": "Combine a dense left edge with a diagonal band.",
+    "tradeoff": "Cannot follow arbitrary middle references.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd) work · O(hnw) scores",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-block-sparse-prefill",
+    "name": "Block sparse prefill",
+    "family": "Sparse and local",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2407.02490",
+    "adopters": [
+      "MInference"
+    ],
+    "formula": "A = topk(pool(Q)pool(K)ᵀ)",
+    "intuition": "Estimate important tiles with pooled activations.",
+    "tradeoff": "Averages can hide sharp matches.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd+(n/B)²d) · O(hnw+(n/B)²)",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-query-aware-page-selection",
+    "name": "Query-aware page selection",
+    "family": "Sparse and local",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2406.10774",
+    "adopters": [
+      "Quest"
+    ],
+    "formula": "u = Σ max(qⱼkₘᵢₙ,qⱼkₘₐₓ)",
+    "intuition": "Rank pages using coordinate bounds before reading values.",
+    "tradeoff": "Loose bounds waste reads.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(d(n/B+w)) per step · O(n/B)",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-predictive-local-alignment",
+    "name": "Predictive local alignment",
+    "family": "Sparse and local",
+    "year": 2015,
+    "source": "https://arxiv.org/abs/1508.04025",
+    "adopters": [
+      "Luong NMT"
+    ],
+    "formula": "p = nσ(vᵀtanh(Wq))",
+    "intuition": "Predict a window center from the decoder state.",
+    "tradeoff": "Wrong centers exclude relevant words.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd) work · O(hnw) scores",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-monotonic-local-alignment",
+    "name": "Monotonic local alignment",
+    "family": "Sparse and local",
+    "year": 2015,
+    "source": "https://arxiv.org/abs/1508.04025",
+    "adopters": [
+      "Luong NMT"
+    ],
+    "formula": "pₜ = t",
+    "intuition": "Align equal time indices and nearby positions.",
+    "tradeoff": "Poor fit for reordered translations.",
+    "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
+    "complexity": "O(nwd) work · O(hnw) scores",
+    "state": "2hdₖ per retained token"
+  },
+  {
+    "id": "attention-linear-attention",
+    "name": "Linear attention",
+    "family": "Linear and recurrent",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2006.16236",
+    "adopters": [
+      "Linear Transformer"
+    ],
+    "formula": "Y = φ(Q)(φ(K)ᵀV)/Z",
+    "intuition": "Accumulate key–value outer products before applying queries.",
+    "tradeoff": "Feature maps change softmax behavior.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(ndr) work · O(dr) state",
+    "state": "O(dr) total"
+  },
+  {
+    "id": "attention-causal-linear-recurrence",
+    "name": "Causal linear recurrence",
+    "family": "Linear and recurrent",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2006.16236",
+    "adopters": [
+      "Linear Transformer"
+    ],
+    "formula": "Sₜ = Sₜ₋₁ + φ(kₜ)vₜᵀ",
+    "intuition": "Turn a prefix sum into a streaming memory.",
+    "tradeoff": "Old entries can interfere.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(ndr) work · O(dr) state",
+    "state": "O(dr) total"
+  },
+  {
+    "id": "attention-performer-favor",
+    "name": "Performer FAVOR+",
+    "family": "Linear and recurrent",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2009.14794",
+    "adopters": [
+      "Performer"
+    ],
+    "formula": "exp(q·k) ≈ φ(q)ᵀφ(k)",
+    "intuition": "Approximate the exponential kernel with positive random features.",
+    "tradeoff": "More samples reduce variance at added cost.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(ndr) work · O(dr) state",
+    "state": "O(dr) total"
+  },
+  {
+    "id": "attention-linformer",
+    "name": "Linformer",
+    "family": "Linear and recurrent",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2006.04768",
+    "adopters": [
+      "Linformer"
+    ],
+    "formula": "Y = softmax(Q(EK)ᵀ/√dₖ)FV",
+    "intuition": "Project the sequence into fewer keys and values.",
+    "tradeoff": "Fixed projections complicate causal masking.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(nrd) · O(nr+rd)",
+    "state": "Projected rd per stream"
+  },
+  {
+    "id": "attention-nystr-mformer",
+    "name": "Nyströmformer",
+    "family": "Linear and recurrent",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2102.03902",
+    "adopters": [
+      "Nyströmformer"
+    ],
+    "formula": "A ≈ F G⁺ H",
+    "intuition": "Rebuild attention through a small set of landmark tokens.",
+    "tradeoff": "Pseudoinverse accuracy matters.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(nrd + r³) · O(nr+r²)",
+    "state": "Landmarks + input"
+  },
+  {
+    "id": "attention-random-feature-attention",
+    "name": "Random feature attention",
+    "family": "Linear and recurrent",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2103.02143",
+    "adopters": [
+      "RFA"
+    ],
+    "formula": "A ≈ φ(Q)φ(K)ᵀ",
+    "intuition": "Approximate Gaussian similarity with sinusoidal features.",
+    "tradeoff": "Finite features introduce noise.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(ndr) work · O(dr) state",
+    "state": "O(dr) total"
+  },
+  {
+    "id": "attention-delta-rule-memory",
+    "name": "Delta rule memory",
+    "family": "Linear and recurrent",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2102.11174",
+    "adopters": [
+      "Fast weight programmer"
+    ],
+    "formula": "ΔS = βk(v−Sᵀk)ᵀ",
+    "intuition": "Write only the error in the current prediction.",
+    "tradeoff": "Dependent updates complicate parallel training.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(ndr) work · O(dr) state",
+    "state": "O(dr) total"
+  },
+  {
+    "id": "attention-deltanet",
+    "name": "DeltaNet",
+    "family": "Linear and recurrent",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2406.06484",
+    "adopters": [
+      "DeltaNet"
+    ],
+    "formula": "S′ = (I−βkkᵀ)S + βkvᵀ",
+    "intuition": "Batch corrective writes into chunks.",
+    "tradeoff": "Chunk transformations add work.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(ndr) work · O(dr) state",
+    "state": "O(dr) total"
+  },
+  {
+    "id": "attention-gated-deltanet",
+    "name": "Gated DeltaNet",
+    "family": "Linear and recurrent",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2412.06464",
+    "adopters": [
+      "Gated DeltaNet"
+    ],
+    "formula": "S′ = α(I−βkkᵀ)S + βkvᵀ",
+    "intuition": "Decay old associations and correct selected keys.",
+    "tradeoff": "Gates can erase useful history.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(ndr) work · O(dr) state",
+    "state": "O(dr) total"
+  },
+  {
+    "id": "attention-gated-linear-attention-gla",
+    "name": "Gated linear attention (GLA)",
+    "family": "Linear and recurrent",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2312.06635",
+    "adopters": [
+      "GLA"
+    ],
+    "formula": "S′ = G ⊙ S + kvᵀ",
+    "intuition": "Learn which memory channels to forget.",
+    "tradeoff": "Products of gates need stable accumulation.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(ndr) work · O(dr) state",
+    "state": "O(dr) total"
+  },
+  {
+    "id": "attention-multi-scale-retention",
+    "name": "Multi-scale retention",
+    "family": "Linear and recurrent",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2307.08621",
+    "adopters": [
+      "RetNet"
+    ],
+    "formula": "Dᵢⱼ = γₕ^(i−j) for j ≤ i",
+    "intuition": "Give heads different fixed forgetting rates.",
+    "tradeoff": "Decay limits precise long-distance recall.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(ndr) work · O(dr) state",
+    "state": "O(dr) total"
+  },
+  {
+    "id": "attention-recurrent-retention",
+    "name": "Recurrent retention",
+    "family": "Linear and recurrent",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2307.08621",
+    "adopters": [
+      "RetNet"
+    ],
+    "formula": "Sₜ = γSₜ₋₁ + kₜvₜᵀ",
+    "intuition": "Replace a causal decay matrix with a running state.",
+    "tradeoff": "Sequential updates limit prefill throughput.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(ndr) work · O(dr) state",
+    "state": "O(dr) total"
+  },
+  {
+    "id": "attention-chunkwise-retention",
+    "name": "Chunkwise retention",
+    "family": "Linear and recurrent",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2307.08621",
+    "adopters": [
+      "RetNet"
+    ],
+    "formula": "Y = intra + decay ⊙ cross",
+    "intuition": "Combine local parallel scores with recurrent summaries.",
+    "tradeoff": "Larger chunks use more scratch space.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(nd(r+B)) · O(rd+hB²)",
+    "state": "O(dr) total"
+  },
+  {
+    "id": "attention-rwkv-time-mixing",
+    "name": "RWKV time mixing",
+    "family": "Linear and recurrent",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2305.13048",
+    "adopters": [
+      "RWKV-4"
+    ],
+    "formula": "y = σ(r) ⊙ WKV(k,v)",
+    "intuition": "Gate a normalized exponentially weighted value history.",
+    "tradeoff": "Channelwise aggregation limits pairwise retrieval.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(nd) · O(d) state",
+    "state": "O(d) total"
+  },
+  {
+    "id": "attention-dynamic-time-decay",
+    "name": "Dynamic time decay",
+    "family": "Linear and recurrent",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2404.05892",
+    "adopters": [
+      "RWKV-6"
+    ],
+    "formula": "S′ = diag(wₜ)S + kvᵀ",
+    "intuition": "Adapt forgetting to each incoming token.",
+    "tradeoff": "Input-dependent decay complicates scans.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(ndr) work · O(dr) state",
+    "state": "O(dr) total"
+  },
+  {
+    "id": "attention-structured-state-space-s4",
+    "name": "Structured state space (S4)",
+    "family": "Linear and recurrent",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2111.00396",
+    "adopters": [
+      "S4"
+    ],
+    "formula": "x′ = Ax + Bu",
+    "intuition": "Use a structured dynamical system to mix long signals.",
+    "tradeoff": "Fixed dynamics lack token-specific choices.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(nd log n) convolution · O(nd+rd)",
+    "state": "O(dr) total"
+  },
+  {
+    "id": "attention-mamba-selective-scan",
+    "name": "Mamba selective scan",
+    "family": "Linear and recurrent",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2312.00752",
+    "adopters": [
+      "Mamba"
+    ],
+    "formula": "xₜ = Aₜxₜ₋₁ + Bₜuₜ",
+    "intuition": "Make state updates depend on the current input.",
+    "tradeoff": "Recurrent compression limits exact copying.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(ndr) work · O(dr) state",
+    "state": "O(dr) total"
+  },
+  {
+    "id": "attention-state-space-duality-ssd",
+    "name": "State space duality (SSD)",
+    "family": "Linear and recurrent",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2405.21060",
+    "adopters": [
+      "Mamba-2"
+    ],
+    "formula": "Mᵢⱼ = CᵢᵀBⱼ ∏ₖAₖ",
+    "intuition": "Express scalar-decay recurrence as structured matrix multiplication.",
+    "tradeoff": "Shared decay constrains dynamics.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(ndr) work · O(dr) state",
+    "state": "O(dr) total"
+  },
+  {
+    "id": "attention-mamba-attention-hybrid",
+    "name": "Mamba–attention hybrid",
+    "family": "Linear and recurrent",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2403.19887",
+    "adopters": [
+      "Jamba"
+    ],
+    "formula": "Y = Attn(MambaStack(X))",
+    "intuition": "Insert occasional exact retrieval layers among selective scans.",
+    "tradeoff": "Remaining attention layers still scale quadratically.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(ndr + n²d) · O(rd+hn²)",
+    "state": "Fixed state + 2gdₖ in attention layers"
+  },
+  {
+    "id": "attention-shared-attention-hybrid",
+    "name": "Shared attention hybrid",
+    "family": "Linear and recurrent",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2405.16712",
+    "adopters": [
+      "Zamba"
+    ],
+    "formula": "Yₗ = Attnθ(Xₗ)",
+    "intuition": "Reuse an attention module between groups of Mamba blocks.",
+    "tradeoff": "Weight sharing need not share KV activations.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(ndr+n²d) · O(rd+hn²)",
+    "state": "Fixed state + attention cache"
+  },
+  {
+    "id": "attention-mlstm-memory",
+    "name": "mLSTM memory",
+    "family": "Linear and recurrent",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2405.04517",
+    "adopters": [
+      "xLSTM"
+    ],
+    "formula": "C′ = fC + ivkᵀ",
+    "intuition": "Write associative memories into a gated matrix cell.",
+    "tradeoff": "Matrix state can be large.",
+    "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
+    "complexity": "O(ndr) work · O(dr) state",
+    "state": "O(dr) total"
+  },
+  {
+    "id": "attention-flashattention",
+    "name": "FlashAttention",
+    "family": "IO-aware kernels",
+    "year": 2022,
+    "source": "https://arxiv.org/abs/2205.14135",
+    "adopters": [
+      "FlashAttention"
+    ],
+    "formula": "O = Σᵦ exp(Sᵦ−m)Vᵦ / Z",
+    "intuition": "Stream tiles through on-chip memory instead of writing all scores.",
+    "tradeoff": "Backward recomputes score blocks.",
+    "notes": "Tile across heads, queries or keys. Keep reductions close to the compute units and measure bandwidth on the target device. Exact kernels may differ in floating-point rounding.",
+    "complexity": "O(n²d) work · O(nd) activations",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-flashattention-2",
+    "name": "FlashAttention-2",
+    "family": "IO-aware kernels",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2307.08691",
+    "adopters": [
+      "FlashAttention-2"
+    ],
+    "formula": "Oᵢ = softmax(QᵢKᵀ)V",
+    "intuition": "Split query rows across warps to reduce communication.",
+    "tradeoff": "Occupancy depends on tile sizes.",
+    "notes": "Tile across heads, queries or keys. Keep reductions close to the compute units and measure bandwidth on the target device. Exact kernels may differ in floating-point rounding.",
+    "complexity": "O(n²d) work · O(nd) activations",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-flashattention-3",
+    "name": "FlashAttention-3",
+    "family": "IO-aware kernels",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2407.08608",
+    "adopters": [
+      "FlashAttention-3"
+    ],
+    "formula": "Sₜ₊₁ ∥ softmax(Sₜ)",
+    "intuition": "Overlap tensor-core products with softmax on Hopper.",
+    "tradeoff": "Hardware-specific scheduling limits portability.",
+    "notes": "Tile across heads, queries or keys. Keep reductions close to the compute units and measure bandwidth on the target device. Exact kernels may differ in floating-point rounding.",
+    "complexity": "O(n²d) work · O(nd) activations",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-fp8-block-attention",
+    "name": "FP8 block attention",
+    "family": "IO-aware kernels",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2407.08608",
+    "adopters": [
+      "FlashAttention-3"
+    ],
+    "formula": "AB ≈ sₐsᵦ Q₈(A)Q₈(B)",
+    "intuition": "Scale blocks separately for low-precision tensor cores.",
+    "tradeoff": "Quantization can perturb probabilities.",
+    "notes": "Tile across heads, queries or keys. Keep reductions close to the compute units and measure bandwidth on the target device. Exact kernels may differ in floating-point rounding.",
+    "complexity": "O(n²d) work · O(nd) activations",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-online-softmax",
+    "name": "Online softmax",
+    "family": "IO-aware kernels",
+    "year": 2018,
+    "source": "https://arxiv.org/abs/1805.02867",
+    "adopters": [
+      "FlashAttention"
+    ],
+    "formula": "m′ = max(m,x), Z′ = Z exp(m−m′)+exp(x−m′)",
+    "intuition": "Rescale a running sum whenever a larger score arrives.",
+    "tradeoff": "Adds a dependency between tiles.",
+    "notes": "Tile across heads, queries or keys. Keep reductions close to the compute units and measure bandwidth on the target device. Exact kernels may differ in floating-point rounding.",
+    "complexity": "O(n) per row · O(1) scratch",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-chunked-exact-attention",
+    "name": "Chunked exact attention",
+    "family": "IO-aware kernels",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2112.05682",
+    "adopters": [
+      "Memory-efficient attention"
+    ],
+    "formula": "O = Σᵢ ZᵢOᵢ / Σᵢ Zᵢ",
+    "intuition": "Combine normalized subproblems using their softmax masses.",
+    "tradeoff": "Extra reductions cost time.",
+    "notes": "Tile across heads, queries or keys. Keep reductions close to the compute units and measure bandwidth on the target device. Exact kernels may differ in floating-point rounding.",
+    "complexity": "O(n²d) work · O(nd) activations",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-flash-decoding",
+    "name": "Flash-Decoding",
+    "family": "IO-aware kernels",
+    "year": 2023,
+    "source": "https://pytorch.org/blog/flash-decoding/",
+    "adopters": [
+      "Flash-Decoding"
+    ],
+    "formula": "O = Σᵢ softmax(LSE)ᵢOᵢ",
+    "intuition": "Split a long KV sequence across thread blocks during decoding.",
+    "tradeoff": "Merging partial results can dominate short contexts.",
+    "notes": "Tile across heads, queries or keys. Keep reductions close to the compute units and measure bandwidth on the target device. Exact kernels may differ in floating-point rounding.",
+    "complexity": "O(nd) per step · O(dn/B) partials",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-flashdecoding",
+    "name": "FlashDecoding++",
+    "family": "IO-aware kernels",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2311.01282",
+    "adopters": [
+      "FlashDecoding++"
+    ],
+    "formula": "p ∝ exp(s−m*)",
+    "intuition": "Use a common estimated shift to decouple partial reductions.",
+    "tradeoff": "Outlier scores require safeguards.",
+    "notes": "Tile across heads, queries or keys. Keep reductions close to the compute units and measure bandwidth on the target device. Exact kernels may differ in floating-point rounding.",
+    "complexity": "O(nd) per step · O(dn/B) partials",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-paged-kv-attention",
+    "name": "Paged KV attention",
+    "family": "IO-aware kernels",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2309.06180",
+    "adopters": [
+      "vLLM"
+    ],
+    "formula": "addr(j) = table[⌊j/B⌋]B + j mod B",
+    "intuition": "Fetch attention tiles from noncontiguous physical pages.",
+    "tradeoff": "Page lookup adds indirection.",
+    "notes": "Tile across heads, queries or keys. Keep reductions close to the compute units and measure bandwidth on the target device. Exact kernels may differ in floating-point rounding.",
+    "complexity": "O(nd) per step · O(n/B) mapping",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-flashinfer",
+    "name": "FlashInfer",
+    "family": "IO-aware kernels",
+    "year": 2025,
+    "source": "https://arxiv.org/abs/2501.01005",
+    "adopters": [
+      "FlashInfer"
+    ],
+    "formula": "O = merge({Attn(Q,KVᵢ)})",
+    "intuition": "Schedule ragged requests with composable attention states.",
+    "tradeoff": "Planning overhead needs amortization.",
+    "notes": "Tile across heads, queries or keys. Keep reductions close to the compute units and measure bandwidth on the target device. Exact kernels may differ in floating-point rounding.",
+    "complexity": "O(n²d) work · O(nd) activations",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-cascade-attention",
+    "name": "Cascade attention",
+    "family": "IO-aware kernels",
+    "year": 2025,
+    "source": "https://arxiv.org/abs/2501.01005",
+    "adopters": [
+      "FlashInfer"
+    ],
+    "formula": "O = merge(prefix,suffix)",
+    "intuition": "Compute shared prefix attention in batches and merge private suffixes.",
+    "tradeoff": "Benefits depend on prefix overlap.",
+    "notes": "Tile across heads, queries or keys. Keep reductions close to the compute units and measure bandwidth on the target device. Exact kernels may differ in floating-point rounding.",
+    "complexity": "O(nd) per request step · O(d) partials",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-ring-attention",
+    "name": "Ring attention",
+    "family": "IO-aware kernels",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2310.01889",
+    "adopters": [
+      "Ring Attention"
+    ],
+    "formula": "KV′ᵢ = KVᵢ₋₁",
+    "intuition": "Pass KV tiles between devices while queries stay local.",
+    "tradeoff": "Communication can stall compute.",
+    "notes": "Tile across heads, queries or keys. Keep reductions close to the compute units and measure bandwidth on the target device. Exact kernels may differ in floating-point rounding.",
+    "complexity": "O(n²d/p) per device · O(nd/p)",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-sequence-to-head-all-to-all",
+    "name": "Sequence-to-head all-to-all",
+    "family": "IO-aware kernels",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2309.14509",
+    "adopters": [
+      "DeepSpeed Ulysses"
+    ],
+    "formula": "(n/p,h) → (n,h/p)",
+    "intuition": "Exchange token shards for head shards before attention.",
+    "tradeoff": "Head count limits parallelism.",
+    "notes": "Tile across heads, queries or keys. Keep reductions close to the compute units and measure bandwidth on the target device. Exact kernels may differ in floating-point rounding.",
+    "complexity": "O(n²d/p) per device · O(hn²/p)",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-sageattention",
+    "name": "SageAttention",
+    "family": "IO-aware kernels",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2410.02367",
+    "adopters": [
+      "SageAttention"
+    ],
+    "formula": "QKᵀ ≈ sQsK Q₈K₈ᵀ",
+    "intuition": "Smooth keys and quantize dot products to integers.",
+    "tradeoff": "Approximation can shift model outputs.",
+    "notes": "Tile across heads, queries or keys. Keep reductions close to the compute units and measure bandwidth on the target device. Exact kernels may differ in floating-point rounding.",
+    "complexity": "O(n²d) work · O(nd) activations",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-flexattention",
+    "name": "FlexAttention",
+    "family": "IO-aware kernels",
+    "year": 2024,
+    "source": "https://pytorch.org/blog/flexattention/",
+    "adopters": [
+      "PyTorch"
+    ],
+    "formula": "s′ = mod(s,b,h,i,j)",
+    "intuition": "Compile custom score rules into a fused kernel.",
+    "tradeoff": "Compilation adds startup cost.",
+    "notes": "Tile across heads, queries or keys. Keep reductions close to the compute units and measure bandwidth on the target device. Exact kernels may differ in floating-point rounding.",
+    "complexity": "O(n²d) work · O(nd) activations",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-relative-key-attention",
+    "name": "Relative key attention",
+    "family": "Position-aware",
+    "year": 2018,
+    "source": "https://arxiv.org/abs/1803.02155",
+    "adopters": [
+      "Shaw NMT"
+    ],
+    "formula": "s = qᵢ·(kⱼ + aᵢ₋ⱼ)",
+    "intuition": "Learn a key offset for each clipped distance.",
+    "tradeoff": "Pairwise terms add computation.",
+    "notes": "Apply the position rule before the row normalization. Relative score terms can often be generated directly from tile coordinates.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-relative-value-attention",
+    "name": "Relative value attention",
+    "family": "Position-aware",
+    "year": 2018,
+    "source": "https://arxiv.org/abs/1803.02155",
+    "adopters": [
+      "Shaw NMT"
+    ],
+    "formula": "yᵢ = Σ pᵢⱼ(vⱼ + bᵢ₋ⱼ)",
+    "intuition": "Carry distance information into the output.",
+    "tradeoff": "Value offsets complicate fused kernels.",
+    "notes": "Apply the position rule before the row normalization. Relative score terms can often be generated directly from tile coordinates.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-segment-recurrence",
+    "name": "Segment recurrence",
+    "family": "Position-aware",
+    "year": 2019,
+    "source": "https://arxiv.org/abs/1901.02860",
+    "adopters": [
+      "Transformer-XL"
+    ],
+    "formula": "K = Wₖ[mem,x]",
+    "intuition": "Reuse detached hidden states from prior segments.",
+    "tradeoff": "Gradients stop at segment boundaries.",
+    "notes": "Apply the position rule before the row normalization. Relative score terms can often be generated directly from tile coordinates.",
+    "complexity": "O(nd(n+w)) · O(hn(n+w))",
+    "state": "d hidden elements"
+  },
+  {
+    "id": "attention-relative-shift-attention",
+    "name": "Relative shift attention",
+    "family": "Position-aware",
+    "year": 2019,
+    "source": "https://arxiv.org/abs/1901.02860",
+    "adopters": [
+      "Transformer-XL"
+    ],
+    "formula": "s = (q+u)·k + (q+v)·r",
+    "intuition": "Separate content and relative position logits.",
+    "tradeoff": "Shifting indices needs care.",
+    "notes": "Apply the position rule before the row normalization. Relative score terms can often be generated directly from tile coordinates.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-bucketed-bias",
+    "name": "Bucketed bias",
+    "family": "Position-aware",
+    "year": 2019,
+    "source": "https://arxiv.org/abs/1910.10683",
+    "adopters": [
+      "T5"
+    ],
+    "formula": "s′ = s + b(bucket(i−j))",
+    "intuition": "Share a scalar across similar distances.",
+    "tradeoff": "Far distances become indistinguishable.",
+    "notes": "Apply the position rule before the row normalization. Relative score terms can often be generated directly from tile coordinates.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-rotary-attention",
+    "name": "Rotary attention",
+    "family": "Position-aware",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2104.09864",
+    "adopters": [
+      "RoFormer",
+      "Llama 2"
+    ],
+    "formula": "s = qᵀRⱼ₋ᵢk",
+    "intuition": "Rotate pairs of channels so dot products encode offsets.",
+    "tradeoff": "Unseen angles can hurt extrapolation.",
+    "notes": "Apply the position rule before the row normalization. Relative score terms can often be generated directly from tile coordinates.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-alibi-attention",
+    "name": "ALiBi attention",
+    "family": "Position-aware",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2108.12409",
+    "adopters": [
+      "BLOOM"
+    ],
+    "formula": "s′ = s − mₕ(i−j)",
+    "intuition": "Penalize older keys at head-specific rates.",
+    "tradeoff": "Strong recency bias can suppress distant matches.",
+    "notes": "Apply the position rule before the row normalization. Relative score terms can often be generated directly from tile coordinates.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-disentangled-attention",
+    "name": "Disentangled attention",
+    "family": "Position-aware",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2006.03654",
+    "adopters": [
+      "DeBERTa"
+    ],
+    "formula": "s = qᶜkᶜ + qᶜkʳ + qʳkᶜ",
+    "intuition": "Score content and position in separate spaces.",
+    "tradeoff": "Extra projections and gathers cost memory.",
+    "notes": "Apply the position rule before the row normalization. Relative score terms can often be generated directly from tile coordinates.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-2d-relative-bias",
+    "name": "2D relative bias",
+    "family": "Position-aware",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2103.14030",
+    "adopters": [
+      "Swin"
+    ],
+    "formula": "s′ = s + b[Δx,Δy]",
+    "intuition": "Index a bias table by spatial displacement.",
+    "tradeoff": "New window sizes may need interpolation.",
+    "notes": "Apply the position rule before the row normalization. Relative score terms can often be generated directly from tile coordinates.",
+    "complexity": "O(nwd) · O(hnw)",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-continuous-position-bias",
+    "name": "Continuous position bias",
+    "family": "Position-aware",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2111.09883",
+    "adopters": [
+      "Swin V2"
+    ],
+    "formula": "b = MLP(logCoords(Δ))",
+    "intuition": "Predict bias from log-scaled patch offsets.",
+    "tradeoff": "Adds a small network.",
+    "notes": "Apply the position rule before the row normalization. Relative score terms can often be generated directly from tile coordinates.",
+    "complexity": "O(nwd) · O(hnw)",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-encoder-decoder-attention",
+    "name": "Encoder–decoder attention",
+    "family": "Cross-attention",
+    "year": 2017,
+    "source": "https://arxiv.org/abs/1706.03762",
+    "adopters": [
+      "Transformer",
+      "T5"
+    ],
+    "formula": "Y = Attn(D,E,E)",
+    "intuition": "Decoder queries retrieve encoded input information.",
+    "tradeoff": "Long sources raise cost at every step.",
+    "notes": "Project queries from the receiving stream and keys and values from the source. Cache the fixed source projections across decoding steps. Here m is source length.",
+    "complexity": "O(nmd) work · O(hnm) scores",
+    "state": "2hdₖ per source token"
+  },
+  {
+    "id": "attention-soft-alignment",
+    "name": "Soft alignment",
+    "family": "Cross-attention",
+    "year": 2014,
+    "source": "https://arxiv.org/abs/1409.0473",
+    "adopters": [
+      "RNNsearch"
+    ],
+    "formula": "cₜ = Σ αₜⱼhⱼ",
+    "intuition": "Let each translation step blend encoder states.",
+    "tradeoff": "Diffuse weights can blur alignments.",
+    "notes": "Project queries from the receiving stream and keys and values from the source. Cache the fixed source projections across decoding steps. Here m is source length.",
+    "complexity": "O(nmd) work · O(hnm) scores",
+    "state": "2hdₖ per source token"
+  },
+  {
+    "id": "attention-monotonic-attention",
+    "name": "Monotonic attention",
+    "family": "Cross-attention",
+    "year": 2017,
+    "source": "https://arxiv.org/abs/1704.00784",
+    "adopters": [
+      "Monotonic attention"
+    ],
+    "formula": "p = σ(e), j ≥ jₚᵣₑᵥ",
+    "intuition": "Scan forward until selecting a source state.",
+    "tradeoff": "Cannot easily revisit earlier evidence.",
+    "notes": "Project queries from the receiving stream and keys and values from the source. Cache the fixed source projections across decoding steps. Here m is source length.",
+    "complexity": "O((n+m)d) hard inference · O(d) scan",
+    "state": "2hdₖ per source token"
+  },
+  {
+    "id": "attention-monotonic-chunkwise-attention",
+    "name": "Monotonic chunkwise attention",
+    "family": "Cross-attention",
+    "year": 2017,
+    "source": "https://arxiv.org/abs/1712.05382",
+    "adopters": [
+      "MoChA"
+    ],
+    "formula": "Y = Attn(q,K[j−w+1:j+1],Vchunk)",
+    "intuition": "Attend within a short region behind a learned boundary.",
+    "tradeoff": "Window size limits reordering.",
+    "notes": "Project queries from the receiving stream and keys and values from the source. Cache the fixed source projections across decoding steps. Here m is source length.",
+    "complexity": "O((nw+m)d) inference · O(hw)",
+    "state": "2hdₖ per source token"
+  },
+  {
+    "id": "attention-latent-bottleneck",
+    "name": "Latent bottleneck",
+    "family": "Cross-attention",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2103.03206",
+    "adopters": [
+      "Perceiver"
+    ],
+    "formula": "Z = Attn(latents,X,X)",
+    "intuition": "Read a large input into a small learned workspace.",
+    "tradeoff": "Too few latent slots discard detail.",
+    "notes": "Project queries from the receiving stream and keys and values from the source. Cache the fixed source projections across decoding steps. Here m is source length.",
+    "complexity": "O(nmd) work · O(hnm) scores",
+    "state": "2hdₖ per source token"
+  },
+  {
+    "id": "attention-output-query-decoding",
+    "name": "Output query decoding",
+    "family": "Cross-attention",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2107.14795",
+    "adopters": [
+      "Perceiver IO"
+    ],
+    "formula": "Y = Attn(outputQueries,Z,Z)",
+    "intuition": "Request structured outputs using task-specific queries.",
+    "tradeoff": "Output design requires domain knowledge.",
+    "notes": "Project queries from the receiving stream and keys and values from the source. Cache the fixed source projections across decoding steps. Here m is source length.",
+    "complexity": "O(nmd) work · O(hnm) scores",
+    "state": "2hdₖ per source token"
+  },
+  {
+    "id": "attention-object-query-attention",
+    "name": "Object query attention",
+    "family": "Cross-attention",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2005.12872",
+    "adopters": [
+      "DETR"
+    ],
+    "formula": "Y = Attn(objects,image,image)",
+    "intuition": "Let learned detection slots search image features.",
+    "tradeoff": "Dense spatial reads slow convergence.",
+    "notes": "Project queries from the receiving stream and keys and values from the source. Cache the fixed source projections across decoding steps. Here m is source length.",
+    "complexity": "O(nmd) work · O(hnm) scores",
+    "state": "2hdₖ per source token"
+  },
+  {
+    "id": "attention-deformable-attention",
+    "name": "Deformable attention",
+    "family": "Cross-attention",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2010.04159",
+    "adopters": [
+      "Deformable DETR"
+    ],
+    "formula": "y = Σ aₖV(p+Δpₖ)",
+    "intuition": "Predict a few continuous sampling locations.",
+    "tradeoff": "Interpolation needs specialized kernels.",
+    "notes": "Project queries from the receiving stream and keys and values from the source. Cache the fixed source projections across decoding steps. Here m is source length.",
+    "complexity": "O(nwd) · O(nw)",
+    "state": "2hdₖ per source token"
+  },
+  {
+    "id": "attention-fusion-in-decoder",
+    "name": "Fusion in decoder",
+    "family": "Cross-attention",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2007.01282",
+    "adopters": [
+      "FiD"
+    ],
+    "formula": "K = concat(K₁,…,Kₚ)",
+    "intuition": "Encode passages separately and combine them through decoder reads.",
+    "tradeoff": "Many passages grow decoder memory.",
+    "notes": "Project queries from the receiving stream and keys and values from the source. Cache the fixed source projections across decoding steps. Here m is source length.",
+    "complexity": "O(nmd) work · O(hnm) scores",
+    "state": "2hdₖ per source token"
+  },
+  {
+    "id": "attention-chunked-retrieval-attention",
+    "name": "Chunked retrieval attention",
+    "family": "Cross-attention",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2112.04426",
+    "adopters": [
+      "RETRO"
+    ],
+    "formula": "Y = Attn(chunk,neighbors,neighbors)",
+    "intuition": "Read retrieved continuations of a previous chunk.",
+    "tradeoff": "Retrieval latency and relevance matter.",
+    "notes": "Project queries from the receiving stream and keys and values from the source. Cache the fixed source projections across decoding steps. Here m is source length.",
+    "complexity": "O(nwd) · O(hnw)",
+    "state": "2hdₖ per source token"
+  },
+  {
+    "id": "attention-two-stream-co-attention",
+    "name": "Two-stream co-attention",
+    "family": "Multimodal attention",
+    "year": 2019,
+    "source": "https://arxiv.org/abs/1908.02265",
+    "adopters": [
+      "ViLBERT"
+    ],
+    "formula": "Yᵥ = Attn(V,T,T), Yₜ = Attn(T,V,V)",
+    "intuition": "Exchange context in both directions while keeping distinct streams.",
+    "tradeoff": "Twice the projection paths.",
+    "notes": "Check stream boundaries and padding masks when combining image, text or video tokens. Token counts include all participating modalities.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-early-visual-fusion",
+    "name": "Early visual fusion",
+    "family": "Multimodal attention",
+    "year": 2019,
+    "source": "https://arxiv.org/abs/1908.03557",
+    "adopters": [
+      "VisualBERT"
+    ],
+    "formula": "X = [text,regions]",
+    "intuition": "Let words and image regions mix in one self-attention stack.",
+    "tradeoff": "Region count increases quadratic cost.",
+    "notes": "Check stream boundaries and padding masks when combining image, text or video tokens. Token counts include all participating modalities.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-gated-cross-attention",
+    "name": "Gated cross-attention",
+    "family": "Multimodal attention",
+    "year": 2022,
+    "source": "https://arxiv.org/abs/2204.14198",
+    "adopters": [
+      "Flamingo"
+    ],
+    "formula": "Y = X + tanh(α)Attn(X,V,V)",
+    "intuition": "Gradually introduce image features to a pretrained decoder.",
+    "tradeoff": "A closed gate slows initial visual learning.",
+    "notes": "Check stream boundaries and padding masks when combining image, text or video tokens. Token counts include all participating modalities.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-perceiver-resampler",
+    "name": "Perceiver resampler",
+    "family": "Multimodal attention",
+    "year": 2022,
+    "source": "https://arxiv.org/abs/2204.14198",
+    "adopters": [
+      "Flamingo"
+    ],
+    "formula": "Z′ = Attn(Z,[V,Z],[V,Z])",
+    "intuition": "Compress variable media into fixed-size visual tokens.",
+    "tradeoff": "Small bottlenecks lose spatial detail.",
+    "notes": "Check stream boundaries and padding masks when combining image, text or video tokens. Token counts include all participating modalities.",
+    "complexity": "O(rd(n+r)) · O(hr(n+r))",
+    "state": "2rd total output KV"
+  },
+  {
+    "id": "attention-q-former",
+    "name": "Q-Former",
+    "family": "Multimodal attention",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2301.12597",
+    "adopters": [
+      "BLIP-2"
+    ],
+    "formula": "Z′ = Attn(queries,image,image)",
+    "intuition": "Train a small query bridge between frozen encoders and language models.",
+    "tradeoff": "Requires alignment training.",
+    "notes": "Check stream boundaries and padding masks when combining image, text or video tokens. Token counts include all participating modalities.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-visual-prefix-attention",
+    "name": "Visual prefix attention",
+    "family": "Multimodal attention",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2304.08485",
+    "adopters": [
+      "LLaVA"
+    ],
+    "formula": "X = [WᵥV,T]",
+    "intuition": "Project image patches into the language token space.",
+    "tradeoff": "Visual prefixes consume context.",
+    "notes": "Check stream boundaries and padding masks when combining image, text or video tokens. Token counts include all participating modalities.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-patch-self-attention",
+    "name": "Patch self-attention",
+    "family": "Multimodal attention",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2010.11929",
+    "adopters": [
+      "ViT"
+    ],
+    "formula": "X = [cls,patch₁,…,patchₙ]",
+    "intuition": "Treat image patches as a sequence.",
+    "tradeoff": "Higher resolution rapidly increases pair counts.",
+    "notes": "Check stream boundaries and padding masks when combining image, text or video tokens. Token counts include all participating modalities.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-divided-space-time-attention",
+    "name": "Divided space-time attention",
+    "family": "Multimodal attention",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2102.05095",
+    "adopters": [
+      "TimeSformer"
+    ],
+    "formula": "Y = Spatial(Temporal(X))",
+    "intuition": "Attend along time and space separately.",
+    "tradeoff": "Interactions across both axes take two stages.",
+    "notes": "Check stream boundaries and padding masks when combining image, text or video tokens. Token counts include all participating modalities.",
+    "complexity": "O(nd(T+S)) · O(hn(T+S))",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-joint-multimodal-attention",
+    "name": "Joint multimodal attention",
+    "family": "Multimodal attention",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2403.03206",
+    "adopters": [
+      "Stable Diffusion 3"
+    ],
+    "formula": "A = softmax([Qₜ,Qᵥ]rows [Kₜ,Kᵥ]rowsᵀ/√dₖ)",
+    "intuition": "Join modality-specific projections in one attention operation.",
+    "tradeoff": "Separate weights increase parameter count.",
+    "notes": "Check stream boundaries and padding masks when combining image, text or video tokens. Token counts include all participating modalities.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-differential-attention",
+    "name": "Differential attention",
+    "family": "Alternative scores",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2410.05258",
+    "adopters": [
+      "Differential Transformer"
+    ],
+    "formula": "A = softmax(S₁) − λ softmax(S₂)",
+    "intuition": "Subtract a second attention map to cancel shared noise.",
+    "tradeoff": "Two maps add work and allow negative weights.",
+    "notes": "Inspect row sums and logit magnitudes when replacing softmax. Standard fused softmax kernels may require adjustments.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-gated-attention",
+    "name": "Gated attention",
+    "family": "Alternative scores",
+    "year": 2025,
+    "source": "https://arxiv.org/abs/2505.06708",
+    "adopters": [
+      "Qwen3-Next"
+    ],
+    "formula": "Y = σ(XW) ⊙ Attn(X)",
+    "intuition": "Filter attention output with a query-dependent gate.",
+    "tradeoff": "Additional projections increase parameters.",
+    "notes": "Inspect row sums and logit magnitudes when replacing softmax. Standard fused softmax kernels may require adjustments.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-sigmoid-attention",
+    "name": "Sigmoid attention",
+    "family": "Alternative scores",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2409.04431",
+    "adopters": [
+      "Sigmoid Transformer"
+    ],
+    "formula": "A = σ(S − log n)",
+    "intuition": "Let edges activate independently.",
+    "tradeoff": "Scale depends on sequence length.",
+    "notes": "Inspect row sums and logit magnitudes when replacing softmax. Standard fused softmax kernels may require adjustments.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-sparsemax",
+    "name": "Sparsemax",
+    "family": "Alternative scores",
+    "year": 2016,
+    "source": "https://arxiv.org/abs/1602.02068",
+    "adopters": [
+      "Sparsemax"
+    ],
+    "formula": "pᵢ = max(0,sᵢ−τ)",
+    "intuition": "Project scores onto the probability simplex to create exact zeros.",
+    "tradeoff": "Finding the threshold complicates kernels.",
+    "notes": "Inspect row sums and logit magnitudes when replacing softmax. Standard fused softmax kernels may require adjustments.",
+    "complexity": "O(hn² log n+n²d) sorting · O(hn²)",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-adaptive-entmax",
+    "name": "Adaptive entmax",
+    "family": "Alternative scores",
+    "year": 2019,
+    "source": "https://arxiv.org/abs/1909.00015",
+    "adopters": [
+      "Adaptively Sparse Transformer"
+    ],
+    "formula": "A = entmaxα(S)",
+    "intuition": "Learn how sparse each head should be.",
+    "tradeoff": "Iterative normalization adds work.",
+    "notes": "Inspect row sums and logit magnitudes when replacing softmax. Standard fused softmax kernels may require adjustments.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-talking-heads",
+    "name": "Talking heads",
+    "family": "Alternative scores",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2003.02436",
+    "adopters": [
+      "Talking-Heads Transformer"
+    ],
+    "formula": "A = softmax(SW₁)W₂",
+    "intuition": "Mix heads before and after probability normalization.",
+    "tradeoff": "Cross-head communication limits parallelism.",
+    "notes": "Inspect row sums and logit magnitudes when replacing softmax. Standard fused softmax kernels may require adjustments.",
+    "complexity": "O(n²(d+h²)) · O(hn²)",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-scaled-cosine-attention",
+    "name": "Scaled cosine attention",
+    "family": "Alternative scores",
+    "year": 2021,
+    "source": "https://arxiv.org/abs/2111.09883",
+    "adopters": [
+      "Swin V2"
+    ],
+    "formula": "s = cos(q,k)/τ",
+    "intuition": "Separate direction from magnitude with learned temperature.",
+    "tradeoff": "Norm computation adds work.",
+    "notes": "Inspect row sums and logit magnitudes when replacing softmax. Standard fused softmax kernels may require adjustments.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-logit-soft-capping",
+    "name": "Logit soft-capping",
+    "family": "Alternative scores",
+    "year": 2024,
+    "source": "https://arxiv.org/abs/2408.00118",
+    "adopters": [
+      "Gemma 2"
+    ],
+    "formula": "s′ = c tanh(s/c)",
+    "intuition": "Smoothly bound extreme attention logits.",
+    "tradeoff": "Large distinctions become compressed.",
+    "notes": "Inspect row sums and logit magnitudes when replacing softmax. Standard fused softmax kernels may require adjustments.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-query-key-normalization",
+    "name": "Query-key normalization",
+    "family": "Alternative scores",
+    "year": 2020,
+    "source": "https://arxiv.org/abs/2010.04245",
+    "adopters": [
+      "QKNorm"
+    ],
+    "formula": "s = g q̂·k̂",
+    "intuition": "Use a learned scale on unit-length vectors.",
+    "tradeoff": "Removes magnitude information.",
+    "notes": "Inspect row sums and logit magnitudes when replacing softmax. Standard fused softmax kernels may require adjustments.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
   }
 ]
