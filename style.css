@@ -72,3 +72,19 @@ header .row{flex-wrap:wrap;padding:18px 0;gap:14px}nav{order:3;width:100%;justif
 .panel,.detail section{padding:20px}.heading>a{font-size:12px;white-space:nowrap}.heading{gap:8px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.lab{display:grid;grid-template-columns:1fr 1.25fr;gap:6%;align-items:center;margin-top:50px}
+.lab svg,.tower svg{display:block;width:100%}
+#plot svg{max-width:440px;margin:auto}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px}
+.controls label{font-size:14px;color:#ccc}
+.controls input,.controls select{display:block;width:100%;accent-color:var(--accent);margin:5px 0}
+.controls input[type=number]{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--card)}
+.timeline{display:block}.timeline details{margin:12px 0}.timeline .tags{padding:18px}
+.bar{margin:20px 0}.bar strong,output{float:right}
+.bar i,.timeline i{display:block;background:var(--accent);height:15px;border-radius:3px;margin-top:6px}
+.timeline i{display:inline-block;margin:0 14px}
+.bar:nth-child(2) i{background:#b399ff}.bar:nth-child(3) i{background:#64d6be}.bar:nth-child(4) i{background:#f4cd83}
+.plate{transition:filter .3s}.tower a:hover .plate,.tower a:focus .plate{filter:brightness(1.6)}
+.signal{animation:flow 3s linear infinite}
+@keyframes flow{to{stroke-dashoffset:168}}
+@media(max-width:800px){.lab{display:block}.lab>div{margin-bottom:32px}}

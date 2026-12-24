@@ -121,6 +121,7 @@ function draw(){
  if(x)detail(x)
  else if(isCatalog)catalog()
  else if(route==='compare')compare()
+ else if(route==='visuals')visuals()
  else home()
  document.title=route==='home'?'Transformer, Visualized':$('h1').textContent+' · Transformer, Visualized'
  main.focus({preventScroll:true});scrollTo(0,0)
