@@ -19,6 +19,7 @@ const { chromium } = require("playwright-core"),
     await goto("catalog");
     await p.waitForSelector("article");
     assert.equal(await p.locator("article").count(), 244);
+    assert.equal(await p.locator("aside a[href*=family]").count(), 22);
     await p.selectOption("#family", "core");
     await p.selectOption("#year", "2024");
     await p.fill("#model", "DeepSeek V2");
@@ -30,6 +31,7 @@ const { chromium } = require("playwright-core"),
     );
     await p.fill("input", "MLA");
     await p.locator("article button").first().click();
+    assert.equal(await p.innerText("#tray a"), "Compare 1 / 4 →");
     await p.locator("article h3 a").first().click();
     await p.waitForSelector("math");
     await p.click(".btn");
@@ -89,7 +91,8 @@ const { chromium } = require("playwright-core"),
             if (
               $("h1").textContent !== r.name ||
               $(".sourceUrl a").getAttribute("href") !== r.sourceUrl ||
-              $(".eyebrow a:nth-child(2)").textContent !== r.family
+              $(".eyebrow a:nth-child(2)").getAttribute("href") !==
+                "#" + key + "?family=" + r.family
             )
               errors.push(id);
             if (r.formula && $("math").textContent !== r.formula)

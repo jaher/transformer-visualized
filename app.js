@@ -41,13 +41,23 @@ function suggest(add = false) {
       render(
         list,
         (x) =>
-          `<a href="#${x.id}" ${add ? 'data-pick="' + x.id + '"' : ""}>${esc(x.name)}<small>${x.family}</small></a>`,
+          `<a href="#${x.id}" ${add ? 'data-pick="' + x.id + '"' : ""}>${esc(x.name)}<small>${sections[x.key]} · ${labels[x.family]}</small></a>`,
       ) || "<p>No matches found</p>";
     if (!add)
       box.innerHTML += `<a href="#catalog?q=${encodeURIComponent(input.value)}">See all results →</a>`;
     box.hidden = false;
   }
   input.oninput = input.onfocus = show;
+  box.onkeydown = (e) => {
+    if (!["ArrowDown", "ArrowUp", "Escape"].includes(e.key)) return;
+    e.preventDefault();
+    const link =
+      e.key === "ArrowDown"
+        ? e.target.nextElementSibling
+        : e.target.previousElementSibling;
+    if (e.key === "Escape" || !link) input.focus();
+    else link.focus();
+  };
   input.onkeydown = (e) => {
     if (e.key === "Enter") box.querySelector("a")?.click();
     if (e.key === "ArrowDown") {
@@ -177,10 +187,48 @@ function collections() {
   ];
   return `<section class="collections"><div class="row heading"><h2>Explore the catalog</h2><a href="#catalog">View all ${items.length} →</a></div><div class="grid">${render(keys, (k, i) => `<a class="panel ${k}" href="#${k}"><div class="row">${badge(i)}<span>↗</span></div><h3>${sections[k]}</h3><p>${descriptions[i]}</p><small>${items.filter((x) => x.key === k).length} entries · ${unique(items.filter((x) => x.key === k).map((x) => x.family)).length} families</small></a>`)}</div></section>`;
 }
+const labels = {
+  core: "Core attention",
+  positional: "Positional methods",
+  sparse: "Sparse attention",
+  linear: "Linear and recurrent",
+  compact: "Compact memory",
+  hardware: "Hardware and kernels",
+  hybrid: "Hybrid architectures",
+  domain: "Domain-specific attention",
+  depth: "Depth attention",
+  normalization: "Normalization",
+  "ffn-moe": "Feed-forward and MoE",
+  training: "Training",
+  "residual-depth": "Residuals and depth",
+  "embeddings-tokenization": "Embeddings and tokenization",
+  inference: "Inference",
+  activations: "Activations",
+  architecture: "Architecture",
+  eviction: "Eviction",
+  lowrank: "Low-rank methods",
+  quantization: "Quantization",
+  systems: "Systems",
+};
+function taxonomy() {
+  return `<a href="#catalog">All techniques <span>${items.length}</span></a>${render(
+    keys,
+    (k) => {
+      const records = items.filter((x) => x.key === k);
+      const links = unique(records.map((x) => x.family))
+        .map(
+          (f) =>
+            `<a href="#${k}?family=${f}" ${route === k && params.get("family") === f ? 'aria-current="page"' : ""}>${labels[f]} <span>${records.filter((x) => x.family === f).length}</span></a>`,
+        )
+        .join("");
+      return `<details class="${k}" ${route === k ? "open" : ""}><summary>${sections[k]}</summary><a href="#${k}">View all <span>${records.length}</span></a>${links}</details>`;
+    },
+  )}`;
+}
 function catalog() {
   const data = items.filter((x) => route === "catalog" || x.key === route);
   function select(id, title, values) {
-    return `<select aria-label="${title}" id="${id}"><option value="">${title}</option>${render(values, (v) => `<option ${params.get(id) === String(v) ? "selected" : ""}>${v}</option>`)}</select>`;
+    return `<select aria-label="${title}" id="${id}"><option value="">${title}</option>${render(values, (v) => `<option value="${esc(v)}" ${params.get(id) === String(v) ? "selected" : ""}>${id === "family" ? labels[v] : v}</option>`)}</select>`;
   }
   const families = unique(data.map((x) => x.family));
   main.innerHTML = `<div class="eyebrow"><a href="#home">Home</a> / <a href="#catalog">Catalog</a></div>
@@ -195,7 +243,7 @@ function catalog() {
  )}
  <input type="search" id="model" aria-label="Adopter or implementation" placeholder="Adopter or implementation" list="models" value="${esc(params.get("model") || "")}"><datalist id="models">${render(unique(data.flatMap((x) => x.models)).sort(), (v) => `<option value="${esc(v)}"></option>`)}</datalist>${select("sort", "Default order", ["Newest", "Oldest", "A–Z"])}
  <a href="#${route}">Reset</a></div><p id="total" aria-live="polite"></p>
- <div class="layout"><aside><a href="#catalog">All techniques</a>${render(keys, (k) => `<a class="${k} link" href="#${k}">${sections[k]}</a>`)}</aside><div id="cards"></div></div>`;
+ <div class="layout"><aside aria-label="Catalog sections">${taxonomy()}</aside><div id="cards"></div></div>`;
   function update() {
     const q = $("input").value,
       family = $("#family").value,
@@ -229,13 +277,14 @@ function catalog() {
       render(
         unique(list.map((x) => x.key + ":" + x.family)),
         (f) =>
-          `<h2>${route === "catalog" ? sections[f.split(":")[0]] + " · " : ""}${f.split(":")[1]}</h2><div class="grid two">${render(
+          `<h2>${route === "catalog" ? sections[f.split(":")[0]] + " · " : ""}${labels[f.split(":")[1]]}</h2><div class="grid two">${render(
             list.filter((x) => x.key + ":" + x.family === f),
             card,
           )}</div>`,
       ) || "<h2>No matches</h2><p>Try fewer filters or a shorter search.</p>";
   }
   $(".filters").oninput = update;
+  updateTray();
   update();
 }
 function pick(x) {
@@ -289,7 +338,7 @@ function detail(x) {
     ),
     ...group.filter((i) => i !== x),
   ]).slice(0, 3);
-  main.innerHTML = `<div class="eyebrow"><a href="#${x.key}">${sections[x.key]}</a> / <a href="#${x.key}?family=${encodeURIComponent(x.family)}">${x.family}</a> / ${x.year}</div>
+  main.innerHTML = `<div class="eyebrow"><a href="#${x.key}">${sections[x.key]}</a> / <a href="#${x.key}?family=${encodeURIComponent(x.family)}">${labels[x.family]}</a> / ${x.year}</div>
  <h1>${esc(x.name)}</h1><p class="lead">${esc(x.intuition)}</p>${pick(x)}
  <div class="detail">${render(
    Object.keys(fields)
@@ -320,7 +369,21 @@ function compare() {
       sync();
     };
 }
+function updateTray() {
+  $("#tray")?.remove();
+  if (!chosen.length || !$("#cards")) return;
+  main.insertAdjacentHTML(
+    "beforeend",
+    `<div id="tray" class="row"><a href="#compare">Compare ${chosen.length} / 4 →</a><button id="clear">Clear</button></div>`,
+  );
+  $("#clear").onclick = () => {
+    chosen = [];
+    sync();
+    $(".search input").focus();
+  };
+}
 function sync() {
+  updateTray();
   localStorage.setItem("comparison", JSON.stringify(chosen));
   $("#number").textContent = chosen.length || "";
   if (route === "compare") compare();
@@ -343,14 +406,22 @@ document.addEventListener("click", (e) => {
   else if (chosen.length < 4) chosen.push(id);
   sync();
   if (route !== "compare")
-    document.querySelector('[data-pick="' + id + '"]')?.focus();
+    document
+      .querySelector('[data-pick="' + id + '"]')
+      ?.focus({ preventScroll: true });
+  else ($("#example") || $("th button"))?.focus();
 });
 document.onkeydown = (e) => {
   if (e.key === "Escape" && $("#results")) $("#results").hidden = true;
   if (e.key === "/" && !e.target.matches("input,select")) {
     e.preventDefault();
     if ($(".search input")) $(".search input").focus();
-    else location.hash = "catalog";
+    else {
+      window.addEventListener("hashchange", () => $(".search input")?.focus(), {
+        once: true,
+      });
+      location.hash = "catalog";
+    }
   }
 };
 function draw() {
@@ -397,6 +468,7 @@ function entry(raw, key) {
     raw.name,
     slug,
     raw.family,
+    labels[raw.family],
     intuition,
     adopters,
     raw.impl,
