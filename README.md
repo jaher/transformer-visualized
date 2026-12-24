@@ -9,20 +9,14 @@ comparable catalog with interactive visualizations.
 
 ## What it covers
 
-- **Attention mechanisms** (125): scaled dot-product, MHA/MQA/GQA/MLA,
-  sliding-window, sparse (Longformer, BigBird, NSA, MoBA), linear attention
-  (Performer, Linformer, RWKV, RetNet, Mamba/SSM hybrids), FlashAttention
-  1/2/3, PagedAttention, cross-attention, relative-position variants, and more —
-  grouped into families with formula, complexity, KV-state size, adopters,
-  tradeoffs, and kernel notes.
-- **Transformer techniques** (78): positional embeddings (sinusoidal, learned,
-  RoPE, ALiBi, NoPE, xPos…), normalization (LayerNorm, RMSNorm, QK-norm,
-  DeepNorm…), FFN/MoE (SwiGLU, GEGLU, top-k routing, shared experts…),
-  activations, residual variants, embeddings/tokenization, training techniques,
-  inference techniques.
-- **KV-cache optimizations** (52): compression, quantization, eviction
-  (H2O, SnapKV, StreamingLLM), token merging, layer/head sharing, paging,
-  prefix caching, offloading, speculative-decoding interactions, and more.
+The three Spaces exports contain 244 entries.
+
+- **120 attention mechanisms** across nine families, including core attention,
+  positional methods, sparse and recurrent variants, kernels and hybrid stacks.
+- **76 transformer techniques** across eight families, from tokenization
+  and embeddings through training and inference.
+- **48 KV-cache methods** across five families covering architecture,
+  eviction, low-rank methods, quantization and systems.
 
 ## Design goals
 
@@ -56,9 +50,8 @@ storage.
 ## Verify
 
 - Run `node tests/data.cjs` for counts, unique IDs, required fields and URL
-  format. The 255 entries reference 164 distinct source links. Counts include
-  named variants and implementation techniques. See [the schema](data/SCHEMA.md)
-  for cost assumptions and notation.
+  format. The test asserts 120, 76 and 48 records respectively and checks all
+  family totals. See [the schema](data/SCHEMA.md) for the field mappings.
 - With the local server running, install the test-only dependency using
   `npm install --no-save --package-lock=false playwright-core` and run
   `node tests/browser.cjs`. Set `CHROMIUM` to the browser executable if it

@@ -25,7 +25,7 @@ const matches = (x, q) =>
     .trim()
     .split(/\s+/)
     .every((word) => x.search.includes(word));
-const anchor = (x) => `<a class="link" href="#${x.id}">${x.name}</a>`;
+const anchor = (x) => `<a class="link" href="#${x.id}">${esc(x.name)}</a>`;
 const search = (placeholder = "Search all techniques…", value = "") =>
   `<label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg><input type="search" value="${esc(value)}" aria-label="Search" placeholder="${placeholder}"><kbd>/</kbd></label>`;
 function suggest(add = false) {
@@ -41,7 +41,7 @@ function suggest(add = false) {
       render(
         list,
         (x) =>
-          `<a href="#${x.id}" ${add ? 'data-pick="' + x.id + '"' : ""}>${x.name}<small>${x.family}</small></a>`,
+          `<a href="#${x.id}" ${add ? 'data-pick="' + x.id + '"' : ""}>${esc(x.name)}<small>${x.family}</small></a>`,
       ) || "<p>No matches found</p>";
     if (!add)
       box.innerHTML += `<a href="#catalog?q=${encodeURIComponent(input.value)}">See all results →</a>`;
@@ -64,49 +64,49 @@ const paths = [
     "Beginner",
     "Follow a token from its first embedding to a training update.",
     [
-      "Token embeddings",
-      "Sinusoidal encoding",
-      "Scaled dot-product attention",
-      "Multi-head attention (MHA)",
-      "Sequential blocks",
-      "LayerNorm",
-      "ReLU FFN",
-      "Adam",
+      "techniques-bpe",
+      "techniques-tied-embeddings",
+      "techniques-sinusoidal",
+      "attention-scaled-dot-product-mha",
+      "techniques-residual",
+      "techniques-layernorm",
+      "techniques-ffn",
+      "techniques-adamw",
     ],
   ],
   [
     "Inference engineer",
     "Reduce cache traffic, reuse work and decode more tokens per step.",
     [
-      "KV caching",
-      "Grouped-query attention (GQA)",
-      "PagedAttention",
-      "RadixAttention",
-      "KIVI",
-      "Speculative decoding",
+      "cache-mqa",
+      "cache-gqa",
+      "cache-pagedattention",
+      "cache-radixattention",
+      "cache-kivi",
+      "techniques-speculative-decoding",
     ],
   ],
   [
     "Architecture nerd",
     "Explore alternative patterns, sparse experts and recurrent hybrids.",
     [
-      "Sliding window attention",
-      "Multi-head latent attention (MLA)",
-      "Native sparse attention (NSA)",
-      "Top-k MoE",
-      "Shared experts",
-      "Mamba selective scan",
-      "Mamba–attention hybrid",
+      "attention-sliding-window",
+      "attention-mla",
+      "attention-nsa",
+      "techniques-switch-moe",
+      "techniques-deepseek-moe",
+      "attention-mamba",
+      "attention-jamba",
     ],
   ],
 ];
 function lessons(i) {
-  return paths[i][2].map((name) => items.find((x) => x.name === name));
+  return paths[i][2].map(find);
 }
 function pathPage() {
   const i = Number(params.get("path") || 0);
   if (!Number.isInteger(i) || !paths[i]) return home();
-  main.innerHTML = `<div class="eyebrow">Learning paths</div><h1>${paths[i][0]}</h1><div class="tags">${render(paths, (p, j) => `<a class="btn ${i === j ? "active" : ""}" href="#paths?path=${j}">${p[0]}</a>`)}</div><p class="lead">${paths[i][1]}</p>${render(lessons(i), (x, j) => `<a class="lesson row ${x.key}" href="#${x.id}?path=${i}"><small>0${j + 1}</small><div><h3>${x.name}</h3><p>${x.intuition}</p></div>→</a>`)}`;
+  main.innerHTML = `<div class="eyebrow">Learning paths</div><h1>${paths[i][0]}</h1><div class="tags">${render(paths, (p, j) => `<a class="btn ${i === j ? "active" : ""}" href="#paths?path=${j}">${p[0]}</a>`)}</div><p class="lead">${paths[i][1]}</p>${render(lessons(i), (x, j) => `<a class="lesson row ${x.key}" href="#${x.id}?path=${i}"><small>0${j + 1}</small><div><h3>${esc(x.name)}</h3><p>${esc(x.intuition)}</p></div>→</a>`)}`;
 }
 function continuePath(x) {
   if (!params.has("path")) return;
@@ -127,7 +127,7 @@ function home() {
  <h1>Transformer,<br><em>Visualized.</em></h1>
  <p>Explore the building blocks of modern language models through interactive diagrams and ${items.length} techniques.</p>
  <div class="lookup">${search("Search techniques and models…")}<div id="results" hidden></div></div>
- <div class="popular">Try ${render(["FlashAttention", "RoPE", "GQA", "MLA"], (q) => `<a href="#${items.find((x) => x.name === q || x.name.includes("(" + q + ")")).id}">${q}</a>`)}</div>
+ <div class="popular">Try ${render(["FlashAttention", "RoPE", "GQA", "MLA"], (q) => `<a href="#${"attention-" + q.toLowerCase()}">${q}</a>`)}</div>
  </div>${tower()}</section>${collections()}
  <div class="row heading"><h2>Learning paths</h2><a href="#paths">Start here →</a></div>
  <div class="grid">${render(paths, ([name, desc, list], i) => `<a class="panel ${keys[i]}" href="#paths?path=${i}"><small>${list.length} steps</small><h3>${name}</h3><p>${desc}</p></a>`)}</div>`;
@@ -193,7 +193,7 @@ function catalog() {
      .sort()
      .reverse(),
  )}
- ${select("model", "All adopters", unique(data.flatMap((x) => x.adopters)).sort())}${select("sort", "Default order", ["Newest", "Oldest", "A–Z"])}
+ <input type="search" id="model" aria-label="Adopter or implementation" placeholder="Adopter or implementation" list="models" value="${esc(params.get("model") || "")}"><datalist id="models">${render(unique(data.flatMap((x) => x.models)).sort(), (v) => `<option value="${esc(v)}"></option>`)}</datalist>${select("sort", "Default order", ["Newest", "Oldest", "A–Z"])}
  <a href="#${route}">Reset</a></div><p id="total" aria-live="polite"></p>
  <div class="layout"><aside><a href="#catalog">All techniques</a>${render(keys, (k) => `<a class="${k} link" href="#${k}">${sections[k]}</a>`)}</aside><div id="cards"></div></div>`;
   function update() {
@@ -212,7 +212,10 @@ function catalog() {
         matches(x, q) &&
         (!family || x.family === family) &&
         (!year || x.year == year) &&
-        (!model || x.adopters.includes(model)),
+        (!model ||
+          (x.adopters || x.impl)
+            .toLowerCase()
+            .includes(model.toLowerCase().trim())),
     );
     if (sort)
       list.sort((x, y) =>
@@ -224,10 +227,10 @@ function catalog() {
       list.length + " results" + (sort ? " · sorted within families" : "");
     $("#cards").innerHTML =
       render(
-        unique(list.map((x) => x.family)),
+        unique(list.map((x) => x.key + ":" + x.family)),
         (f) =>
-          `<h2>${f}</h2><div class="grid two">${render(
-            list.filter((x) => x.family === f),
+          `<h2>${route === "catalog" ? sections[f.split(":")[0]] + " · " : ""}${f.split(":")[1]}</h2><div class="grid two">${render(
+            list.filter((x) => x.key + ":" + x.family === f),
             card,
           )}</div>`,
       ) || "<h2>No matches</h2><p>Try fewer filters or a shorter search.</p>";
@@ -240,51 +243,60 @@ function pick(x) {
   return `<button data-pick="${x.id}" aria-pressed="${active}" ${!active && chosen.length === 4 ? "disabled" : ""}>${active ? "✓ Added" : chosen.length === 4 ? "Compare full" : "+ Compare"}</button>`;
 }
 function card(x) {
-  return `<article class="panel ${x.key}"><small>${x.year} · ${x.adopters.join(", ")}</small><h3><a href="#${x.id}">${x.name}</a></h3><p>${x.intuition}</p>${pick(x)}</article>`;
+  return `<article class="panel ${x.key}"><small>${x.year} · ${esc(x.adopters || x.impl)}</small><h3><a href="#${x.id}">${esc(x.name)}</a></h3><p>${esc(x.intuition)}</p>${pick(x)}</article>`;
 }
 const fields = {
   intuition: "Intuition",
   formula: "Formula",
   complexity: "Time & memory",
-  state: "KV state / token",
+  stateNote: "KV state",
+  shrinks: "What shrinks",
+  claim: "Reported result",
+  phase: "Phase",
+  training: "Training requirements",
   tradeoff: "Tradeoff",
-  adopters: "Adopters & implementations",
-  notes: "Implementation",
-  source: "Source",
+  risk: "Risks",
+  adopters: "Adopters",
+  impl: "Implementations",
+  kernelNote: "Kernel notes",
+  role: "Role",
+  exactness: "Exactness",
+  maturity: "Maturity",
+  status: "Status",
+  verification: "Source verification",
+  sourceUrl: "Source",
 };
 function field(x, k) {
-  if (k === "source")
-    return `<a class="link" href="${x.source}" target="_blank" rel="noopener">Read source ↗</a>`;
+  if (!x[k]) return "—";
+  if (k === "sourceUrl")
+    return `<a class="link" href="${esc(x.sourceUrl)}" target="_blank" rel="noopener">${esc(x.sourceLabel)} ↗</a>`;
   if (k === "formula") {
-    const tokens = x.formula
-      .split(/(\^\(d\/\(d−2\)\)|\^\([^)]+\)|\^α|[=+−·⊙≈∪])/)
-      .filter(Boolean);
-    const math = [];
-    for (const token of tokens) {
-      if (token.startsWith("^"))
-        math.push(
-          `<msup>${math.pop()}<mtext>${esc(token.slice(1))}</mtext></msup>`,
-        );
-      else if (/^[=+−·⊙≈∪]$/.test(token)) math.push(`<mo>${token}</mo>`);
-      else math.push(`<mtext>${esc(token)}</mtext>`);
-    }
-    return `<math display="block"><mrow>${math.join("")}</mrow></math>`;
+    const tokens = x.formula.split(/([=+−·⊙≈∪])/).filter(Boolean);
+    return `<math display="block" aria-label="${esc(x.formula)}"><mrow>${render(tokens, (s) => (/^[=+−·⊙≈∪]$/.test(s) ? `<mo>${s}</mo>` : `<mtext>${esc(s)}</mtext>`))}</mrow></math>`;
   }
-  return k === "adopters" ? x.adopters.join(", ") : x[k];
+  return esc(x[k]);
 }
 function detail(x) {
   const group = items.filter((i) => i.key === x.key && i.family === x.family),
     index = group.indexOf(x);
   const related = unique([
     ...items.filter(
-      (i) => i.key !== x.key && i.adopters.some((a) => x.adopters.includes(a)),
+      (i) =>
+        i.key !== x.key &&
+        (i.slug === x.slug ||
+          i.sourceUrl === x.sourceUrl ||
+          i.models.some((a) => x.models.includes(a))),
     ),
     ...group.filter((i) => i !== x),
   ]).slice(0, 3);
   main.innerHTML = `<div class="eyebrow"><a href="#${x.key}">${sections[x.key]}</a> / <a href="#${x.key}?family=${encodeURIComponent(x.family)}">${x.family}</a> / ${x.year}</div>
- <h1>${x.name}</h1><p class="lead">${x.intuition}</p>${pick(x)}
- ${x.explanation ? `<p class="example">${x.explanation}</p>` : ""}<div class="detail">${render(Object.keys(fields).slice(1), (k) => `<section class="${k}"><h3>${fields[k]}</h3>${field(x, k)}</section>`)}</div>
- <details><summary>Notation and assumptions</summary><p>n tokens, d model width, h heads, g KV groups, dₖ head width, w window or visited keys, r rank, B block size, b bytes per element, L layers. Costs describe the main operation. KV counts are elements per layer per token unless marked otherwise. Dense scores assume explicit storage. Adopters include reference implementations.</p></details>
+ <h1>${esc(x.name)}</h1><p class="lead">${esc(x.intuition)}</p>${pick(x)}
+ <div class="detail">${render(
+   Object.keys(fields)
+     .slice(1)
+     .filter((k) => x[k]),
+   (k) => `<section class="${k}"><h3>${fields[k]}</h3>${field(x, k)}</section>`,
+ )}</div>
  <h2>Related techniques</h2><div class="tags">${render(related, anchor)}</div>
  <div class="row heading">${index ? "<span>← " + anchor(group[index - 1]) + "</span>" : "<span></span>"}${index < group.length - 1 ? "<span>" + anchor(group[index + 1]) + " →</span>" : ""}</div>`;
 }
@@ -292,13 +304,19 @@ function compare() {
   const list = chosen.map(find);
   main.innerHTML = `<div class="eyebrow">Side by side · ${list.length} / 4</div><h1>Compare techniques</h1>
  ${list.length < 4 ? `<div class="lookup">${search("Find a technique to add…")}<div id="results" hidden></div></div>` : ""}
- ${list.length ? `<div class="scroll" tabindex="0"><table><thead><tr><th>Technique</th>${render(list, (x) => `<th class="${x.key}">${anchor(x)} · ${x.year}<br><button data-pick="${x.id}">Remove</button></th>`)}</tr></thead><tbody>${render(Object.keys(fields), (k) => `<tr><th>${fields[k]}</th>${render(list, (x) => `<td>${field(x, k)}</td>`)}</tr>`)}</tbody></table></div>` : '<p>Try comparing <button id="example">MLA, GQA and sliding window →</button></p>'}`;
+ ${
+   list.length
+     ? `<div class="scroll" tabindex="0"><table><thead><tr><th>Technique</th>${render(list, (x) => `<th class="${x.key}">${anchor(x)} · ${x.year}<br><button data-pick="${x.id}">Remove</button></th>`)}</tr></thead><tbody>${render(
+         Object.keys(fields).filter((k) => list.some((x) => x[k])),
+         (k) =>
+           `<tr><th>${fields[k]}</th>${render(list, (x) => `<td>${field(x, k)}</td>`)}</tr>`,
+       )}</tbody></table></div>`
+     : '<p>Try comparing <button id="example">MLA, GQA and sliding window →</button></p>'
+ }`;
   if (list.length < 4) suggest(true);
   if (!list.length)
     $("#example").onclick = () => {
-      chosen = items
-        .filter((x) => /\(MLA\)|\(GQA\)|^Sliding window/.test(x.name))
-        .map((x) => x.id);
+      chosen = ["attention-mla", "attention-gqa", "attention-sliding-window"];
       sync();
     };
 }
@@ -366,16 +384,51 @@ function draw() {
   main.focus({ preventScroll: true });
   scrollTo(0, 0);
 }
+// Keep each export intact. Prefix route IDs because slugs recur across catalogs.
+function entry(raw, key) {
+  const slug = raw.slug || raw.id;
+  const intuition = raw.tagline || raw.mechanism;
+  const adopters = raw.adopters || raw.usedIn;
+  const models = (adopters || raw.impl)
+    .split(/[,;]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const search = [
+    raw.name,
+    slug,
+    raw.family,
+    intuition,
+    adopters,
+    raw.impl,
+    ...(raw.aliases || []),
+    ...(raw.tags || []),
+  ]
+    .join(" ")
+    .toLowerCase();
+  return {
+    ...raw,
+    key,
+    slug,
+    id: key + "-" + slug,
+    intuition,
+    adopters,
+    models,
+    search,
+    verification:
+      raw.verification ?? (raw.verified ? "Verified" : "Unverified"),
+  };
+}
+const files = {
+  attention: "attention",
+  techniques: "techniques",
+  cache: "kv-cache",
+};
 Promise.all(
-  keys.map(async (key) =>
-    (await (await fetch("./data/" + key + ".json")).json()).map((x) => ({
-      ...x,
-      key,
-      search: [x.name, x.family, x.intuition, ...x.adopters]
-        .join(" ")
-        .toLowerCase(),
-    })),
-  ),
+  keys.map(async (key) => {
+    const response = await fetch("./data/" + files[key] + ".json?v=f360724");
+    if (!response.ok) throw new Error("Could not load " + files[key]);
+    return (await response.json()).map((raw) => entry(raw, key));
+  }),
 )
   .then((groups) => {
     items = groups.flat();

@@ -1,5 +1,26 @@
-Each file contains an ordered JSON array. All fields are required strings except year (integer, source version or introduction year) and adopters (array of strings including reference implementations and experimental models). id is a unique route slug. name and family supply labels and grouping. source is a primary paper or implementation URL. intuition, tradeoff and notes explain the method, its limitations and implementation. formula is a compact mathematical expression or algorithm sketch in Unicode. complexity describes the dominant operation or incremental overhead. state gives KV elements per token per layer unless marked as total, unchanged or a relative quantity.
+# Spaces catalog exports
 
-n = tokens, d = width, h = query heads, dₖ = head width (equal key/value widths assumed), g = KV groups, w = window, r = rank, B = block size, L = layers. Dense score storage assumes explicit materialization. Encoder entries describe equivalent projected storage, even when no persistent decoding cache is used.
+The three arrays below are the sole catalog inputs. The app reads them directly.
+Each entry supplies a name, family, year, sourceLabel and sourceUrl. URLs are
+preserved as exported, including HTTP links. The app displays source verification
+metadata as recorded in the export.
 
-The optional explanation string adds a worked example or guided reading for path steps and selected starting points.
+| File | Count | Route key | Display fields |
+| --- | ---: | --- | --- |
+| attention.json | 120 | attention-{id} | tagline, formula, complexity, stateNote, adopters, tradeoff, kernelNote, role, exactness, maturity, verification |
+| techniques.json | 76 | techniques-{slug} | mechanism, formula, tradeoff, usedIn, status, verified |
+| kv-cache.json | 48 | cache-{slug} | mechanism, shrinks, claim, phase, training, risk, impl, verified |
+
+Section prefixes keep related entries distinct even when their slugs or names
+overlap. Family identifiers belong to the corresponding section. The shared
+positional identifier appears in both attention and techniques.
+
+The app maps tagline or mechanism to the introduction. Adopter filtering
+searches adopters, usedIn or impl as text. Comparisons omit rows absent from
+all selected entries and show a dash for missing cells. The cache claim and
+its qualifications are displayed together. No compression factor or formula
+is inferred for missing data. Interactive calculators use visitor inputs.
+
+Run `node tests/data.cjs` to check counts, every family distribution, required
+fields, route uniqueness and URL format. The browser test checks each rendered
+record against these files.

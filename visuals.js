@@ -9,10 +9,10 @@ const seq = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join("");
 const svg = (w, h, content, title) =>
   `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${title}">${content}</svg>`;
 const blockLinks = [
-  "techniques?family=Feed-forward%20and%20MoE",
-  "techniques?family=Normalization",
+  "techniques?family=ffn-moe",
+  "techniques?family=normalization",
   "attention",
-  "techniques?family=Embeddings%20and%20tokenization",
+  "techniques?family=embeddings-tokenization",
 ];
 function tower() {
   const diamond = "M-180 0 0 -68 180 0 0 68Z";

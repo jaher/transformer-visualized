@@ -18,15 +18,15 @@ const { chromium } = require("playwright-core"),
     };
     await goto("catalog");
     await p.waitForSelector("article");
-    assert.equal(await p.locator("article").count(), 255);
-    await p.selectOption("#family", "KV sharing");
+    assert.equal(await p.locator("article").count(), 244);
+    await p.selectOption("#family", "core");
     await p.selectOption("#year", "2024");
-    await p.selectOption("#model", "DeepSeek-V2");
+    await p.fill("#model", "DeepSeek V2");
     await p.selectOption("#sort", "A–Z");
-    assert.equal(await p.locator("article").count(), 2);
+    assert.equal(await p.locator("article").count(), 1);
     await p.click(".filters a");
     await p.waitForFunction(
-      () => document.querySelectorAll("article").length === 255,
+      () => document.querySelectorAll("article").length === 244,
     );
     await p.fill("input", "MLA");
     await p.locator("article button").first().click();
@@ -47,10 +47,10 @@ const { chromium } = require("playwright-core"),
     assert.equal(await p.locator("article").count(), 11);
     await goto("paths");
     await p.click(".lesson");
-    await p.waitForSelector(".example");
+    await p.waitForSelector(".heading.panel .link");
     await p.click(".heading.panel .link");
-    await p.waitForSelector(".example");
-    assert.equal(await p.innerText("h1"), "Sinusoidal encoding");
+    await p.waitForSelector(".heading.panel .link");
+    assert.equal(await p.innerText("h1"), "Tied input/output embeddings");
     // lab
     await goto("visuals");
     for (let i = 1; i <= 4; i++) {
@@ -65,7 +65,59 @@ const { chromium } = require("playwright-core"),
         assert((await p.innerText("#plot")).includes("0.00000"));
       }
       if (i === 3) assert((await p.innerText("#plot")).includes("4.295"));
-      if (i === 4) assert.equal(await p.locator(".timeline a").count(), 255);
+      if (i === 4) assert.equal(await p.locator(".timeline a").count(), 244);
+    }
+    // Compare rendered detail text and links against all three original files.
+    const exportsBySection = {
+      attention: require("../data/attention.json"),
+      techniques: require("../data/techniques.json"),
+      cache: require("../data/kv-cache.json"),
+    };
+    for (const [key, rows] of Object.entries(exportsBySection)) {
+      await goto(key);
+      assert.deepEqual(
+        (await p.locator("article h3 a").allTextContents()).sort(),
+        rows.map((r) => r.name).sort(),
+      );
+      const failures = await p.evaluate(
+        ({ key, rows }) => {
+          const errors = [];
+          for (const r of rows) {
+            const id = key + "-" + (r.slug || r.id);
+            const x = find(id);
+            detail(x);
+            if (
+              $("h1").textContent !== r.name ||
+              $(".sourceUrl a").getAttribute("href") !== r.sourceUrl ||
+              $(".eyebrow a:nth-child(2)").textContent !== r.family
+            )
+              errors.push(id);
+            if (r.formula && $("math").textContent !== r.formula)
+              errors.push(id + " formula");
+            for (const field of [
+              "tagline",
+              "adopters",
+              "stateNote",
+              "complexity",
+              "kernelNote",
+              "mechanism",
+              "tradeoff",
+              "usedIn",
+              "impl",
+              "shrinks",
+              "risk",
+              "claim",
+            ]) {
+              if (r[field] && !main.textContent.includes(r[field]))
+                errors.push(id + " " + field);
+            }
+          }
+          return errors;
+        },
+        { key, rows },
+      );
+      assert.deepEqual(failures, []);
+      console.log(key, rows.length, "rendered entries matched");
     }
     // Exercise every template at each viewport.
     for (const width of [320, 390, 768, 1024, 1440]) {

@@ -1,33 +1,74 @@
 const assert = require("node:assert/strict");
-const ids = new Set(),
-  sources = new Set();
-for (const [section, count, families] of [
-  ["attention", 125, 9],
-  ["techniques", 78, 8],
-  ["cache", 52, 8],
-]) {
-  const entries = require("../data/" + section + ".json");
-  assert.equal(entries.length, count);
-  assert.equal(new Set(entries.map((e) => e.family)).size, families);
-  for (const entry of entries) {
-    assert(!ids.has(entry.id), entry.id);
-    ids.add(entry.id);
-    assert(Number.isInteger(entry.year));
-    assert(entry.adopters.length && entry.adopters.every(Boolean));
-    for (const k of [
-      "name",
-      "family",
-      "intuition",
-      "tradeoff",
-      "notes",
+const catalogs = [
+  [
+    "attention",
+    120,
+    {
+      core: 16,
+      positional: 13,
+      sparse: 18,
+      linear: 19,
+      compact: 19,
+      hardware: 12,
+      hybrid: 12,
+      domain: 8,
+      depth: 3,
+    },
+    [
+      "id",
       "formula",
       "complexity",
-      "state",
-    ])
-      assert(entry[k].trim(), entry.id + " " + k);
-    assert.equal(new URL(entry.source).protocol, "https:");
-    sources.add(entry.source);
+      "stateNote",
+      "adopters",
+      "tradeoff",
+      "kernelNote",
+      "tagline",
+    ],
+  ],
+  [
+    "techniques",
+    76,
+    {
+      positional: 13,
+      normalization: 11,
+      "ffn-moe": 10,
+      training: 10,
+      "residual-depth": 9,
+      "embeddings-tokenization": 9,
+      inference: 8,
+      activations: 6,
+    },
+    ["slug", "formula", "mechanism", "tradeoff", "usedIn"],
+  ],
+  [
+    "kv-cache",
+    48,
+    {
+      architecture: 8,
+      eviction: 11,
+      lowrank: 5,
+      quantization: 12,
+      systems: 12,
+    },
+    ["slug", "mechanism", "shrinks", "claim", "risk", "impl"],
+  ],
+];
+for (const [key, total, families, fields] of catalogs) {
+  const rows = require("../data/" + key + ".json");
+  assert.equal(rows.length, total, key);
+  assert.equal(
+    new Set(rows.map((r) => r.slug || r.id)).size,
+    total,
+    key + " route IDs",
+  );
+  const counts = {};
+  for (const r of rows) {
+    counts[r.family] = (counts[r.family] || 0) + 1;
+    for (const f of ["name", "sourceLabel", "sourceUrl", ...fields])
+      assert(r[f]?.trim(), key + " " + r.id + " " + f);
+    assert(["http:", "https:"].includes(new URL(r.sourceUrl).protocol));
+    assert(Number.isInteger(r.year));
   }
-  console.log(section, count, families + " families");
+  assert.deepEqual(counts, families);
+  console.log(key, total, Object.keys(counts).length + " families");
 }
-console.log(ids.size + " entries, " + sources.size + " distinct source links");
