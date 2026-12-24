@@ -398,7 +398,7 @@ function detail(x) {
     ...items.filter((i) => i.key === x.key && i !== x),
   ]).slice(0, 3);
   main.innerHTML = `<div class="eyebrow"><a href="#${x.key}">${sections[x.key]}</a> / <a href="#${x.key}?family=${encodeURIComponent(x.family)}">${labels[x.family]}</a> / ${x.year}</div>
- <h1>${esc(x.name)}</h1><p class="lead">${esc(x.intuition)}</p>${pick(x)}
+ <h1>${esc(x.name)}</h1><p class="lead">${esc(x.intuition)}</p><div class="tags">${pick(x)}${toolLink(x)}</div>
  <div class="detail">${render(
    Object.keys(fields)
      .slice(1)

@@ -73,6 +73,24 @@ const { chromium } = require("playwright-core"),
       if (i === 3) assert((await p.innerText("#plot")).includes("4.295"));
       if (i === 4) assert.equal(await p.locator(".timeline a").count(), 256);
     }
+    for (const [section, count] of Object.entries({
+      cache: 48,
+      architectures: 12,
+      attention: 120,
+      techniques: 76,
+      all: 256,
+    })) {
+      await p.click('[data-section="' + section + '"]');
+      assert.equal(await p.locator(".timeline a").count(), count);
+    }
+    await goto("attention-sliding-window");
+    await p.click("main .tags a.btn");
+    await p.waitForSelector(".lab select");
+    assert.equal(await p.inputValue(".lab select"), "Sliding window");
+    await goto("techniques-rope");
+    await p.click("main .tags a.btn");
+    await p.waitForSelector("#plot");
+    assert((await p.innerText("#plot")).includes("radians"));
     // Compare rendered detail text and links against all three original files.
     const exportsBySection = {
       attention: require("../data/attention.json"),

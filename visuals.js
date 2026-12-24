@@ -92,17 +92,7 @@ function visuals() {
     lab.innerHTML = `<div><h2>Inside a transformer</h2><p>Read from the bottom up. Embeddings turn IDs into vectors. Attention exchanges information between tokens. Normalization stabilizes activations, and feed-forward layers update each token independently.</p><p>Select any layer to open its catalog. This simplified view omits skip connections and repeated norms.</p></div>${tower()}`;
     return;
   }
-  if (i === 4) {
-    lab.classList.add("timeline");
-    const years = unique(items.map((x) => x.year)).sort();
-    const counts = years.map((y) => items.filter((x) => x.year === y));
-    lab.innerHTML = render(
-      counts,
-      (list) =>
-        `<details><summary>${list[0].year} <i style="width:${(70 * list.length) / Math.max(...counts.map((l) => l.length))}%"></i> ${list.length}</summary><div class="tags">${render(list, anchor)}</div></details>`,
-    );
-    return;
-  }
+  if (i === 4) return timeline(lab);
   const controls = [
     [],
     [
@@ -129,7 +119,16 @@ function visuals() {
   ][i];
   lab.innerHTML = `<div><h2>${labNames[i]}</h2><div class="controls">${render(controls, ([name, v, min, max]) => `<label>${name} ${Array.isArray(v) ? `<select>${render(v, (o) => "<option>" + o + "</option>")}</select>` : min ? `<output>${v}</output><input type="range" value="${v}" min="${min}" max="${max}">` : min === 0 ? `<output>${v}</output><input type="range" value="${v}" min="0" max="${max}">` : `<input type="number" min="1" max="10000000" value="${v}">`}</label>`)}</div></div><div id="plot" aria-live="polite"></div>`;
   const inputs = [...lab.querySelectorAll("input,select")];
+  if (i === 1 && controls[0][1].includes(params.get("pattern")))
+    inputs[0].value = params.get("pattern");
   function update() {
+    if (i === 1) {
+      const [pattern, length, width] = inputs;
+      width.parentElement.hidden = ["Full", "Causal"].includes(pattern.value);
+      width.max = length.value;
+      width.parentElement.firstChild.textContent =
+        pattern.value === "Sliding window" ? "Window size " : "Stride ";
+    }
     if (i === 2) inputs[2].max = inputs[1].value / 2 - 1;
     const vals = inputs.map((el) => {
       if (el.type === "range") el.previousElementSibling.value = el.value;
@@ -137,7 +136,16 @@ function visuals() {
     });
     $("#plot").innerHTML = [null, matrix, rotation, calculator][i](...vals);
   }
-  lab.oninput = update;
+  lab.oninput = () => {
+    if (i === 1) {
+      const query = new URLSearchParams({
+        tool: labNames[1],
+        pattern: inputs[0].value,
+      });
+      history.replaceState(null, "", "#visuals?" + query);
+    }
+    update();
+  };
   update();
 }
 function matrix(pattern, n, w) {
@@ -157,7 +165,7 @@ function matrix(pattern, n, w) {
   );
   return (
     svg(420, 420, squares, pattern + " mask") +
-    `<p>${count} / ${n * n} allowed pairs. Rows are queries, columns are keys. Highlighted cells can exchange information.</p>`
+    `<p>${count} / ${n * n} allowed pairs (${((100 * count) / (n * n)).toFixed(1)}%). Rows are queries, columns are keys. Highlighted cells can exchange information.</p>`
   );
 }
 function rotation(t, d, j) {
@@ -198,4 +206,77 @@ function calculator(d, l, h, g, n, type, r, p, bits) {
     ) +
     `<p>One sequence, decimal GB. Multiply layers × tokens by bytes per position. MHA stores two full widths. GQA stores ${g} pairs of ${d / h} channels. MLA stores latent + rotary width. Excludes scales, paging and workspace.</p>`
   );
+}
+function timeline(lab) {
+  lab.classList.add("timeline");
+  lab.innerHTML = `<h2>Timeline</h2><p>Filter by section, then open a year to explore its entries.</p>
+ <div class="tags" role="group" aria-label="Filter timeline">${render(["all", ...keys], (k) => `<button data-section="${k}" class="${k}" aria-pressed="${k === "all"}">${sections[k] || "All entries"}</button>`)}</div><div id="years"></div>`;
+  function show(key) {
+    const list = items.filter((x) => key === "all" || x.key === key);
+    const years = unique(list.map((x) => x.year)).sort();
+    const rows = years.map((y) => list.filter((x) => x.year === y));
+    const peak = Math.max(...rows.map((row) => row.length));
+    $("#years").innerHTML =
+      `<p aria-live="polite">${list.length} entries · ${years[0]}–${years.at(-1)}</p>` +
+      render(rows, (row) => {
+        const groups = keys
+          .map((k) => row.filter((x) => x.key === k))
+          .filter((g) => g.length);
+        const bars = render(
+          groups,
+          (g) =>
+            `<i class="${g[0].key}" style="width:${(100 * g.length) / peak}%" title="${sections[g[0].key]} · ${g.length}"></i>`,
+        );
+        return `<details><summary>${row[0].year}<span class="yearBars" aria-hidden="true">${bars}</span>${row.length}</summary>
+ ${render(groups, (g) => `<div class="${g[0].key} yearGroup"><small>${sections[g[0].key]} · ${g.length}</small><div class="tags">${render(g, anchor)}</div></div>`)}</details>`;
+      });
+  }
+  lab.onclick = (e) => {
+    const button = e.target.closest("[data-section]");
+    if (!button) return;
+    lab
+      .querySelectorAll("button")
+      .forEach((b) => b.setAttribute("aria-pressed", b === button));
+    show(button.dataset.section);
+  };
+  show("all");
+}
+function toolLink(x) {
+  const mask = {
+    "sliding-window": "Sliding window",
+    "sparse-transformer": "Strided sparse",
+    "decoder-only": "Causal",
+    "encoder-only": "Full",
+  };
+  let index;
+  if (["rope", "partial-rope", "yarn", "ntk-scaling"].includes(x.slug))
+    index = 2;
+  else if (
+    [
+      "mha",
+      "mqa",
+      "gqa",
+      "mla",
+      "kivi",
+      "kvquant",
+      "scaled-dot-product-mha",
+    ].includes(x.slug)
+  )
+    index = 3;
+  else if (mask[x.slug]) index = 1;
+  else if (
+    [
+      "layernorm",
+      "ffn",
+      "tied-embeddings",
+      "residual",
+      "parallel-block",
+      "pre-post-ln",
+    ].includes(x.slug)
+  )
+    index = 0;
+  else return "";
+  const query = new URLSearchParams({ tool: labNames[index] });
+  if (index === 1) query.set("pattern", mask[x.slug]);
+  return `<a class="btn" href="#visuals?${query}">${labNames[index]} ↗</a>`;
 }
