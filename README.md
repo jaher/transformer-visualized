@@ -1,11 +1,11 @@
 # Transformer, Visualized
 
 An interactive, visually rich website for learning how transformer models work —
-every attention mechanism, embedding scheme, normalization layer, FFN/MoE
-variant, and KV-cache optimization, presented as a navigable, searchable,
+attention mechanisms, embedding schemes, normalization layers, FFN/MoE
+variants, and KV-cache optimizations, presented as a navigable, searchable,
 comparable catalog with interactive visualizations.
 
-**Live site:** GitHub Pages (enabled from `main`).
+**GitHub Pages:** [Transformer, Visualized](https://jaher.github.io/transformer-visualized/) · deployment target is the repository root on `main`.
 
 ## What it covers
 
@@ -38,9 +38,34 @@ comparable catalog with interactive visualizations.
 
 ## Tech
 
-Static site, no backend. Plain HTML/CSS/JS (or a tiny build step if justified),
+Static site with no backend or build step. Plain HTML, CSS and JavaScript,
 data as JSON under `data/`, deployable on GitHub Pages from `main`.
 Every entry: name, family, year, formula, complexity, one-line intuition,
 detailed explanation, tradeoffs, adopters, paper/source link.
 
 See [SPEC.md](SPEC.md) for the full build specification.
+
+## Run locally
+
+Serve the repository root with `python3 -m http.server 8080` and open
+[the local site](http://localhost:8080/). Opening index.html directly can block
+JSON loading. Routes use URL fragments, so detail links work on GitHub Pages
+without redirects. Fonts are bundled locally. Comparison selections use local
+storage.
+
+## Verify
+
+- Run `node tests/data.cjs` for counts, unique IDs, required fields and URL
+  format. The 255 entries reference 164 distinct source links. Counts include
+  named variants and implementation techniques. See [the schema](data/SCHEMA.md)
+  for cost assumptions and notation.
+- With the local server running, install the test-only dependency using
+  `npm install --no-save --package-lock=false playwright-core` and run
+  `node tests/browser.cjs`. Set `CHROMIUM` to the browser executable if it
+  differs from `/usr/bin/chromium`. The test covers navigation, queries,
+  filters, comparison, interactive tools, learning paths, responsive layouts
+  and browser errors.
+- After publishing, run
+  `node tests/browser.cjs https://jaher.github.io/transformer-visualized/`
+  to check the deployed version. A successful HTTP status alone can also
+  indicate a rendered README.
