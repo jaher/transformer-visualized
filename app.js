@@ -254,6 +254,10 @@ function taxonomy() {
     },
   )}`;
 }
+function architectureFeature(data) {
+  const primary = data.find((x) => x.prominence === "primary");
+  return `<section class="panel feature"><div><small>Featured · ${primary.year}</small><h2>${anchor(primary)}</h2><p>${esc(primary.mechanism)}</p></div><a class="btn" href="#${primary.id}">Read the guide →</a></section>`;
+}
 function catalog() {
   const data = items.filter((x) => route === "catalog" || x.key === route);
   function select(id, title, values) {
@@ -262,6 +266,7 @@ function catalog() {
   const families = unique(data.map((x) => x.family));
   main.innerHTML = `<div class="eyebrow"><a href="#home">Home</a> / <a href="#catalog">Catalog</a></div>
  <h1>${sections[route] || "All entries"}</h1>
+ ${route === "architectures" ? architectureFeature(data) : ""}
  <div class="filters">${search("Search this catalog…", params.get("q") || "")}
  ${select("family", "All families", families)}${select(
    "year",
@@ -491,14 +496,18 @@ function draw() {
     isCatalog = keys.includes(route) || route === "catalog";
   main.className =
     "wrap " + (x?.key || (isCatalog && route !== "catalog" ? route : ""));
-  document
-    .querySelectorAll("nav a")
-    .forEach((el) =>
-      el.classList.toggle(
-        "active",
-        el.hash === "#" + (isCatalog || x ? "catalog" : route),
-      ),
-    );
+  const activePage =
+    route === "architectures" || x?.key === "architectures"
+      ? "architectures"
+      : isCatalog || x
+        ? "catalog"
+        : route;
+  document.querySelectorAll("nav a").forEach((el) => {
+    const active = el.hash === "#" + activePage;
+    el.classList.toggle("active", active);
+    if (active) el.setAttribute("aria-current", "page");
+    else el.removeAttribute("aria-current");
+  });
   if (x) {
     detail(x);
     continuePath(x);

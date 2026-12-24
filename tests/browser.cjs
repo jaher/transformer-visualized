@@ -51,6 +51,21 @@ const { chromium } = require("playwright-core"),
     await p.click('a[aria-label="Explore Normalization"] text');
     await p.waitForSelector("article");
     assert.equal(await p.locator("article").count(), 11);
+    await p.click('nav a[href="#architectures"]');
+    await p.waitForSelector(".feature");
+    assert.equal(
+      await p.locator("nav [aria-current]").innerText(),
+      "Architecture",
+    );
+    assert.equal(await p.locator("article").count(), 12);
+    assert.equal(
+      await p.locator("article h3 a").first().getAttribute("href"),
+      "#architectures-decoder-only",
+    );
+    assert.equal(
+      await p.locator(".feature h2 a").getAttribute("href"),
+      "#architectures-decoder-only",
+    );
     await goto("paths");
     await p.click(".lesson");
     await p.waitForSelector(".heading.panel .link");

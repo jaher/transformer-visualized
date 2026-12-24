@@ -88,3 +88,21 @@ for (const [key, total, families, fields] of catalogs) {
   assert.deepEqual(counts, families);
   console.log(key, total, Object.keys(counts).length + " families");
 }
+const architectureRows = require("../data/architectures.json");
+assert.equal(architectureRows[0].slug, "decoder-only");
+assert.deepEqual(
+  architectureRows.filter((x) => x.prominence === "primary").map((x) => x.slug),
+  ["decoder-only"],
+);
+const sizes = catalogs.map(
+  ([file]) => require("../data/" + file + ".json").length,
+);
+assert.equal(
+  sizes.slice(1).reduce((a, b) => a + b),
+  244,
+);
+assert.equal(
+  sizes.reduce((a, b) => a + b),
+  256,
+);
+console.log("244 techniques + 12 architectures = 256 entries");

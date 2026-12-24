@@ -1124,3 +1124,61 @@ aside .directory > summary {
     margin: 0 10px;
   }
 }
+.feature {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: linear-gradient(115deg, #231e17, #141519);
+  border-color: #483a28;
+  margin-bottom: 32px;
+}
+.feature h2 {
+  margin: 10px 0;
+  font-size: 34px;
+}
+.feature p {
+  margin: 0;
+  max-width: 690px;
+}
+.feature .btn {
+  white-space: nowrap;
+}
+@media (min-width: 951px) and (max-width: 1150px) {
+  nav {
+    gap: 14px;
+    font-size: 13px;
+  }
+  .brand {
+    font-size: 21px;
+  }
+}
+@media (max-width: 750px) {
+  .feature {
+    align-items: start;
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+@media (max-width: 465px) {
+  nav {
+    font-size: 11px;
+    gap: 5px;
+  }
+  nav a:last-child {
+    font-size: 0;
+  }
+  nav a:last-child::before {
+    content: "Paths";
+    font-size: 11px;
+  }
+}
+@media (max-width: 360px) {
+  nav {
+    font-size: 10px;
+    letter-spacing: -0.3px;
+  }
+  nav a:last-child::before {
+    font-size: 10px;
+  }
+}
