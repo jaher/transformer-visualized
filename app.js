@@ -4,9 +4,11 @@ const sections = {
   attention: "Attention mechanisms",
   techniques: "Transformer techniques",
   cache: "KV-cache optimizations",
+  architectures: "Model architectures",
 };
 
 const keys = Object.keys(sections);
+const techniqueKeys = keys.filter((k) => k !== "architectures");
 const esc = (s) =>
   String(s)
     .replaceAll("&", "&amp;")
@@ -132,13 +134,32 @@ function continuePath(x) {
   );
 }
 function home() {
+  const architectures = items.filter((x) => x.key === "architectures");
+  const primary = architectures.find((x) => x.prominence === "primary");
+
   main.innerHTML = `<section class="hero"><div class="intro">
  <div class="eyebrow">Interactive field guide</div>
  <h1>Transformer,<br><em>Visualized.</em></h1>
- <p>Explore the building blocks of modern language models through interactive diagrams and ${items.length} techniques.</p>
+ <p>Explore the building blocks of modern language models through interactive diagrams, ${items.length - architectures.length} techniques and ${architectures.length} architectures.</p>
  <div class="lookup">${search("Search techniques and models…")}<div id="results" hidden></div></div>
  <div class="popular">Try ${render(["FlashAttention", "RoPE", "GQA", "MLA"], (q) => `<a href="#${"attention-" + q.toLowerCase()}">${q}</a>`)}</div>
  </div>${tower()}</section>${collections()}
+ <section class="architectures archIntro panel">
+ <div><div class="eyebrow">Model architectures</div>
+ <h2>${anchor(primary)}</h2><p>${esc(primary.mechanism)}</p>
+ <div class="tags"><a class="btn" href="#${primary.id}">Explore decoder-only →</a><a href="#architectures">All ${architectures.length} architectures ↗</a></div></div>
+ <a class="maskPreview" href="#visuals?tool=Attention%20matrix" aria-label="Open causal mask explorer">${svg(
+   176,
+   176,
+   seq(11, (i) =>
+     seq(
+       11,
+       (j) =>
+         `<rect x="${16 * j}" y="${16 * i}" width="13" height="13" rx="2" fill="currentColor" opacity="${j <= i ? 0.9 : 0.12}"/>`,
+     ),
+   ),
+   "Decoder causal mask",
+ )}</a></section>
  <div class="row heading"><h2>Learning paths</h2><a href="#paths">Start here →</a></div>
  <div class="grid">${render(paths, ([name, desc, list], i) => `<a class="panel ${keys[i]}" href="#paths?path=${i}"><small>${list.length} steps</small><h3>${name}</h3><p>${desc}</p></a>`)}</div>`;
   suggest();
@@ -185,9 +206,17 @@ function collections() {
     "Embeddings, normalization, feed-forward layers, training and inference.",
     "How models store, compress and reuse context during generation.",
   ];
-  return `<section class="collections"><div class="row heading"><h2>Explore the catalog</h2><a href="#catalog">View all ${items.length} →</a></div><div class="grid">${render(keys, (k, i) => `<a class="panel ${k}" href="#${k}"><div class="row">${badge(i)}<span>↗</span></div><h3>${sections[k]}</h3><p>${descriptions[i]}</p><small>${items.filter((x) => x.key === k).length} entries · ${unique(items.filter((x) => x.key === k).map((x) => x.family)).length} families</small></a>`)}</div></section>`;
+  return `<section class="collections"><div class="row heading"><h2>Explore the catalog</h2><a href="#catalog">View all ${items.length} →</a></div><div class="grid">${render(techniqueKeys, (k, i) => `<a class="panel ${k}" href="#${k}"><div class="row">${badge(i)}<span>↗</span></div><h3>${sections[k]}</h3><p>${descriptions[i]}</p><small>${items.filter((x) => x.key === k).length} entries · ${unique(items.filter((x) => x.key === k).map((x) => x.family)).length} families</small></a>`)}</div></section>`;
 }
 const labels = {
+  "causal-lm": "Causal language models",
+  bidirectional: "Bidirectional",
+  seq2seq: "Sequence to sequence",
+  "hybrid-mask": "Hybrid masks",
+  looped: "Looped models",
+  "adaptive-depth": "Adaptive depth",
+  "cross-modal": "Cross-modal",
+  generative: "Generative models",
   core: "Core attention",
   positional: "Positional methods",
   sparse: "Sparse attention",
@@ -211,7 +240,7 @@ const labels = {
   systems: "Systems",
 };
 function taxonomy() {
-  return `<a href="#catalog">All techniques <span>${items.length}</span></a>${render(
+  return `<a href="#catalog">All entries <span>${items.length}</span></a>${render(
     keys,
     (k) => {
       const records = items.filter((x) => x.key === k);
@@ -232,7 +261,7 @@ function catalog() {
   }
   const families = unique(data.map((x) => x.family));
   main.innerHTML = `<div class="eyebrow"><a href="#home">Home</a> / <a href="#catalog">Catalog</a></div>
- <h1>${sections[route] || "All techniques"}</h1>
+ <h1>${sections[route] || "All entries"}</h1>
  <div class="filters">${search("Search this catalog…", params.get("q") || "")}
  ${select("family", "All families", families)}${select(
    "year",
@@ -337,6 +366,7 @@ function detail(x) {
           i.models.some((a) => x.models.includes(a))),
     ),
     ...group.filter((i) => i !== x),
+    ...items.filter((i) => i.key === x.key && i !== x),
   ]).slice(0, 3);
   main.innerHTML = `<div class="eyebrow"><a href="#${x.key}">${sections[x.key]}</a> / <a href="#${x.key}?family=${encodeURIComponent(x.family)}">${labels[x.family]}</a> / ${x.year}</div>
  <h1>${esc(x.name)}</h1><p class="lead">${esc(x.intuition)}</p>${pick(x)}
@@ -346,7 +376,7 @@ function detail(x) {
      .filter((k) => x[k]),
    (k) => `<section class="${k}"><h3>${fields[k]}</h3>${field(x, k)}</section>`,
  )}</div>
- <h2>Related techniques</h2><div class="tags">${render(related, anchor)}</div>
+ <h2>Related entries</h2><div class="tags">${render(related, anchor)}</div>
  <div class="row heading">${index ? "<span>← " + anchor(group[index - 1]) + "</span>" : "<span></span>"}${index < group.length - 1 ? "<span>" + anchor(group[index + 1]) + " →</span>" : ""}</div>`;
 }
 function compare() {
@@ -494,10 +524,11 @@ const files = {
   attention: "attention",
   techniques: "techniques",
   cache: "kv-cache",
+  architectures: "architectures",
 };
 Promise.all(
   keys.map(async (key) => {
-    const response = await fetch("./data/" + files[key] + ".json?v=f360724");
+    const response = await fetch("./data/" + files[key] + ".json?v=52a4099");
     if (!response.ok) throw new Error("Could not load " + files[key]);
     return (await response.json()).map((raw) => entry(raw, key));
   }),

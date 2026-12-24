@@ -1,6 +1,22 @@
 const assert = require("node:assert/strict");
 const catalogs = [
   [
+    "architectures",
+    12,
+    {
+      "causal-lm": 1,
+      bidirectional: 1,
+      seq2seq: 1,
+      "hybrid-mask": 2,
+      looped: 2,
+      "adaptive-depth": 2,
+      hybrid: 1,
+      "cross-modal": 1,
+      generative: 1,
+    },
+    ["slug", "formula", "mechanism", "tradeoff", "usedIn", "prominence"],
+  ],
+  [
     "attention",
     120,
     {

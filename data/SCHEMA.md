@@ -1,6 +1,6 @@
 # Spaces catalog exports
 
-The three arrays below are the sole catalog inputs. The app reads them directly.
+The four arrays below are the sole catalog inputs. The app reads them directly.
 Each entry supplies a name, family, year, sourceLabel and sourceUrl. URLs are
 preserved as exported, including HTTP links. The app displays source verification
 metadata as recorded in the export.
@@ -10,6 +10,7 @@ metadata as recorded in the export.
 | attention.json | 120 | attention-{id} | tagline, formula, complexity, stateNote, adopters, tradeoff, kernelNote, role, exactness, maturity, verification |
 | techniques.json | 76 | techniques-{slug} | mechanism, formula, tradeoff, usedIn, status, verified |
 | kv-cache.json | 48 | cache-{slug} | mechanism, shrinks, claim, phase, training, risk, impl, verified |
+| architectures.json | 12 | architectures-{slug} | mechanism, formula, tradeoff, usedIn, status, verified, prominence |
 
 Section prefixes keep related entries distinct even when their slugs or names
 overlap. Family identifiers belong to the corresponding section. The shared

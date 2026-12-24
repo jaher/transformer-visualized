@@ -18,8 +18,8 @@ const { chromium } = require("playwright-core"),
     };
     await goto("catalog");
     await p.waitForSelector("article");
-    assert.equal(await p.locator("article").count(), 244);
-    assert.equal(await p.locator("aside a[href*=family]").count(), 22);
+    assert.equal(await p.locator("article").count(), 256);
+    assert.equal(await p.locator("aside a[href*=family]").count(), 31);
     await p.selectOption("#family", "core");
     await p.selectOption("#year", "2024");
     await p.fill("#model", "DeepSeek V2");
@@ -27,7 +27,7 @@ const { chromium } = require("playwright-core"),
     assert.equal(await p.locator("article").count(), 1);
     await p.click(".filters a");
     await p.waitForFunction(
-      () => document.querySelectorAll("article").length === 244,
+      () => document.querySelectorAll("article").length === 256,
     );
     await p.fill("input", "MLA");
     await p.locator("article button").first().click();
@@ -44,6 +44,10 @@ const { chromium } = require("playwright-core"),
     assert.equal(await p.locator("thead th").count(), 5);
     assert.equal(await p.locator(".lookup").count(), 0);
     await goto("home");
+    assert.equal(
+      await p.locator(".archIntro h2 a").getAttribute("href"),
+      "#architectures-decoder-only",
+    );
     await p.click('a[aria-label="Explore Normalization"] text');
     await p.waitForSelector("article");
     assert.equal(await p.locator("article").count(), 11);
@@ -67,13 +71,14 @@ const { chromium } = require("playwright-core"),
         assert((await p.innerText("#plot")).includes("0.00000"));
       }
       if (i === 3) assert((await p.innerText("#plot")).includes("4.295"));
-      if (i === 4) assert.equal(await p.locator(".timeline a").count(), 244);
+      if (i === 4) assert.equal(await p.locator(".timeline a").count(), 256);
     }
     // Compare rendered detail text and links against all three original files.
     const exportsBySection = {
       attention: require("../data/attention.json"),
       techniques: require("../data/techniques.json"),
       cache: require("../data/kv-cache.json"),
+      architectures: require("../data/architectures.json"),
     };
     for (const [key, rows] of Object.entries(exportsBySection)) {
       await goto(key);
@@ -152,6 +157,7 @@ const { chromium } = require("playwright-core"),
           "attention",
           "techniques",
           "cache",
+          "architectures",
           "compare",
           "visuals",
         ]) {

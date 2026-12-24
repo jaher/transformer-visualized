@@ -882,3 +882,46 @@ aside [aria-current] {
     overflow: auto;
   }
 }
+.architectures {
+  --accent: #eebf71;
+}
+.archIntro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  margin-top: 20px;
+  background: linear-gradient(110deg, #1d1a16, #131416);
+}
+.archIntro h2 {
+  margin: 20px 0 8px;
+}
+.archIntro h2 a {
+  color: var(--paper);
+}
+.archIntro p {
+  max-width: 680px;
+  margin-bottom: 20px;
+}
+.maskPreview {
+  color: var(--accent);
+  flex: 0 0 166px;
+  margin: 0 5%;
+}
+.maskPreview svg {
+  display: block;
+  width: 100%;
+}
+@media (max-width: 950px) {
+  aside {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 650px) {
+  .maskPreview {
+    display: none;
+  }
+  .archIntro .tags {
+    font-size: 13px;
+  }
+}

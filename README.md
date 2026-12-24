@@ -9,7 +9,7 @@ comparable catalog with interactive visualizations.
 
 ## What it covers
 
-The three Spaces exports contain 244 entries.
+The three Spaces exports contain 244 techniques. A separate architecture catalog adds 12 model variants, for 256 entries in total.
 
 - **120 attention mechanisms** across nine families, including core attention,
   positional methods, sparse and recurrent variants, kernels and hybrid stacks.
@@ -50,7 +50,7 @@ storage.
 ## Verify
 
 - Run `node tests/data.cjs` for counts, unique IDs, required fields and URL
-  format. The test asserts 120, 76 and 48 records respectively and checks all
+  format. The test asserts 120, 76 and 48 techniques plus 12 architectures and checks all
   family totals. See [the schema](data/SCHEMA.md) for the field mappings.
 - With the local server running, install the test-only dependency using
   `npm install --no-save --package-lock=false playwright-core` and run
