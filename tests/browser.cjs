@@ -100,8 +100,18 @@ const { chromium } = require("playwright-core"),
                 "#" + key + "?family=" + r.family
             )
               errors.push(id);
-            if (r.formula && $("math").textContent !== r.formula)
+            if (
+              r.formula &&
+              (!$("math") ||
+                $(".equation").getAttribute("aria-label") !== r.formula ||
+                $(".original code").textContent !== r.formula)
+            )
               errors.push(id + " formula");
+            if (
+              (r.composition?.length || 0) !==
+              document.querySelectorAll(".ratio i").length
+            )
+              errors.push(id + " composition");
             for (const field of [
               "tagline",
               "adopters",

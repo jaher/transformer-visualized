@@ -272,7 +272,7 @@ function catalog() {
  )}
  <input type="search" id="model" aria-label="Adopter or implementation" placeholder="Adopter or implementation" list="models" value="${esc(params.get("model") || "")}"><datalist id="models">${render(unique(data.flatMap((x) => x.models)).sort(), (v) => `<option value="${esc(v)}"></option>`)}</datalist>${select("sort", "Default order", ["Newest", "Oldest", "A–Z"])}
  <a href="#${route}">Reset</a></div><p id="total" aria-live="polite"></p>
- <div class="layout"><aside aria-label="Catalog sections">${taxonomy()}</aside><div id="cards"></div></div>`;
+ <div class="layout"><aside aria-label="Catalog sections"><details class="directory" ${matchMedia("(min-width:951px)").matches ? "open" : ""}><summary>Browse sections and families</summary>${taxonomy()}</details></aside><div id="cards"></div></div>`;
   function update() {
     const q = $("input").value,
       family = $("#family").value,
@@ -326,6 +326,7 @@ function card(x) {
 const fields = {
   intuition: "Intuition",
   formula: "Formula",
+  composition: "Component ratio",
   complexity: "Time & memory",
   stateNote: "KV state",
   shrinks: "What shrinks",
@@ -344,14 +345,42 @@ const fields = {
   verification: "Source verification",
   sourceUrl: "Source",
 };
+// Exports mix prose, Unicode operators and indexed variables. Only typeset
+// unambiguous scripts. Keep the complete original expression available.
+function expression(source) {
+  const pieces = source.split(/(\s+)/u);
+  const inline = render(pieces, (word) => {
+    if (!word.trim()) return word;
+    const token =
+      /([A-Za-z0-9α-ωΑ-Ω]+)([_^])(\{[^{}]+\}|\([^(\s)]+\)|[A-Za-z0-9α-ωΑ-Ω]+)|[=+−·⊙≈∪]/gu;
+    let result = "",
+      start = 0;
+    for (const match of word.matchAll(token)) {
+      const [raw, base, op, script] = match;
+      if (match.index > start)
+        result += `<mtext>${esc(word.slice(start, match.index))}</mtext>`;
+      if (base) {
+        const tag = op === "_" ? "msub" : "msup";
+        const label = script.startsWith("{") ? script.slice(1, -1) : script;
+        result += `<${tag}><mtext>${esc(base)}</mtext><mtext>${esc(label)}</mtext></${tag}>`;
+      } else result += `<mo>${esc(raw)}</mo>`;
+      start = match.index + raw.length;
+    }
+    if (start < word.length)
+      result += `<mtext>${esc(word.slice(start))}</mtext>`;
+    return `<math aria-hidden="true"><mrow>${result}</mrow></math>`;
+  });
+  return `<div class="equation" role="math" aria-label="${esc(source)}">${inline}</div><details class="original"><summary>Original notation</summary><code>${esc(source)}</code></details>`;
+}
+function composition(parts) {
+  return `<div class="ratio" aria-hidden="true">${render(parts, (p) => `<i style="flex:${p.share}"></i>`)}</div><div class="legend">${render(parts, (p) => `<span>${esc(p.label)} · ${p.share}</span>`)}</div>`;
+}
 function field(x, k) {
   if (!x[k]) return "—";
   if (k === "sourceUrl")
     return `<a class="link" href="${esc(x.sourceUrl)}" target="_blank" rel="noopener">${esc(x.sourceLabel)} ↗</a>`;
-  if (k === "formula") {
-    const tokens = x.formula.split(/([=+−·⊙≈∪])/).filter(Boolean);
-    return `<math display="block" aria-label="${esc(x.formula)}"><mrow>${render(tokens, (s) => (/^[=+−·⊙≈∪]$/.test(s) ? `<mo>${s}</mo>` : `<mtext>${esc(s)}</mtext>`))}</mrow></math>`;
-  }
+  if (k === "formula") return expression(x.formula);
+  if (k === "composition") return composition(x.composition);
   return esc(x[k]);
 }
 function detail(x) {
@@ -385,10 +414,10 @@ function compare() {
  ${list.length < 4 ? `<div class="lookup">${search("Find a technique to add…")}<div id="results" hidden></div></div>` : ""}
  ${
    list.length
-     ? `<div class="scroll" tabindex="0"><table><thead><tr><th>Technique</th>${render(list, (x) => `<th class="${x.key}">${anchor(x)} · ${x.year}<br><button data-pick="${x.id}">Remove</button></th>`)}</tr></thead><tbody>${render(
+     ? `<div class="scroll" tabindex="0" role="region" aria-label="Side-by-side comparison"><table><thead><tr><th>Technique</th>${render(list, (x) => `<th scope="col" class="${x.key}">${anchor(x)} · ${x.year}<br><button data-pick="${x.id}" aria-label="Remove ${esc(x.name)}">Remove</button></th>`)}</tr></thead><tbody>${render(
          Object.keys(fields).filter((k) => list.some((x) => x[k])),
          (k) =>
-           `<tr><th>${fields[k]}</th>${render(list, (x) => `<td>${field(x, k)}</td>`)}</tr>`,
+           `<tr><th scope="row">${fields[k]}</th>${render(list, (x) => `<td>${field(x, k)}</td>`)}</tr>`,
        )}</tbody></table></div>`
      : '<p>Try comparing <button id="example">MLA, GQA and sliding window →</button></p>'
  }`;
@@ -509,6 +538,7 @@ function entry(raw, key) {
     .toLowerCase();
   return {
     ...raw,
+    composition: raw.composition?.length ? raw.composition : null,
     key,
     slug,
     id: key + "-" + slug,
