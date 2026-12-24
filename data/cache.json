@@ -1,0 +1,18 @@
+[
+  {
+    "id": "cache-pagedattention",
+    "name": "PagedAttention",
+    "family": "Paging",
+    "year": 2023,
+    "source": "https://arxiv.org/abs/2309.06180",
+    "adopters": [
+      "vLLM"
+    ],
+    "formula": "pages = ⌈n/B⌉",
+    "intuition": "Allocate KV memory one fixed-size page at a time.",
+    "tradeoff": "Reduces fragmentation without changing attention quality but adds indirect reads.",
+    "notes": "Resolve logical block indices through a per-request page table inside the attention kernel.",
+    "complexity": "O(n/B) page table",
+    "state": "Unchanged"
+  }
+]

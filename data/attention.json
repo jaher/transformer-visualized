@@ -1,0 +1,52 @@
+[
+  {
+    "id": "attention-scaled-dot-product-attention",
+    "name": "Scaled dot-product attention",
+    "family": "Dense attention",
+    "year": 2017,
+    "source": "https://arxiv.org/abs/1706.03762",
+    "adopters": [
+      "Transformer"
+    ],
+    "formula": "softmax(QKᵀ/√dₖ)V",
+    "intuition": "Each query scores keys to decide how much of each value to read.",
+    "tradeoff": "Scaling keeps large dot products from saturating softmax but every pair still interacts.",
+    "notes": "Form query–key scores, normalize each row, then take a weighted sum of values. A fused kernel can avoid storing the full score matrix.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-multi-head-attention-mha",
+    "name": "Multi-head attention (MHA)",
+    "family": "Dense attention",
+    "year": 2017,
+    "source": "https://arxiv.org/abs/1706.03762",
+    "adopters": [
+      "Transformer",
+      "GPT-3"
+    ],
+    "formula": "concat(head₁,…,headₕ)Wₒ",
+    "intuition": "Several independent projections let one token look for different relationships at once.",
+    "tradeoff": "Parallel heads increase diversity but keep separate keys and values.",
+    "notes": "Form query–key scores, normalize each row, then take a weighted sum of values. A fused kernel can avoid storing the full score matrix.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  },
+  {
+    "id": "attention-causal-self-attention",
+    "name": "Causal self-attention",
+    "family": "Dense attention",
+    "year": 2017,
+    "source": "https://arxiv.org/abs/1706.03762",
+    "adopters": [
+      "Transformer",
+      "Llama 2"
+    ],
+    "formula": "Sᵢⱼ = −∞ if j > i",
+    "intuition": "Hide future tokens so each prediction depends only on its past.",
+    "tradeoff": "Enables autoregressive generation but prevents looking ahead.",
+    "notes": "Form query–key scores, normalize each row, then take a weighted sum of values. A fused kernel can avoid storing the full score matrix.",
+    "complexity": "O(n²d) work · O(hn²) scores",
+    "state": "2hdₖ"
+  }
+]

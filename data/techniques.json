@@ -1,0 +1,18 @@
+[
+  {
+    "id": "techniques-sinusoidal-encoding",
+    "name": "Sinusoidal encoding",
+    "family": "Position",
+    "year": 2017,
+    "source": "https://arxiv.org/abs/1706.03762",
+    "adopters": [
+      "Transformer"
+    ],
+    "formula": "p₂ᵢ = sin(t/10000^(2i/d))",
+    "intuition": "Give each position a fingerprint of slow and fast waves with paired cosines.",
+    "tradeoff": "No training required but extrapolation is uncertain.",
+    "notes": "Add a position vector before projecting tokens to queries and keys.",
+    "complexity": "O(nd) work · O(nd) table",
+    "state": "Unchanged"
+  }
+]

@@ -7,20 +7,20 @@ comparable catalog with interactive visualizations.
 
 **Live site:** GitHub Pages (enabled from `main`).
 
-## What it covers
+## Planned coverage
 
-- **Attention mechanisms** (~120): scaled dot-product, MHA/MQA/GQA/MLA,
+- **Attention mechanisms** (3 seed entries): scaled dot-product, MHA/MQA/GQA/MLA,
   sliding-window, sparse (Longformer, BigBird, NSA, MoBA), linear attention
   (Performer, Linformer, RWKV, RetNet, Mamba/SSM hybrids), FlashAttention
   1/2/3, PagedAttention, cross-attention, relative-position variants, and more —
   grouped into families with formula, complexity, KV-state size, adopters,
   tradeoffs, and kernel notes.
-- **Transformer techniques** (~76): positional embeddings (sinusoidal, learned,
+- **Transformer techniques** (1 seed entry): positional embeddings (sinusoidal, learned,
   RoPE, ALiBi, NoPE, xPos…), normalization (LayerNorm, RMSNorm, QK-norm,
   DeepNorm…), FFN/MoE (SwiGLU, GEGLU, top-k routing, shared experts…),
   activations, residual variants, embeddings/tokenization, training techniques,
   inference techniques.
-- **KV-cache optimizations** (~48): compression, quantization, eviction
+- **KV-cache optimizations** (1 seed entry): compression, quantization, eviction
   (H2O, SnapKV, StreamingLLM), token merging, layer/head sharing, paging,
   prefix caching, offloading, speculative-decoding interactions, and more.
 
