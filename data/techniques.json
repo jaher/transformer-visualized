@@ -13,7 +13,8 @@
     "tradeoff": "No training required but extrapolation is uncertain.",
     "notes": "Add a position vector before projecting tokens to queries and keys.",
     "complexity": "O(nd) work · O(nd) table",
-    "state": "Unchanged"
+    "state": "Unchanged",
+    "explanation": "At position zero the sine channels start at zero and their cosine partners at one. Each step changes fast channels substantially and slow channels only a little. Add this vector to the embedding so repeated words at different positions enter the first layer differently."
   },
   {
     "id": "techniques-learned-absolute-embeddings",
@@ -47,7 +48,8 @@
     "tradeoff": "Changing the base changes learned phase relationships.",
     "notes": "Use consistent position indices at prefill and decode. With a rolling cache, the physical slot can differ from the token’s logical position.",
     "complexity": "O(nd) work · O(nd) activations",
-    "state": "Unchanged"
+    "state": "Unchanged",
+    "explanation": "In one channel pair, the query at position 7 rotates by seven steps and the key at position 5 by five. Their dot product depends on the two-step difference. Each successive pair uses a lower frequency, giving the model several scales for reading distance."
   },
   {
     "id": "techniques-position-interpolation",
@@ -223,7 +225,8 @@
     "tradeoff": "Two statistics must be computed.",
     "notes": "Reduce across the feature axis for each token. Small positive epsilon terms are implicit in denominators. Residual placement determines which path carries unscaled gradients.",
     "complexity": "O(nd) work · O(nd) activations",
-    "state": "Unchanged"
+    "state": "Unchanged",
+    "explanation": "For the two channels [2, 6], the mean is 4 and the standard deviation is 2. Ignoring epsilon gives [−1, 1] before the learned gain and bias. Other tokens do not influence these statistics."
   },
   {
     "id": "techniques-rmsnorm",
@@ -401,7 +404,8 @@
     "tradeoff": "Negative channels stop receiving gradients.",
     "notes": "Apply the feed-forward network separately at each token. In expert layers group tokens by destination, run the selected projections and combine results with router weights. f denotes hidden width and E expert count.",
     "complexity": "O(ndf) work · O(nf) hidden",
-    "state": "Unchanged"
+    "state": "Unchanged",
+    "explanation": "A first projection can expand a 512-channel token to 2048 hidden features. The rectifier sets negative features to zero. A second projection returns to 512 channels so the result can be added to the residual stream."
   },
   {
     "id": "techniques-gelu-ffn",
@@ -482,7 +486,8 @@
     "tradeoff": "Uneven routing can overload devices.",
     "notes": "Apply the feed-forward network separately at each token. In expert layers group tokens by destination, run the selected projections and combine results with router weights. f denotes hidden width and E expert count.",
     "complexity": "O(nd(E+kf)) · O(Edf) weights",
-    "state": "Unchanged"
+    "state": "Unchanged",
+    "explanation": "With eight experts and k equal to two, the router can send one token to experts 2 and 5 and its neighbor to 1 and 7. Each result is a weighted combination of two outputs. All eight sets of weights still need storage."
   },
   {
     "id": "techniques-top-1-routing",
@@ -514,7 +519,8 @@
     "tradeoff": "Consumes part of the active compute budget.",
     "notes": "Apply the feed-forward network separately at each token. In expert layers group tokens by destination, run the selected projections and combine results with router weights. f denotes hidden width and E expert count.",
     "complexity": "O(nd(E+(k+1)f)) · O(Edf) weights",
-    "state": "Unchanged"
+    "state": "Unchanged",
+    "explanation": "Run a common feed-forward path on every token alongside the selected experts. The shared path can carry frequently reused transformations, freeing individual experts to learn less common patterns."
   },
   {
     "id": "techniques-fine-grained-experts",
@@ -708,7 +714,8 @@
     "tradeoff": "Sublayers must run in order.",
     "notes": "Trace the shortcut separately from the sublayer. Scaling changes how quickly each update can perturb the shared hidden representation.",
     "complexity": "O(nd) work · O(nd) activations",
-    "state": "Unchanged"
+    "state": "Unchanged",
+    "explanation": "First let tokens exchange information through attention. Add each update back to its input and normalize. Then run the same feed-forward network separately at every position, followed by another add and normalization. The original Transformer repeats this pattern."
   },
   {
     "id": "techniques-deepnorm-residual-scaling",
@@ -820,7 +827,8 @@
     "tradeoff": "Rare tokens get fewer updates.",
     "notes": "Keep token IDs aligned with the model vocabulary. Tokenization changes sequence length before attention, while the embedding table maps each resulting ID to a learned vector. V denotes vocabulary size.",
     "complexity": "O(nd) lookup · O(Vd) parameters",
-    "state": "Unchanged"
+    "state": "Unchanged",
+    "explanation": "The tokenizer might assign “river” the integer 812. This layer reads row 812 from a table shared across positions. Training moves that row whenever the token contributes to a loss. Context arrives later, through attention."
   },
   {
     "id": "techniques-byte-pair-encoding-bpe",
@@ -982,7 +990,8 @@
     "tradeoff": "Two moment buffers consume memory.",
     "notes": "The formula isolates the update or loss term. Measure optimizer storage separately from activations. P denotes parameter count and V vocabulary size.",
     "complexity": "O(P) update · O(P) state",
-    "state": "Unchanged"
+    "state": "Unchanged",
+    "explanation": "For each parameter, keep an exponential average of gradients and another of their squares. Correct their initial bias toward zero. Dividing the first estimate by the square root of the second tempers updates on coordinates with large gradients."
   },
   {
     "id": "techniques-adamw",
@@ -1143,7 +1152,8 @@
     "tradeoff": "Low acceptance wastes draft compute.",
     "notes": "Separate prompt processing from one-token generation. Compare time to first token and time per output token under the same request load.",
     "complexity": "O(k) draft steps + one verification · O(k) extra slots",
-    "state": "Unchanged"
+    "state": "Unchanged",
+    "explanation": "Let q be the draft probability and p the target probability of a proposed token. Verify proposals in order. On rejection, sample from the normalized positive part of p−q and drop the unverified cache suffix. This correction preserves the target distribution."
   },
   {
     "id": "techniques-medusa",
@@ -1240,7 +1250,8 @@
     "tradeoff": "Avoids repeated projections but memory grows with context.",
     "notes": "Separate prompt processing from one-token generation. Compare time to first token and time per output token under the same request load.",
     "complexity": "O(nd) attention per step · O(nd)",
-    "state": "2hdₖ"
+    "state": "2hdₖ",
+    "explanation": "After processing 100 tokens, keep their keys and values for each layer. At step 101 only the new projections need computing. Its query still reads the earlier keys, so a longer history means more memory traffic even with caching."
   },
   {
     "id": "techniques-nucleus-sampling",

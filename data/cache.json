@@ -13,7 +13,8 @@
     "tradeoff": "Reduces fragmentation without changing attention quality but adds indirect reads.",
     "notes": "Resolve logical block indices through a per-request page table inside the attention kernel.",
     "complexity": "O(n/B) page table",
-    "state": "Unchanged"
+    "state": "Unchanged",
+    "explanation": "With 16 tokens per page, a 35-token request occupies three pages. Thirteen slots remain available on the last page. A logical lookup table lets the next page live anywhere in free device memory."
   },
   {
     "id": "cache-kivi",
@@ -29,7 +30,8 @@
     "tradeoff": "Recent full-precision tokens protect quality but old values lose precision.",
     "notes": "Include scales, offsets and any full-precision residuals when budgeting bytes. Fuse dequantization into attention to avoid writing expanded tensors back to device memory.",
     "complexity": "O(nd) conversion · O(nd·bits) bits",
-    "state": "Packed codes + metadata"
+    "state": "Packed codes + metadata",
+    "explanation": "Keys can have unusually large values concentrated in particular channels. Giving each channel its own scale protects the others. Values use per-token scales instead. Keep a recent tail at full precision until enough tokens accumulate for another packed group."
   },
   {
     "id": "cache-per-channel-key-packing",
@@ -590,7 +592,8 @@
     "tradeoff": "Exact matches preserve quality but unique prompts miss.",
     "notes": "Match exact token prefixes and compatible model, adapter and position settings. Shared physical blocks reduce duplicate prefill and memory without changing mathematical attention.",
     "complexity": "O(n) prefix scan · O(unique tokens) slots",
-    "state": "Once per unique position"
+    "state": "Once per unique position",
+    "explanation": "If two chats start with the same system prompt, the tree stores that prefix once. A lookup follows matching token IDs until the conversations diverge. Only the unmatched suffix needs new prefill work."
   },
   {
     "id": "cache-radix-leaf-eviction",
@@ -732,9 +735,9 @@
     "formula": "prefill = selfDecoder(prompt)",
     "intuition": "Skip upper-layer prompt outputs to lower latency.",
     "tradeoff": "Exact in YOCO where upper layers read fixed memory.",
-    "notes": "Overlap transfers with independent layers where possible. Include host capacity and interconnect throughput in latency measurements.",
-    "complexity": "O(nd) payload per full layer · tiered storage",
-    "state": "Unchanged across tiers"
+    "notes": "Retain self-decoder outputs as shared memory for upper layers. Run the upper decoder only where logits are needed.",
+    "complexity": "O(n) self-decoder steps · O(nd) memory",
+    "state": "2gdₖ across upper layers"
   },
   {
     "id": "cache-quest",

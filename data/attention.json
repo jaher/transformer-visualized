@@ -13,7 +13,8 @@
     "tradeoff": "Scaling keeps large dot products from saturating softmax but every pair still interacts.",
     "notes": "Form query–key scores, normalize each row, then take a weighted sum of values. A fused kernel can avoid storing the full score matrix.",
     "complexity": "O(n²d) work · O(hn²) scores",
-    "state": "2hdₖ"
+    "state": "2hdₖ",
+    "explanation": "Imagine resolving “it” in “The glass fell and it broke.” The query for “it” asks what information to retrieve. Each key describes a candidate, and its value carries the information returned. Softmax turns the scores into weights summing to one. A causal mask excludes “broke” when processing “it”."
   },
   {
     "id": "attention-multi-head-attention-mha",
@@ -30,7 +31,8 @@
     "tradeoff": "Parallel heads increase diversity but keep separate keys and values.",
     "notes": "Form query–key scores, normalize each row, then take a weighted sum of values. A fused kernel can avoid storing the full score matrix.",
     "complexity": "O(n²d) work · O(hn²) scores",
-    "state": "2hdₖ"
+    "state": "2hdₖ",
+    "explanation": "Split a width of 4096 across 32 heads and each head has 128 channels. Every head makes its own weighted sum. Concatenate the results and mix them with an output projection. During decoding each token adds 8192 cached elements per layer."
   },
   {
     "id": "attention-causal-self-attention",
@@ -268,12 +270,13 @@
       "Llama 2 70B",
       "Mistral"
     ],
-    "formula": "group(i) = ⌊ig/h⌋",
+    "formula": "KV group(i) = ⌊ig/h⌋",
     "intuition": "Group neighboring query heads around a shared KV pair.",
     "tradeoff": "More groups increase capacity and cache size.",
     "notes": "Map each query head or layer to its KV producer. Avoid physically repeating the shared tensors in the decode kernel.",
     "complexity": "O(n²d) work · O(hn²) scores",
-    "state": "2gdₖ"
+    "state": "2gdₖ",
+    "explanation": "With 32 query heads and eight KV heads, four queries read each pair of projections. At a head width of 128 this stores 2048 elements per token per layer, one quarter of the equivalent MHA cache. Attention scores remain separate for all 32 queries."
   },
   {
     "id": "attention-gqa-uptraining",
@@ -301,12 +304,13 @@
       "DeepSeek-V2",
       "DeepSeek-V3"
     ],
-    "formula": "c = Wᴅx, [K,V] = Wᵤc",
+    "formula": "c = Wᴰx, [K,V] = Wᵁc",
     "intuition": "Store one compressed vector and a separate rotary key.",
     "tradeoff": "Absorbing up-projections saves reads but expands score width.",
     "notes": "Map each query head or layer to its KV producer. Avoid physically repeating the shared tensors in the decode kernel.",
     "complexity": "O(n²hr) · O(hn²)",
-    "state": "r + rotary width"
+    "state": "r + rotary width",
+    "explanation": "Instead of caching a full set of projected keys and values, the decoder can retain a 512-channel latent and a 64-channel rotary key. At two bytes per element that is 1152 bytes per position and layer. Move the content-key expansion into the query projection so the scores can use the latent directly."
   },
   {
     "id": "attention-decoupled-rotary-attention",
@@ -402,7 +406,8 @@
     "tradeoff": "Older evidence needs multiple layers to propagate.",
     "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
     "complexity": "O(nwd) work · O(hnw) scores",
-    "state": "2hdₖ per retained token"
+    "state": "2hdₖw total for a rolling MHA cache",
+    "explanation": "With a window of four, token 10 reads tokens 7 through 10. Token 7 already contains information from positions 4 through 7 in the layer below. Over two layers, information can therefore travel six positions back, even though each query visits only four keys."
   },
   {
     "id": "attention-longformer",
@@ -642,7 +647,8 @@
     "tradeoff": "Training must coordinate three branches.",
     "notes": "Construct block indices before computing scores. Dense masking alone does not reduce arithmetic. Costs count visited keys per query.",
     "complexity": "O(nd(n/B+w)) · O(hn(n/B+w))",
-    "state": "2hdₖ per retained token"
+    "state": "2hdₖ per retained token",
+    "explanation": "A cheap coarse pass reads compressed summaries. Its scores nominate blocks for full-resolution reading. A third branch always sees the near past, and learned gates decide how much of each result reaches the next layer."
   },
   {
     "id": "attention-compressed-block-attention",
@@ -1090,7 +1096,8 @@
     "tradeoff": "Recurrent compression limits exact copying.",
     "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
     "complexity": "O(ndr) work · O(dr) state",
-    "state": "O(dr) total"
+    "state": "O(dr) total",
+    "explanation": "A hidden state passes along the sequence. The current input changes how much of the previous state survives, what gets written and which channels are read out. Decoding keeps the current state instead of a list of every previous token."
   },
   {
     "id": "attention-state-space-duality-ssd",
@@ -1122,7 +1129,8 @@
     "tradeoff": "Remaining attention layers still scale quadratically.",
     "notes": "Update a fixed-size summary during decoding. A parallel scan or chunked matrix products can expose parallelism during training. Here r denotes feature or state width.",
     "complexity": "O(ndr + n²d) · O(rd+hn²)",
-    "state": "Fixed state + 2gdₖ in attention layers"
+    "state": "Fixed state + 2gdₖ in attention layers",
+    "explanation": "A run of recurrent layers cheaply propagates local and compressed historical information. At selected depths an attention layer reads individual past keys. Cache growth is concentrated in those layers, so their spacing controls the memory budget."
   },
   {
     "id": "attention-shared-attention-hybrid",
@@ -1170,7 +1178,8 @@
     "tradeoff": "Backward recomputes score blocks.",
     "notes": "Tile across heads, queries or keys. Keep reductions close to the compute units and measure bandwidth on the target device. Exact kernels may differ in floating-point rounding.",
     "complexity": "O(n²d) work · O(nd) activations",
-    "state": "2hdₖ"
+    "state": "2hdₖ",
+    "explanation": "For each query tile, maintain a running maximum, normalization sum and weighted value accumulator. When a tile introduces a larger maximum, rescale the old contributions before adding the new ones. The result matches dense softmax up to rounding while avoiding a full score matrix in high-bandwidth memory."
   },
   {
     "id": "attention-flashattention-2",
