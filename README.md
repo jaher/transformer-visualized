@@ -62,3 +62,19 @@ storage.
   `node tests/browser.cjs https://jaher.github.io/transformer-visualized/`
   to check the deployed version. A successful HTTP status alone can also
   indicate a rendered README.
+
+## Architecture explorer
+
+[Compare the four data flows](https://jaher.github.io/transformer-visualized/#visuals?tool=Architecture%20explorer).
+The [Architecture section](https://jaher.github.io/transformer-visualized/#architectures)
+features decoder-only first. Change the source length, decoded token count
+and loop passes to compare which positions attend to one another.
+
+For a source of S tokens and a processed target prefix of T tokens, the
+examples count persistent KV pairs per KV head for one layer.
+
+- Decoder-only stores S + T pairs.
+- Encoder-only uses temporary projections with no persistent decode cache.
+- Encoder–decoder retains S cross-attention pairs and T self-attention pairs.
+- The causal looped example retains K × (S + T) pairs for K separate passes.
+  This assumes per-pass caching. Weight sharing alone does not imply KV sharing.

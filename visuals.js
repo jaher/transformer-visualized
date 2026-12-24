@@ -4,6 +4,7 @@ const labNames = [
   "RoPE rotation",
   "KV calculator",
   "Timeline",
+  "Architecture explorer",
 ];
 const seq = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join("");
 const svg = (w, h, content, title) =>
@@ -93,6 +94,10 @@ function visuals() {
     return;
   }
   if (i === 4) return timeline(lab);
+  if (i === 5) {
+    main.innerHTML = `<div class="eyebrow"><a href="#visuals">Visualizations</a> / <a href="#architectures">Architecture</a></div><h1>Architecture explorer</h1><div class="lab"></div>`;
+    return architectureExplorer($(".lab"));
+  }
   const controls = [
     [],
     [
@@ -242,6 +247,8 @@ function timeline(lab) {
   show("all");
 }
 function toolLink(x) {
+  if (x.key === "architectures")
+    return `<a class="btn" href="${explorerHref}">Architecture explorer ↗</a>`;
   const mask = {
     "sliding-window": "Sliding window",
     "sparse-transformer": "Strided sparse",

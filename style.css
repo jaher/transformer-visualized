@@ -1182,3 +1182,157 @@ aside .directory > summary {
     font-size: 10px;
   }
 }
+.architectureLab {
+  display: block;
+  margin-top: 24px;
+}
+.architectureLab .heading {
+  margin-bottom: 12px;
+}
+.stackControls,
+.stackGrid {
+  display: grid;
+  gap: 14px;
+}
+.stackControls {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  padding: 20px 0;
+  border-block: 1px solid var(--line);
+  margin-top: 24px;
+  font-size: 14px;
+}
+.stackControls input {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 14px 0 4px;
+  accent-color: var(--accent);
+}
+.stackControls output,
+.stackMemory b {
+  font-variant-numeric: tabular-nums;
+}
+.maskKey {
+  margin: 20px 0;
+  color: #c0c1cb;
+  font-size: 13px;
+}
+.maskKey i {
+  display: inline-block;
+  margin-right: 6px;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+.maskKey span:last-child {
+  margin-left: auto;
+}
+.stackGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+}
+.stack:first-child {
+  border-color: #b38650;
+  background: linear-gradient(#281f16, #16171c 45%);
+}
+.stack h3 {
+  margin: 10px 0 0;
+  font-size: clamp(21px, 1.85vw, 27px);
+}
+.stackDiagram {
+  margin: 12px 0;
+}
+.stackDiagram svg {
+  max-width: 238px;
+  margin: auto;
+}
+.stackMask {
+  padding: 14px 0;
+  background: #0f1014;
+  border-radius: 9px;
+}
+.stackMask svg {
+  width: 72%;
+  max-width: 165px;
+  margin: auto;
+}
+.maskText,
+.stackMemory {
+  font-size: 14px;
+  padding-top: 16px;
+}
+.stackMemory {
+  border-top: 1px solid var(--line);
+  margin-top: auto;
+  color: var(--accent);
+  min-height: 168px;
+}
+.stackMemory b {
+  font:
+    34px News,
+    serif;
+}
+.stackMemory p,
+.maskText p {
+  margin: 6px 0 16px;
+  color: #bdbdc8;
+}
+.assumption {
+  font-size: 14px;
+}
+@media (max-width: 1100px) {
+  .stackGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stack h3 {
+    font-size: 26px;
+  }
+  .maskKey span:last-child {
+    margin-left: 0;
+  }
+}
+@media (max-width: 650px) {
+  .stackGrid,
+  .stackControls {
+    grid-template-columns: 1fr;
+  }
+  .stackControls {
+    gap: 12px;
+  }
+  .stackControls input {
+    margin-top: 6px;
+  }
+  .stackMemory {
+    min-height: 0;
+  }
+  .architectureLab .heading {
+    flex-wrap: wrap;
+  }
+  .stackMask svg {
+    max-width: 182px;
+  }
+}
+.stackChoice {
+  display: none;
+}
+@media (max-width: 650px) {
+  .stackChoice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 14px;
+  }
+  .stackChoice select {
+    max-width: 65%;
+  }
+  .stack[data-selected="false"] {
+    display: none;
+  }
+}

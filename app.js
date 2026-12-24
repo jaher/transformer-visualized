@@ -147,8 +147,8 @@ function home() {
  <section class="architectures archIntro panel">
  <div><div class="eyebrow">Model architectures</div>
  <h2>${anchor(primary)}</h2><p>${esc(primary.mechanism)}</p>
- <div class="tags"><a class="btn" href="#${primary.id}">Explore decoder-only →</a><a href="#architectures">All ${architectures.length} architectures ↗</a></div></div>
- <a class="maskPreview" href="#visuals?tool=Attention%20matrix" aria-label="Open causal mask explorer">${svg(
+ <div class="tags"><a class="btn" href="#${primary.id}">Explore decoder-only →</a><a href="${explorerHref}">Compare architectures</a><a href="#architectures">All ${architectures.length} architectures ↗</a></div></div>
+ <a class="maskPreview" href="${explorerHref}" aria-label="Open architecture explorer">${svg(
    176,
    176,
    seq(11, (i) =>
@@ -256,7 +256,7 @@ function taxonomy() {
 }
 function architectureFeature(data) {
   const primary = data.find((x) => x.prominence === "primary");
-  return `<section class="panel feature"><div><small>Featured · ${primary.year}</small><h2>${anchor(primary)}</h2><p>${esc(primary.mechanism)}</p></div><a class="btn" href="#${primary.id}">Read the guide →</a></section>`;
+  return `<section class="panel feature"><div><small>Featured · ${primary.year}</small><h2>${anchor(primary)}</h2><p>${esc(primary.mechanism)}</p></div><a class="btn" href="${explorerHref}">Architecture explorer →</a></section>`;
 }
 function catalog() {
   const data = items.filter((x) => route === "catalog" || x.key === route);

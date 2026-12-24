@@ -66,6 +66,36 @@ const { chromium } = require("playwright-core"),
       await p.locator(".feature h2 a").getAttribute("href"),
       "#architectures-decoder-only",
     );
+    await p.click(".feature a.btn");
+    await p.waitForSelector(".stackGrid");
+    const stackCounts = async () =>
+      p.locator(".stackMemory b").allTextContents();
+    assert.deepEqual(await stackCounts(), ["10", "0", "10", "30"]);
+    const cells = async (kind, mode) =>
+      p.locator(`[data-kind="${kind}"] [data-mode="${mode}"]`).count();
+    assert.equal(await cells("decoder-only", "causal"), 55);
+    assert.equal(await cells("encoder-only", "full"), 36);
+    assert.equal(await cells("encoder-decoder", "cross"), 24);
+    assert.equal(await cells("encoder-decoder", "causal"), 10);
+    assert.equal(await cells("encoder-decoder", "full"), 36);
+    assert.equal(await cells("looped-recurrent-depth", "causal"), 55);
+    await p.fill("#stack0", "3");
+    await p.fill("#stack1", "2");
+    await p.fill("#stack2", "5");
+    assert.deepEqual(await stackCounts(), ["5", "0", "5", "25"]);
+    assert.equal(await cells("encoder-decoder", "cross"), 6);
+    assert.equal(await cells("encoder-only", "blocked"), 0);
+    await p.setViewportSize({ width: 375, height: 812 });
+    await p.selectOption(".stackChoice select", "looped-recurrent-depth");
+    assert.equal(await p.locator(".stack:visible").count(), 1);
+    assert.equal(await p.innerText(".stack:visible .stackMemory b"), "25");
+    await p.click(".stack:visible h3 a");
+    await p.waitForSelector(".sourceUrl");
+    assert(p.url().endsWith("#architectures-looped-recurrent-depth"));
+    await p.setViewportSize({ width: 1440, height: 960 });
+    console.log(
+      "Architecture flows, masks, KV pair counts and mobile selection passed",
+    );
     await goto("paths");
     await p.click(".lesson");
     await p.waitForSelector(".heading.panel .link");
