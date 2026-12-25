@@ -1,3 +1,4 @@
+import { carrierHeight } from "./carrier.mjs";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import * as T from "three";
 // One instanced draw in the moving pass. Four vec4 attributes per wafer
@@ -31,24 +32,25 @@ export function packets(layer, uniforms) {
     uniforms: {
       ...uniforms,
       words: { value: texture },
+      height: { value: 0 },
       launch: { value: new T.Vector4() },
       fade: { value: 1 },
       burst: { value: 1 },
+      follow: { value: 0 },
       ghost: { value: 1 },
     },
     depthWrite: false,
     depthTest: false,
     transparent: true,
     vertexShader: `
-    uniform float sweep,plane;
+    uniform float sweep,plane,height;
     uniform vec4 launch;
     attribute vec4 lane,first,second,third,fourth;
     varying vec4 a,b,c,d;
     varying vec3 side,dims,coord;
     varying float eyeDepth,tag,last;
     void main(){
-      float gate=smoothstep(-10.93,-9.57,sweep);
-      vec3 origin=vec3(sweep,(plane<0.?3.17:.076)+1.058*(1.-gate),lane.x+plane);
+      vec3 origin=vec3(sweep,height,lane.x+plane);
       if(launch.w>0.)origin=launch.xyz;
       vec4 center=modelViewMatrix*vec4(origin,1.);
       eyeDepth=-center.z;
@@ -62,7 +64,7 @@ export function packets(layer, uniforms) {
     fragmentShader: `
    uniform sampler2D depthMap,words;
    uniform vec2 resolution;
-   uniform float fade,burst,ghost;
+   uniform float fade,burst,ghost,follow;
    varying vec4 a,b,c,d;
    varying vec3 side,dims,coord;
    varying float eyeDepth,tag,last;
@@ -105,7 +107,11 @@ export function packets(layer, uniforms) {
      paint+=vec3(.46,.61,.8)*(.12+.55*rim)*shine;
      float depth=texture2D(depthMap,gl_FragCoord.xy/resolution).r;
      float front=step(gl_FragCoord.z,depth+.000009);
-     float alpha=mix((.255+.235*rim)*ghost,.965,front)*smoothstep(.38,1.88,eyeDepth)*fade;
+     // Preserve the word while it passes a gate under the tracking camera.
+     // Keep the side cells transparent enough to see the physical crossing.
+     float plate=top?follow:0.;
+     float behind=mix(.255+.235*rim,.84+.083*rim,plate);
+     float alpha=mix(behind*ghost,.965,front)*smoothstep(.38,1.88,eyeDepth)*fade;
      gl_FragColor=vec4(paint,alpha);
    }`,
   });
@@ -141,9 +147,7 @@ export function packets(layer, uniforms) {
     }
     const { step, x } = active;
     const { pitch, width } = spacing(step);
-    const y =
-      (step.source ? 3.17 : 0.076) +
-      1.058 * (1 - T.MathUtils.smoothstep(x, -10.93, -9.57));
+    const y = carrierHeight(x, step.source);
     const z = (step.source ? -11 : 0) - pitch * 0.5 * (step.tokens.length - 1);
     let nearest = Infinity,
       hit;
@@ -213,6 +217,8 @@ export function packets(layer, uniforms) {
       for (const a of attributes) a.needsUpdate = true;
     }
     const state = material.uniforms;
+    if (!frame.sample)
+      state.height.value = carrierHeight(frame.x, frame.step.source);
     if (frame.sample)
       state.launch.value.set(frame.pose.x, frame.pose.y, frame.pose.z, 1);
     else state.launch.value.setScalar(0);
@@ -222,6 +228,7 @@ export function packets(layer, uniforms) {
     state.burst.value = 1 - frame.phase;
     // During a tour the raised foreground instrument has to stay legible.
     state.ghost.value = frame.guided ? 0 : 1;
+    state.follow.value = frame.follow ? 1 : 0;
   }
   return { carry, pick };
 }

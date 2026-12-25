@@ -168,15 +168,19 @@ export function frameAt(sequence, fraction) {
 // A discrete step can be bookmarked without rounding to the scrubber's
 // 1/1000 resolution. The tracking camera approaches the tray for 17% of a ride.
 export function playback(model, duration) {
-  const prefill = model.encoder && !model.reuse ? 3200 : 0;
-  const lead = duration > 8000 ? 0.17 : 0;
+  const flying = duration > 8000;
+  const prefill =
+    model.encoder && !model.reuse ? (flying ? (duration * 30) / 27 : 3200) : 0;
+  const lead = flying ? 0.17 : 0;
+  const approach = flying ? 4 / 30 : 0;
+  const traverse = flying ? 18 / 30 : 1;
   const decoder = sequence(model);
   const source = prefill ? sequence(model, true) : [];
   const steps = [...source, ...decoder];
   function trace(elapsed) {
     const encoding = elapsed < prefill;
     const phase = encoding
-      ? elapsed / prefill
+      ? (elapsed / prefill - approach) / traverse
       : ((elapsed - prefill) / duration - lead) / (1 - lead);
     const frame = frameAt(encoding ? source : decoder, phase);
     return { ...frame, elapsed, done: elapsed >= prefill + duration };
@@ -184,7 +188,7 @@ export function playback(model, duration) {
   function seek(index) {
     const i = Math.min(steps.length - 1, Math.max(0, index)) + 0.33;
     return i < source.length
-      ? (i / source.length) * prefill
+      ? (approach + (i / source.length) * traverse) * prefill
       : prefill +
           duration *
             (lead + ((1 - lead) * (i - source.length)) / decoder.length);

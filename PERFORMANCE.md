@@ -881,3 +881,45 @@ The texture estimate below includes the smaller levels of mipmapped textures for
 In three paired browser launches, the median time to the first synchronized frame rose from 1.78 to 2.30 seconds at desktop size and from 1.64 to 2.27 seconds on the fold. A full redraw after movement went from 52.1 to 55.8 ms and 19.4 to 25.5 ms respectively. These were local software WebGL runs with a cold browser, including shader startup. Full redraws are costlier than sustained camera motion or reusing the settled image.
 
 In five trials at identical drawing buffer sizes the median time per frame went from 10.77 to 11.09 ms during zoom and 12.89 to 13.24 ms in the decoder aisle. On the heaviest two-stack test with 16 source and 16 target tokens the median went from 16.83 to 16.76 ms.
+
+## Tracking the full encoder before decoding
+
+In a cold pass with both stacks, the camera now follows the encoder as it processes source tokens. The decoder flight continues on the same time scale. A bearing interpolated on a consistent angular branch keeps the camera facing its moving target, even when departing from a rear view. A single source height calculation drives the drawn packets, the camera and picking.
+
+The path tests evaluated 602,064 poses for 144 combinations of viewport and source length. They also checked 968 departure angles, with a maximum turn of 2.01° per frame at 60 Hz. The browser check drives a controlled clock for 27 distinct encoder views and compares 1,296 submitted floats with decoder results per viewport. The FPS tables use the actual browser clock.
+
+### Decoder flight
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 30.39 |
+| Desktop zoom | 57 | 9.7 | 10291 | 8.62 |
+| Desktop inside | 60 | 18 | 17586 | 12.62 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 10.3 | 9651 | 6.47 |
+| Fold inside | 58.8 | 19 | 13576 | 10.47 |
+
+### Encoder and decoder
+
+The start rows measure the first 3 seconds of the flight from the two-stack overview. The source rows measure 4.2 to 7.3 seconds. The old path was in its decoder approach by that point. The current path is passing the encoder heads. The paired timing compares the same time intervals with the same prompts.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Earlier, 3 + 5 | Desktop detail | 59.9 | 2 | 2 | 30.39 |
+| Earlier, 3 + 5 | Desktop zoom | 58.3 | 9.8 | 15024 | 8.62 |
+| Earlier, 3 + 5 | Desktop start | 59.5 | 3.1 | 489 | 9.96 |
+| Earlier, 3 + 5 | Desktop source | 54.5 | 18 | 25882 | 9.38 |
+| Earlier, 3 + 5 | Fold detail | 60 | 2 | 2 | 11.56 |
+| Earlier, 3 + 5 | Fold zoom | 60 | 10.3 | 13696 | 6.47 |
+| Earlier, 3 + 5 | Fold start | 57.6 | 3 | 326 | 12.9 |
+| Earlier, 3 + 5 | Fold source | 55.7 | 18.7 | 17028 | 7.8 |
+| Encoder flight, 3 + 5 | Desktop detail | 60 | 2 | 2 | 30.39 |
+| Encoder flight, 3 + 5 | Desktop zoom | 57.7 | 9.8 | 15032 | 8.62 |
+| Encoder flight, 3 + 5 | Desktop start | 53.8 | 17.3 | 23309 | 9.96 |
+| Encoder flight, 3 + 5 | Desktop source | 58.4 | 16.2 | 13058 | 9.96 |
+| Encoder flight, 3 + 5 | Fold detail | 60 | 2 | 2 | 11.56 |
+| Encoder flight, 3 + 5 | Fold zoom | 58.7 | 10.3 | 13708 | 6.47 |
+| Encoder flight, 3 + 5 | Fold start | 51 | 18 | 17463 | 7.8 |
+| Encoder flight, 3 + 5 | Fold source | 59 | 17 | 9065 | 7.8 |
+
+The earlier route left the camera stationary during most of the first three seconds, allowing the lit background to be reused. The moving approach fell below the 60 FPS goal on the software renderer. The tracking shot over the encoder was closer at 58.4 FPS on desktop and 59 on the fold.

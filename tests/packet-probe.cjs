@@ -35,6 +35,17 @@ function instrument() {
         }
         this.bindBuffer(this.ARRAY_BUFFER, before);
         window.buffer = values;
+        if (window.readPose) {
+          const uniform = (key) =>
+            this.getUniform(program, this.getUniformLocation(program, key));
+          window.pose = {
+            plane: uniform("plane"),
+            x: uniform("sweep"),
+            y: uniform("height"),
+            view: Array.from(uniform("modelViewMatrix")),
+            projection: Array.from(uniform("projectionMatrix")),
+          };
+        }
       }
     }
     return draw.apply(this, arguments);

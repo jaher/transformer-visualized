@@ -39,6 +39,8 @@ On a gamepad, **X** opens the map, the D-pad navigates, the bumpers change the b
 
 Select **Run** or **Fly through** to launch a packet for each active token. The amber rim marks the last token. Cached prefix tokens stay in memory during incremental decoding. The sides carry sixteen live channels, read left to right across each row from the top. Mint means nonnegative and pink means negative. Intensity increases with absolute value.
 
+In [Encoder–decoder](https://jaher.github.io/transformer-visualized/#flight/dual), **Fly through** follows source packets across the raised encoder, past the last expansion bank and into source memory. It then turns back toward the decoder entrance. The source journey takes about 18.3 seconds and the decoder takes 16.5 seconds. **Run** keeps the shorter timing of 3.2 seconds to encode a source and 8 seconds to decode. A reused prefix skips the source journey.
+
 Select a moving packet, or **Values** above the playback bar, to pause and open its current tensor. Select a cell for the full scalar. Use the panel arrows, brackets or gamepad bumpers to step through the operations. **Resume** continues a tracking shot. The panel includes the per-head weighted sums before output projection, each residual sum, and the final 19 logits and temperature-adjusted probabilities. The demo computes the forward pass locally and replays discrete values while the packets move between stages.
 
 ### Inspect the sampled word
@@ -199,6 +201,7 @@ node tests/curves.cjs
 node tests/compass.cjs
 node tests/lens.cjs
 node tests/mirror.cjs
+node tests/source-ride.cjs
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
 SOURCE=16 DENSE=1 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ long
 node tests/throughput.cjs http://localhost:8080/

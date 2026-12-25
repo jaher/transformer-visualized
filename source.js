@@ -280,7 +280,7 @@ export function sourceBank(
       const u = x + 3.765 + (i % 4) * 0.65;
       const z = -13.463 + Math.floor(i / 4) * 0.701;
       const value = last.product[i],
-        height = 0.86 + 3.82 * Math.abs(Math.tanh(value));
+        height = 0.86 + 2.38 * Math.abs(Math.tanh(value * 1.62));
       const color = value < 0 ? colors[3] : teal;
       box(u, 1.225, z, 0.589, 0.433, 0.61, frame);
       box(u, 1.43 + height * 0.5, z, 0.516, height, 0.535, plate);

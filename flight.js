@@ -1295,10 +1295,12 @@ function tick(time) {
   if (start !== null) frames();
   const prefill = start === null ? 0 : timeline.prefill;
   const elapsed = Math.max(0, (pausedAt ?? time) - start);
-  if (ride.active()) ride.update((elapsed - prefill) / duration);
+  if (ride.active())
+    ride.update(elapsed, duration, prefill, model.encoder?.tokens.length);
   else if (document.body.classList.contains("riding")) finishRide();
   if (start !== null && !returning) {
     trace = timeline.trace(elapsed);
+    trace.follow = ride.active();
     encoding = trace.step.source;
     p = (trace.x + 14) / 28;
     if (
@@ -1887,7 +1889,8 @@ function freezeAt(elapsed) {
   start = pausedAt - elapsed;
   // The moving thumb is normally updated in 1% steps. Pause must publish
   // the exact displayed pose synchronously, even before a context loss.
-  const prefill = model.encoder && !model.reuse ? 3200 : 0;
+  frames();
+  const { prefill } = timeline;
   scrubber.value = Math.min(
     999,
     Math.round((1000 * elapsed) / (duration + prefill)),
@@ -1913,6 +1916,7 @@ $("#scrub").oninput = (e) => {
   if (start === null || returning) return;
   const next = e.target.valueAsNumber;
   if (pausedAt === null) hold();
-  const prefill = model.encoder && !model.reuse ? 3200 : 0;
+  frames();
+  const { prefill } = timeline;
   freezeAt(((duration + prefill) * next) / 1000);
 };

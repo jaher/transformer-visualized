@@ -229,6 +229,23 @@ const { chromium } = require("playwright"),
       await p.evaluate(() => clearInterval(spin));
       if (process.env.TOUR)
         assert.equal(await p.innerText("#storytitle"), "Four attention heads");
+      if (process.env.SOURCE_RIDE) {
+        assert.equal(extra, "flight/dual");
+        await p.click("#home");
+        await p.waitForTimeout(1600);
+        await p.click("#ride");
+        // Measure the first three seconds and a fixed later interval.
+        // Screenshots are taken after both measurements to avoid stalls.
+        await p.evaluate(() => mark());
+        await p.waitForTimeout(3000);
+        console.log(name, "start", await p.evaluate(() => metrics()));
+        await p.waitForTimeout(1200);
+        await measure("source");
+        await p.screenshot({ path: prefix + "-source.png" });
+        await p.waitForTimeout(3550);
+        await p.screenshot({ path: prefix + "-memory.png" });
+        await p.click("#run");
+      }
       if (extra) continue;
       await p.click('[title="Attention"]');
       await p.waitForTimeout(1800);
