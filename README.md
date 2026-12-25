@@ -190,7 +190,10 @@ node tests/sharing.cjs
 node tests/story.cjs
 node tests/tour-tensors.cjs
 node tests/twin.cjs
+node tests/curves.cjs
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
+SOURCE=16 DENSE=1 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ long
+node tests/throughput.cjs http://localhost:8080/
 TOUR=1 DETAIL=flight/0 node tests/profile.cjs http://localhost:8080/ tour
 SAMPLE=1 node tests/profile.cjs http://localhost:8080/ sample
 CHECKPOINT=Initial RIDE=1 node tests/profile.cjs http://localhost:8080/ initial

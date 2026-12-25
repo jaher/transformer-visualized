@@ -400,7 +400,7 @@ return factor*(1.-focal.y*(1.-local)*.95);}
       glow.setSize(Math.ceil(w / 6), Math.ceil(h / 6));
       uniforms.pixel.value.set(1 / w, 1 / h);
       uniforms.focus.value = camera.position.distanceTo(controls.target);
-      clip();
+      clip(h, fast);
       renderer.setRenderTarget(view);
       renderer.render(scene, camera);
       renderer.setRenderTarget(glow);

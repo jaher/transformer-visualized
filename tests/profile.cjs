@@ -137,6 +137,20 @@ const { chromium } = require("playwright"),
           await p.waitForSelector("#destinations");
           await p.waitForTimeout(2200);
         }
+        if (process.env.SOURCE) {
+          const n = Number(process.env.SOURCE);
+          assert(
+            extra === "flight/dual" && Number.isInteger(n) && n >= 1 && n <= 16,
+          );
+          await p.click("#settings");
+          await p.fill(
+            "#sourceText",
+            Array.from({ length: n }, (_, j) => "s" + (j + 1)).join(" "),
+          );
+          await p.click("#applySource");
+          await p.click("#home");
+          await p.waitForTimeout(2250);
+        }
         if (process.env.DENSE) {
           await p.fill(
             "#prompt",

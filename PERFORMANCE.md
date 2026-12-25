@@ -688,3 +688,51 @@ The two moving desktop trials used different adaptive surfaces, 646 × 404 befor
 | Fold overview | 59.9 | 2 | 2 | 10.1 |
 | Fold zoom | 58.4 | 9.7 | 13461 | 5.06 |
 | Fold inside | 59.6 | 18 | 14754 | 8.06 |
+
+## Bounding the cost of curved beams
+
+Moving performance previews select spans of the original path from a precomputed table of chord errors. This adds CPU metadata and index storage. The vertex stream, stationary paths, moving particles and pick coordinates retain their original samples. The extra index storage is outside the texture estimates.
+
+Five interleaved 72-frame trials per build at 1360 × 850 used the same clock, inputs and drawing buffer dimensions. Each trial synchronizes WebGL before and after the batch. This isolates rendering throughput from the display refresh limit. It includes JavaScript and excludes the browser's normal inter-frame scheduling. Reproduce with `node tests/throughput.cjs <before-url> <after-url>`. Values below are medians.
+
+| Sequence | Buffer width | Full arcs, ms/frame | Adaptive arcs, ms/frame | Triangles before → after |
+|---|---:|---:|---:|---:|
+| Decoder, zoom | 788 | 10.664 | 10.433 | 25,009 → 19,259 |
+| Decoder, flying | 788 | 13.021 | 12.922 | 21,787 → 20,147 |
+| Encoder + decoder, 3 + 5 | 788 | 13.217 | 11.878 | 37,327 → 27,815 |
+| Encoder + decoder, 16 + 16 | 697 | 17.063 | 16.014 | 62,637 → 50,058 |
+
+The densest case still took 17.739 ms in one paired trial and 18.167 ms in a separate single-build check, above a 60 Hz frame budget. The gain for the short single-deck ride is within the noise of these measurements. Comparing the same pose in Chromium with a fixed clock and seed, five settled views were pixel-identical. Mean absolute RGB channel differences for five moving views stayed below 0.55 on a scale of 255.
+
+The following samples use the actual browser frame clock with normal scheduling, including idle frames once a given wheel movement finishes.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Original arcs, 3 + 5 | Desktop detail | 60.2 | 2 | 2 | 28.53 |
+| Original arcs, 3 + 5 | Desktop zoom | 59.8 | 9.2 | 20104 | 7 |
+| Original arcs, 3 + 5 | Fold detail | 60.2 | 2 | 2 | 10.1 |
+| Original arcs, 3 + 5 | Fold zoom | 60 | 9.7 | 20186 | 5.06 |
+| Adaptive arcs, 3 + 5 | Desktop detail | 60 | 2 | 2 | 28.53 |
+| Adaptive arcs, 3 + 5 | Desktop zoom | 59.9 | 9.2 | 14949 | 7 |
+| Adaptive arcs, 3 + 5 | Fold detail | 60 | 2 | 2 | 10.1 |
+| Adaptive arcs, 3 + 5 | Fold zoom | 59.6 | 9.8 | 13848 | 5.06 |
+| Original arcs, 16 + 16 | Desktop detail | 60 | 2 | 2 | 30.53 |
+| Original arcs, 16 + 16 | Desktop zoom | 58.2 | 9.3 | 33945 | 8.35 |
+| Original arcs, 16 + 16 | Fold detail | 59.9 | 2 | 2 | 12.1 |
+| Original arcs, 16 + 16 | Fold zoom | 59.8 | 9.7 | 33806 | 7.06 |
+| Adaptive arcs, 16 + 16 | Desktop detail | 60 | 2 | 2 | 30.53 |
+| Adaptive arcs, 16 + 16 | Desktop zoom | 59.9 | 9.3 | 26600 | 8.35 |
+| Adaptive arcs, 16 + 16 | Fold detail | 60 | 2 | 2 | 12.1 |
+| Adaptive arcs, 16 + 16 | Fold zoom | 59.8 | 9.7 | 23454 | 7.06 |
+
+Decoder-only overview and interior flight, adaptive arcs
+
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 28.53 |
+| Desktop zoom | 59.3 | 9.2 | 10318 | 7 |
+| Desktop inside | 60 | 17 | 17642 | 10 |
+| Fold overview | 60 | 2 | 2 | 10.1 |
+| Fold zoom | 58.7 | 9.7 | 9676 | 5.06 |
+| Fold inside | 57.9 | 18 | 13598 | 8.06 |

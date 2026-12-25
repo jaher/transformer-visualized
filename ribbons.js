@@ -1,13 +1,17 @@
+import { plans } from "./curves.mjs";
 import { clippedCurves } from "./visibility.js";
 import * as T from "three";
 
 // One pair of vertices at each sample, shared by both adjoining spans.
 // A central tangent keeps the screen-facing profile continuous at each joint.
-export function ribbons(selection, rise, rowScope) {
+export function ribbons(selection, rise, rowScope, software) {
+  const tolerance = { value: 0 };
   const material = new T.ShaderMaterial({
+    defines: software ? { CURVE_DETAIL: 1 } : {},
     side: T.DoubleSide,
     uniforms: {
       rowScope,
+      tolerance,
       selection: { value: selection },
       rise: { value: rise },
     },
@@ -15,6 +19,10 @@ export function ribbons(selection, rise, rowScope) {
       uniform vec3 selection,rise;uniform float rowScope;
       attribute vec3 hue, axis;
       attribute vec4 edge;
+      #ifdef CURVE_DETAIL
+        attribute vec4 chord;
+        uniform float tolerance;
+      #endif
       varying vec3 tint;
       varying float span;
       void main(){
@@ -45,6 +53,12 @@ export function ribbons(selection, rise, rowScope) {
           }
         }
         vec4 p=modelViewMatrix*vec4(pos,1.);
+        #ifdef CURVE_DETAIL
+          // Move onto the shorter chord before the index buffer drops
+          // this sample. Endpoints of every culling span never shift.
+          if(chord.w>0.)p.xyz-=mat3(modelViewMatrix)*chord.xyz*
+             smoothstep(.77*chord.w,chord.w,-p.z*tolerance);
+        #endif
         vec3 normal=cross(mat3(modelViewMatrix)*axis,p.xyz);
         p.xyz+=normal*inversesqrt(max(1.e-9,dot(normal,normal)))*side*max(.5*lateral,-p.z*.00056);
         gl_Position=projectionMatrix*p;
@@ -73,7 +87,8 @@ export function ribbons(selection, rise, rowScope) {
     const row = selected && selection.y >= 0 ? selection.y : rowScope.value;
     return row < 0 || token === row;
   }
-  let ranges = [];
+  let ranges = [],
+    chords = [];
   const tangent = new T.Vector3();
   function path(sample, count, width, color, data = null, bridge = null) {
     const points = Array.from({ length: count + 1 }, (_, i) =>
@@ -84,13 +99,25 @@ export function ribbons(selection, rise, rowScope) {
       bridges.push({ points, width, bounds, bridge });
     }
     const c = new T.Color(color);
-    // Split the index range for culling only. Long rails and arcing
-    // connections keep the same samples, vertices and tangent normals.
+    const first = positions.length / 3;
+    const change = (i, v, w) => {
+      const a = (first + 2 * i) * 4;
+      for (const at of [a, a + 4]) {
+        chords[at] = v.x;
+        chords[at + 1] = v.y;
+        chords[at + 2] = v.z;
+        chords[at + 3] = w;
+      }
+    };
+    if (software)
+      for (let i = 0; i < points.length; i++)
+        chords.push(0, 0, 0, 0, 0, 0, 0, 0);
     const spans = count >= 64 ? 12 : count >= 20 ? 10 : count;
     const start = indices.length;
     for (let from = 0; from < count; from += spans) {
       const to = Math.min(count, from + spans);
       ranges.push({
+        options: software ? plans(points, from, to, first, change) : [],
         bounds: new T.Box3()
           .setFromPoints(points.slice(from, to + 1))
           .expandByScalar(0.18),
@@ -143,9 +170,11 @@ export function ribbons(selection, rise, rowScope) {
     if (clippers) {
       for (const r of ranges)
         r.range = geometry.index.array.subarray(r.offset, r.offset + r.count);
-      clippers.push(clippedCurves(geometry, ranges, rise, visible));
+      geometry.setAttribute("chord", new T.Float32BufferAttribute(chords, 4));
+      clippers.push(clippedCurves(geometry, ranges, rise, visible, tolerance));
     }
     ranges = [];
+    chords = [];
     geometry.computeBoundingSphere();
     geometry.boundingSphere.radius += 4;
     positions = [];

@@ -207,7 +207,7 @@ export function engine(canvas) {
   const gates = instruments(scene, lens, focal, selection, rise);
   lens.quality(software ? 0.58 : 1);
   let machine;
-  const traces = ribbons(selection, rise, rowScope);
+  const traces = ribbons(selection, rise, rowScope, software);
   const mask = masks(selection);
   const { path, line } = traces;
   const labels = lettering(),
@@ -219,12 +219,17 @@ export function engine(canvas) {
   const frustum = new T.Frustum(),
     pov = new T.Matrix4();
   let clippers = [];
-  function clip() {
+  function clip(height, fast) {
     if (!clippers.length) return;
     frustum.setFromProjectionMatrix(
       pov.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     );
-    for (const cull of clippers) cull(frustum, camera.position);
+    for (const cull of clippers)
+      cull(
+        frustum,
+        camera.position,
+        fast ? (0.32 * 2) / (height * camera.projectionMatrix.elements[5]) : 0,
+      );
   }
   const crown = new T.LineSegments(
     new T.EdgesGeometry(new T.BoxGeometry(1, 1, 1)),

@@ -43,12 +43,15 @@ export function clippedBoxes(geometry, parts) {
   };
 }
 
-export function clippedCurves(geometry, parts, rise, visible) {
+export function clippedCurves(geometry, parts, rise, visible, tolerance) {
   const index = geometry.index.setUsage(T.DynamicDrawUsage);
   const active = index.array.slice();
   index.array = active;
   const bounds = new T.Box3();
-  return (frustum) => {
+  return (frustum, eye, scale) => {
+    tolerance.value = scale;
+    const near = frustum.planes[5],
+      normal = near.normal;
     let length = 0;
     for (const part of parts) {
       if (!visible(part.data)) continue;
@@ -59,8 +62,22 @@ export function clippedCurves(geometry, parts, rise, visible) {
         if (!part.data?.stem) bounds.min.y += travel;
       }
       if (!frustum.intersectsBox(bounds)) continue;
-      active.set(part.range, length);
-      length += part.range.length;
+      let range = part.range;
+      if (part.options.length) {
+        const { min, max } = bounds;
+        // The closest corner of the span bounds its maximum projection.
+        const d =
+          near.constant +
+          normal.x * (normal.x > 0 ? min.x : max.x) +
+          normal.y * (normal.y > 0 ? min.y : max.y) +
+          normal.z * (normal.z > 0 ? min.z : max.z);
+        for (const level of part.options) {
+          if (level.limit > d * scale) break;
+          range = level.indices;
+        }
+      }
+      active.set(range, length);
+      length += range.length;
     }
     geometry.setDrawRange(0, length);
     if (length) {
