@@ -1,3 +1,4 @@
+import { vault } from "./vault.js";
 import * as T from "three";
 import { lettering } from "./lettering.js";
 import { chamber } from "./chamber.js";
@@ -314,7 +315,7 @@ export function instruments(scene, lens, focus) {
   const materials = [
     new T.MeshStandardMaterial({
       metalness: 0.56,
-      roughness: 0.32,
+      roughness: 0.415,
       vertexColors: true,
     }),
     new T.MeshBasicMaterial({ vertexColors: true }),
@@ -347,21 +348,32 @@ export function instruments(scene, lens, focus) {
   }
   function build() {
     clear();
-    if (![2, 3, 7].includes(stage)) return;
+    if (![2, 3, 5, 7].includes(stage)) return;
     object = new T.Group();
     object.userData.instrument = stage;
-    object.rotation.y = stage === 7 ? 0 : -Math.PI / 2;
-    object.position.set(
-      stage === 2 ? -10.75 : (stage === 7 ? -4.7 : -9.6) + layer * 7,
-      base,
-      0,
-    );
+    object.rotation.y = stage >= 5 ? 0 : -Math.PI / 2;
+    if (stage === 5) object.position.set(-8 + 7 * layer, -3.75, 7.45);
+    else
+      object.position.set(
+        stage === 2 ? -10.75 : (stage === 7 ? -4.7 : -9.6) + layer * 7,
+        base,
+        0,
+      );
     const tool = hardware();
-    atlas ??= lettering(256);
+    atlas ??= lettering(512);
     atlas.begin();
     if (stage === 2) positionFace(model, tool, atlas.plaque);
     if (stage === 3)
       normFace(
+        model,
+        layer,
+        tool,
+        atlas.plaque,
+        model.tokens[row] ? row : model.tokens.length - 1,
+        index,
+      );
+    if (stage === 5)
+      vault(
         model,
         layer,
         tool,
@@ -387,7 +399,7 @@ export function instruments(scene, lens, focus) {
     draw(amount);
   }
   function set(next, bank = 0, instant = false) {
-    if (![2, 3, 7].includes(next)) next = 0;
+    if (![2, 3, 5, 7].includes(next)) next = 0;
     const change = stage !== next || layer !== bank;
     if (!next && !object) return;
     stage = next;
@@ -439,7 +451,7 @@ export function instruments(scene, lens, focus) {
       neuron = nextNeuron;
       row = nextRow;
       index = nextIndex;
-      if (stage === 3 || stage === 7) build();
+      if (stage >= 3) build();
     },
     load(next) {
       model = next;

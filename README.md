@@ -32,6 +32,10 @@ Select **Attention** to raise that block’s four heads. Choose H1 through H4 to
 
 The **Visible queries** selector in the head controls switches between All queries and Last query. Model → Attention beams also offers Auto. Auto draws the final query above eight tokens to keep the long prompt legible. The full causal matrix stays in the scene and inspector. Choosing another heatmap row reveals that query’s paths.
 
+### Open the KV vault
+
+At the [KV cache](https://jaher.github.io/transformer-visualized/#flight/5), the four connections at the top show which heads share a KV group. Choose **Dense** or **Paged** to see the allocated slots. Each drawer represents one token and group. Blue lamps show the key, violet lamps the value and amber lamps the low-rank latent in MLA mode. Click a drawer or head to see the corresponding token, vectors, storage and padding. Choose **Block** to fly to another vault.
+
 ### Follow the output projection
 
 In [Output](https://jaher.github.io/transformer-visualized/#flight/8), point at a tower for its word and probability. Select a tower or one of the leading tokens to inspect all 16 signed contributions to that logit. Each column of the projection wall represents one word. Amber and violet indicate positive and negative terms. The height above each plinth scales linearly with probability relative to the leader. The temperature control redistributes probability using softmax(logits / T) and changes the distribution used by the sampler. The raw logits stay fixed.
@@ -79,6 +83,7 @@ node tests/output.cjs
 node tests/dense.cjs
 node tests/gates.cjs
 node tests/chamber.cjs
+node tests/vault.cjs
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local
 FULL=1 TRIALS=3 node tests/timing.cjs
 ```

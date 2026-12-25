@@ -139,13 +139,15 @@ export function inspect(
       k = l.selectedIndex;
     neuron.hidden = s.value !== "Feed-forward";
     channel.hidden = neuron.hidden && s.value !== "Normalization";
-    if (channel.hidden) onChannel();
+    if (s.value === "KV cache") onChannel(k, i, j, -1, s.value);
+    else if (channel.hidden) onChannel();
     else
       onChannel(
         k,
         i,
         channel.selectedIndex,
         neuron.hidden ? -1 : neuron.selectedIndex,
+        s.value,
       );
     const { cache, rows } = model.layers[k],
       row = rows[i],
@@ -257,7 +259,23 @@ export function inspect(
           store.bytes +
           " bytes in this block · " +
           model.reuse +
-          " prefix tokens reused</dd>";
+          " prefix tokens reused</dd><dd id='occupancy'>" +
+          store.count +
+          " / " +
+          store.pageSize * store.pages.length +
+          " slots · " +
+          store.count * store.stride +
+          " B used · " +
+          (store.bytes - store.count * store.stride) +
+          " B padding</dd><dd>" +
+          (cache[i].latent
+            ? "All four heads reconstruct keys and values from one latent vector."
+            : "Head " +
+              (j + 1) +
+              " reads KV group " +
+              (a.group + 1) +
+              ". Blue lamps show keys and violet lamps show values.") +
+          " Each lamp gets brighter with magnitude.</dd>";
         if (store.bits !== 32)
           html +=
             "<dt>Per-token scale</dt><dd>" +

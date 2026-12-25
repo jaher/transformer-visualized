@@ -314,8 +314,12 @@ function inspect(model, panel, layer, token, head, section, key = -1) {
       }
     },
     world.outline,
-    (l, i, d, n) => {
-      if (l != null && [3, 7].includes(selected) && gateLayer !== l) {
+    (l, i, d, n, operation) => {
+      if (operation && operation !== stages[selected][0]) {
+        world.selectChannel();
+        return;
+      }
+      if (l != null && [3, 5, 7].includes(selected) && gateLayer !== l) {
         go(selected, false, V(-9.6 + l * 7, 0, 0));
         history.replaceState(null, "", "#flight/" + selected + "/" + (l + 1));
       }
@@ -328,6 +332,7 @@ function switchesForStage() {
   const choices = {
     2: ["position", "RoPE", "Sinusoidal", "None"],
     3: ["norm", "RMSNorm", "LayerNorm"],
+    5: ["layout", "Dense", "Paged"],
     7: ["mlp", "SwiGLU", "MoE"],
   };
   const bar = $("#gatebar");
@@ -336,6 +341,24 @@ function switchesForStage() {
   if (bar.hidden) return;
   bar.replaceChildren();
   const [key, ...modes] = choice;
+  if (selected === 5) {
+    for (const [key, title, modes] of [
+      ["attention", "KV grouping", ["MHA", "GQA", "MQA", "MLA"]],
+      ["precision", "KV precision", ["FP32", "INT8", "INT4"]],
+    ]) {
+      const select = document.createElement("select");
+      select.id = "vault-" + key;
+      select.setAttribute("aria-label", title);
+      modes.forEach((m) => select.add(new Option(m)));
+      select.value = model.cfg[key];
+      select.onchange = () => {
+        cfg[key] = select.value;
+        build();
+        $("#phase").textContent = cfg[key] + " active";
+      };
+      bar.append(select);
+    }
+  }
   for (const mode of modes) {
     const button = document.createElement("button");
     button.type = "button";
@@ -385,9 +408,18 @@ function go(i, instant = false, position = null, offset = null) {
   selectHead(-1);
   world.expand(bank, instant);
   gateLayer = layer;
-  const instrument = !current && [2, 3, 7].includes(i);
+  const instrument = !current && [2, 3, 5, 7].includes(i);
   world.gates(instrument ? i : 0, layer, instant);
-  if (instrument && i === 7) {
+  if (instrument && i === 5) {
+    position = V(-8 + layer * 7, -1.33, 7.54);
+    offset = V(-3.28, 1.68, 13.64).multiplyScalar(
+      Math.max(
+        1,
+        (1.04 * innerHeight) / innerWidth,
+        Math.min(1.3, 714 / innerHeight),
+      ),
+    );
+  } else if (instrument && i === 7) {
     position = V(-4.7 + layer * 7, 4.36, 0);
     offset = V(-3.25, 9.25, 14.05).multiplyScalar(
       Math.max(1, (0.94 * innerHeight) / innerWidth),
@@ -692,7 +724,9 @@ window.onresize = () => {
     const head = solo;
     go(4, false, V(-8 + bank * 7, 5.43, 0));
     selectHead(head);
-  } else go(selected);
+  } else if ([3, 5, 7].includes(selected))
+    go(selected, false, V(-9.6 + gateLayer * 7, 0, 0));
+  else go(selected);
 };
 let presented = false,
   submitted = false;
@@ -1137,7 +1171,7 @@ $("#inspect").onclick = () => {
   inspect(
     model,
     panel,
-    [3, 7].includes(selected)
+    [3, 5, 7].includes(selected)
       ? gateLayer
       : bank >= 0
         ? bank

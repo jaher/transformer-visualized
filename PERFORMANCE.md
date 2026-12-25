@@ -148,3 +148,18 @@ Selecting a feed-forward block adds three meshes and one point cloud. Only the a
 | Fold overview | 60 | 2 | 2 | 10.1 |
 | Fold zoom | 58.6 | 10.8 | 15683 | 5.06 |
 | Fold inside | 60 | 16 | 17361 | 5.06 |
+
+## KV drawers
+
+The vault uses the same three batches and separate animated point cloud as the feed-forward chamber. The shared label texture now occupies 2 MiB at its base level after opening any of these instruments. Short token names are easier to read than long ones at the 16-token limit. The drawer tooltip and inspector retain the full token.
+
+The previous chamber release 599d89a passed the complete public browser suite. The seven checked Pages files matched the commit byte for byte, including the 624329-byte script. The green [Pages run](https://github.com/jaher/transformer-visualized/actions/runs/51827970962) listed aa1eedb as its head, so the deployed bytes and the run metadata gave different revision identifiers.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 2 | 2 | 28.53 |
+| Desktop zoom | 58 | 12 | 17804 | 8.49 |
+| Desktop inside | 54.4 | 16 | 20185 | 8.49 |
+| Fold overview | 60 | 2 | 2 | 10.1 |
+| Fold zoom | 58.7 | 11 | 16095 | 5.06 |
+| Fold inside | 60 | 16 | 17333 | 5.06 |

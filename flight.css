@@ -1233,3 +1233,22 @@ footer:has(#gatebar:not([hidden])):has(#scrub[hidden]) #readout {
   color: white;
   font-weight: 600;
 }
+
+#gatebar select {
+  width: auto;
+  height: 34px;
+  min-width: 78px;
+  font-size: 13px;
+  padding: 0 6px;
+}
+@media (max-width: 440px) {
+  #gatebar:has(#vault-attention) button {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  #gatebar select {
+    min-width: 68px;
+    font-size: 12px;
+    padding: 0 4px;
+  }
+}
