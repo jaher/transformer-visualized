@@ -1,3 +1,4 @@
+import { read } from "./cache.mjs";
 import { dot } from "./decoder.mjs";
 const format = (v) => (v === -Infinity ? "−∞" : v.toFixed(4));
 function vector(title, x) {
@@ -50,6 +51,7 @@ export function inspect(
     "Input",
     "Normalization",
     "Attention",
+    "KV cache",
     "Residual",
     "Feed-forward",
     "Output",
@@ -95,6 +97,42 @@ export function inspect(
           stats("Pre-attention · " + norm, pre) +
           stats("Pre-MLP · " + norm, row.post);
         break;
+      case "KV cache": {
+        const store = model.layers[k].store,
+          packet = read(store, i);
+        html =
+          "<dt>" +
+          model.cfg.layout +
+          " · " +
+          model.cfg.precision +
+          "</dt><dd>Page " +
+          (1 + Math.floor(i / store.pageSize)) +
+          " of " +
+          store.pages.length +
+          " · slot " +
+          ((i % store.pageSize) + 1) +
+          " of " +
+          store.pageSize +
+          "<br>" +
+          store.bytes +
+          " bytes in this block · " +
+          model.reuse +
+          " prefix tokens reused</dd>";
+        if (store.bits !== 32)
+          html +=
+            "<dt>Per-token scale</dt><dd>" +
+            packet.scale +
+            "</dd>" +
+            vector("Signed codes", packet.codes);
+        html +=
+          vector(
+            cache[i].latent ? "Latent KV" : "All keys, then values",
+            packet.values,
+          ) +
+          vector("Head key", cache[i].K[a.group]) +
+          vector("Head value", cache[i].V[a.group]);
+        break;
+      }
       case "Attention": {
         const g = a.group;
         html =
@@ -107,6 +145,11 @@ export function inspect(
           "</dt><dd>" +
           model.reuse +
           " cached prefix tokens reused</dd>" +
+          (model.cfg.position === "RoPE"
+            ? vector("Q before RoPE", cache[i].q0[j]) +
+              vector("K before RoPE", cache[i].k0[g]) +
+              vector("Rotation angles · radians", [i, i / 100])
+            : "") +
           vector("Q · query", Q[j]) +
           vector("K · this token", cache[i].K[g]) +
           vector("V · this token", cache[i].V[g]) +
@@ -159,7 +202,36 @@ export function inspect(
             .join("");
         break;
     }
-    document.getElementById("data").innerHTML = html;
+    const output = document.getElementById("data");
+    output.innerHTML = html;
+    if (s.value === "Attention") {
+      const heat = document.createElement("div");
+      heat.className = "heat";
+      heat.style.setProperty("--n", rows.length);
+      rows.forEach((r, q) =>
+        r.heads[j].weights.forEach((weight, key) => {
+          const cell = document.createElement("button");
+          cell.style.background = weight
+            ? "rgba(83,242,216," + (0.12 + weight * 0.88) + ")"
+            : "#472838";
+          cell.title =
+            "Query " + (q + 1) + " → key " + (key + 1) + " · " + weight;
+          cell.setAttribute("aria-label", cell.title);
+          cell.onclick = () => {
+            t.selectedIndex = q;
+            draw();
+            document.getElementById("edge").textContent = cell.title;
+          };
+          if (q === i) cell.style.outline = "1px solid white";
+          heat.append(cell);
+        }),
+      );
+      output.insertAdjacentHTML(
+        "afterbegin",
+        '<dt>Queries ↓ · keys →</dt><dd id="edge">Select a square. Rose means masked.</dd>',
+      );
+      output.firstChild.after(heat);
+    }
   }
   draw();
 }

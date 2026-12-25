@@ -1,11 +1,29 @@
-# Transformer, Visualized
+# Transformer Atlas
 
-An interactive, visually rich website for learning how transformer models work —
-attention mechanisms, embedding schemes, normalization layers, FFN/MoE
-variants, and KV-cache optimizations, presented as a navigable, searchable,
-comparable catalog with interactive visualizations.
+[Enter the WebGL scene](https://jaher.github.io/transformer-visualized/) or [open the original reference tools](https://jaher.github.io/transformer-visualized/reference.html#home). GitHub Pages serves the repository root on main. The shared catalog stays in four JSON arrays.
 
-**GitHub Pages:** [Transformer, Visualized](https://jaher.github.io/transformer-visualized/) · deployment target is the repository root on `main`.
+## Explore
+
+Drag to orbit. Pinch or scroll to zoom. Right-drag or use two fingers to pan. Use the minimap to jump between blocks. Select a colored station to read the full record or click a component to inspect tensors. Try [RoPE](https://jaher.github.io/transformer-visualized/#node/techniques-rope) or [attention in block 2](https://jaher.github.io/transformer-visualized/#flight/4/2).
+
+| Control | Action |
+|---|---|
+| W A S D, Q E | Fly in camera coordinates |
+| Arrows | Orbit |
+| [ and ] | Previous and next district or tour stop |
+| Home, Escape | Reset camera, close a panel or tour |
+| /, I, T | Search, inspect tensors, start or end a tour |
+| Gamepad | Sticks fly and orbit, triggers change elevation, bumpers step, A inspects, B closes, Y tours, Start resets |
+
+Run plays the forward pass. The loop button feeds each sample back. Tour captions use the current prompt and weights. Optional narration uses the browser's speech synthesis service when available.
+
+## The demonstration model
+
+The browser computes three pre-normalized blocks, four heads of width four, 16 residual channels and a 32-channel SwiGLU expansion. The last 16 word and punctuation tokens form the context. Seeded, untrained weights project to 19 output words. Samples demonstrate categorical decoding. They have no trained language quality.
+
+RoPE operates on query and key pairs. MHA, GQA and MQA provide four, two and one KV groups respectively. The simplified MLA path stores four latent channels and reconstructs per-head K and V. MoE takes the highest-probability expert of four and multiplies its result by the routing probability. The window mask limits each query to four positions including itself.
+
+The KV inspector reports actual payload allocations. A dense store uses a contiguous typed array. Paged storage allocates four-token pages and shares complete prefix pages. Symmetric INT8 and INT4 store one float32 scale per token. The model reads back the payload before attention. These byte counts exclude the extra tensors retained for inspection. Changing a model setting or rolling the context recomputes the sequence. The window mask alone does not evict stored records.
 
 ## What it covers
 
@@ -18,50 +36,22 @@ The three Spaces exports contain 244 techniques. A separate architecture catalog
 - **48 KV-cache methods** across five families covering architecture,
   eviction, low-rank methods, quantization and systems.
 
-## Design goals
+## Build and verify
 
-- **Very aesthetic**: dark, editorial, generous whitespace, beautiful
-  typography, smooth motion, color-coded families.
-- **Easy to navigate**: global search, family filters, sidebar taxonomy,
-  breadcrumbs, deep links per technique.
-- **Learning-oriented**: guided learning paths (beginner → advanced),
-  "start here" tour, prerequisites/related links, compare up to 4 techniques
-  side by side, interactive visualizations (attention matrix/mask explorer,
-  RoPE rotation visual, KV-cache growth calculator, block-diagram explorer
-  where clicking a block filters techniques).
+The deployed bundle is checked in. Editing the scene requires Node.js and npm. Run `npm ci`, `npm run build`, and `npm test`. Serve the repository root with `python3 -m http.server 8080` and open [localhost](http://localhost:8080/).
 
-## Tech
+Set CHROMIUM if the browser executable differs from /usr/bin/chromium. With the server running, use the following commands.
 
-Static site with no backend or build step. Plain HTML, CSS and JavaScript,
-data as JSON under `data/`, deployable on GitHub Pages from `main`.
-Every entry: name, family, year, formula, complexity, one-line intuition,
-detailed explanation, tradeoffs, adopters, paper/source link.
+```sh
+node tests/browser.cjs
+node tests/coverage.cjs
+node tests/flight.cjs
+node tests/navigation.cjs
+node tests/cache.cjs
+node tests/profile.cjs http://localhost:8080/ local
+```
 
-See [SPEC.md](SPEC.md) for the full build specification.
-
-## Run locally
-
-Serve the repository root with `python3 -m http.server 8080` and open
-[the local site](http://localhost:8080/). Opening index.html directly can block
-JSON loading. Routes use URL fragments, so detail links work on GitHub Pages
-without redirects. Fonts are bundled locally. Comparison selections use local
-storage.
-
-## Verify
-
-- Run `node tests/data.cjs` for counts, unique IDs, required fields and URL
-  format. The test asserts 120, 76 and 48 techniques plus 12 architectures and checks all
-  family totals. See [the schema](data/SCHEMA.md) for the field mappings.
-- With the local server running, install the test-only dependency using
-  `npm install --no-save --package-lock=false playwright-core` and run
-  `node tests/browser.cjs`. Set `CHROMIUM` to the browser executable if it
-  differs from `/usr/bin/chromium`. The test covers navigation, queries,
-  filters, comparison, interactive tools, learning paths, responsive layouts
-  and browser errors.
-- After publishing, run
-  `node tests/browser.cjs https://jaher.github.io/transformer-visualized/`
-  to check the deployed version. A successful HTTP status alone can also
-  indicate a rendered README.
+The first test covers the reference, including comparison, filters, original visualizations, learning paths and responsive layouts. The scene tests check all 256 records against their original fields, WebGL, sampling, tours, keyboard, simulated gamepad, touch, cache storage and quantization. Screenshots stay under /tmp. See [measurements](PERFORMANCE.md), the [catalog schema](data/SCHEMA.md), the [reference specification](SPEC.md) and the [Three.js license](assets/three-license.txt).
 
 ## Architecture explorer
 

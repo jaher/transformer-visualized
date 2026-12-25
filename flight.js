@@ -37,7 +37,7 @@ const stages = [
   ["Residual", -0.9, "#a89bff"],
   ["Feed-forward", 2.2, "#ce91ff"],
   ["Output", 13.5, "#ffc778"],
-  ["Training", 7, "#ff94ab"],
+  ["Training", 2.65, "#ff94ab"],
   ["Quantization", 10.5, "#ffb986"],
 ];
 const entries = await load().catch((error) => {
@@ -61,11 +61,62 @@ const cfg = { ...defaults },
 let model,
   start = null,
   selected = 0,
-  loop = false;
+  loop = false,
+  activePrompt = "";
+const timeline = [
+  [-14, "Embedding"],
+  [-11, "Position"],
+  ...[0, 1, 2].flatMap((i) =>
+    [
+      [0, "Norm"],
+      [1.5, "Attention"],
+      [2.35, "KV cache"],
+      [3.2, "Residual"],
+      [4.8, "Feed-forward"],
+      [6.2, "Residual"],
+    ].map(([x, s]) => [x - 9.6 + i * 7, "Block " + (i + 1) + " · " + s]),
+  ),
+  [12, "Final norm"],
+  [13.3, "Logits"],
+  [15, "Sampling"],
+];
+function emit() {
+  const next = sample(model);
+  prompt.value = (activePrompt ? activePrompt + " " : "") + next;
+  prompt.scrollLeft = prompt.scrollWidth;
+  const p = model.ranking.find((r) => r.token === next).p;
+  $("#phase").textContent =
+    "Sampled “" + next + "” · " + (100 * p).toFixed(2) + "%";
+  $("#readout").textContent = model.ranking
+    .slice(0, 3)
+    .map((r) => r.token + " " + (100 * r.p).toFixed(1) + "%")
+    .join("   ·   ");
+  $("#readout").hidden = false;
+}
+prompt.addEventListener("input", () => {
+  if (start !== null) stop();
+  $("#readout").hidden = true;
+  $("#phase").textContent = "●  Ready for input";
+});
 world.install(entries, stages);
+function memory() {
+  if (!$("#bytes")) return;
+  const store = model.layers[0].store;
+  $("#bytes").textContent =
+    store.bytes * 3 +
+    " bytes allocated across 3 KV stores · " +
+    store.pages.length +
+    " " +
+    (store.pages.length === 1 ? "page" : "pages") +
+    " per block · " +
+    store.stride +
+    " bytes per token per block. Includes padding and scales. Inspector copies excluded.";
+}
 function build(previous) {
-  model = decode(prompt.value, cfg, previous);
+  activePrompt = prompt.value.trim();
+  model = decode(activePrompt, cfg, previous);
   world.build(model);
+  memory();
   if (!$("aside").hidden && $("#layer"))
     inspect(
       model,
@@ -171,6 +222,8 @@ $("#settings").onclick = () => {
     norm: ["RMSNorm", "LayerNorm"],
     mlp: ["SwiGLU", "MoE"],
     mask: ["Causal", "Window 4"],
+    layout: ["Dense", "Paged"],
+    precision: ["FP32", "INT8", "INT4"],
   };
   panel(
     "Model settings",
@@ -178,7 +231,11 @@ $("#settings").onclick = () => {
       .map(
         ([key, values]) =>
           "<label>" +
-          key.toUpperCase() +
+          (key === "layout"
+            ? "KV LAYOUT"
+            : key === "precision"
+              ? "KV PRECISION"
+              : key.toUpperCase()) +
           '<select id="' +
           key +
           '">' +
@@ -195,13 +252,20 @@ $("#settings").onclick = () => {
           "</select></label>",
       )
       .join("") +
-      "Fixed untrained weights. The last 16 tokens are used. MLA demonstrates low-rank KV projection. MoE uses top-1 routing.",
+      '<p id="bytes"></p><button id="vault">View KV cache ↗</button><p>Fixed untrained weights. The last 16 tokens are used. MLA demonstrates low-rank KV projection. MoE uses top-1 routing.</p>',
   );
+  $("#vault").onclick = () => navigate(5);
+  memory();
   document.querySelectorAll("#content select").forEach(
     (s) =>
       (s.onchange = () => {
         cfg[s.id] = s.value;
-        build();
+        if (start !== null) run();
+        else {
+          build();
+          $("#readout").hidden = true;
+          $("#phase").textContent = "●  Ready for input";
+        }
       }),
   );
 };
@@ -209,7 +273,9 @@ $("#loop").onclick = () => {
   $("#loop").setAttribute("aria-pressed", String((loop = !loop)));
 };
 function run(previous) {
-  build(previous);
+  build(previous || model);
+  $("#readout").hidden = false;
+  $("#readout").textContent = model.tokens.join("  ·  ");
   start = performance.now();
   $("#run").textContent = "Stop";
 }
@@ -223,7 +289,7 @@ $("form").onsubmit = (e) => {
   if (start === null) run();
   else {
     stop();
-    $("#phase").textContent = "Paused";
+    $("#phase").textContent = "Stopped";
   }
 };
 const tour = director({
@@ -249,9 +315,7 @@ const tour = director({
     );
   },
   complete() {
-    const next = sample(model);
-    prompt.value = model.tokens.join(" ") + " " + next;
-    $("#phase").textContent = "Sampled “" + next + "”";
+    emit();
   },
 });
 function stepStage(delta) {
@@ -301,24 +365,51 @@ function tick(time) {
   let p = tour.tick(time);
   if (start !== null) {
     p = Math.max(0, (time - start) / 8000);
-    $("#phase").textContent =
-      p < 0.13
-        ? "Embedding"
-        : p > 0.91
-          ? "Unembedding"
-          : "Block " +
-            Math.min(3, 1 + Math.floor((p - 0.13) / 0.26)) +
+    const cursor = Math.min((timeline.length - 1) * p, timeline.length - 1);
+    const i = Math.floor(cursor),
+      [ax, stage] = timeline[i],
+      bx = timeline[i + 1]?.[0] ?? ax;
+    const sweep = ax + (bx - ax) * (cursor - i);
+    p = (sweep + 14) / 28;
+    if ($("#phase").textContent !== stage) {
+      $("#phase").textContent = stage;
+      const l = Math.min(2, Math.max(0, Math.floor((i - 2) / 6)));
+      const row = model.layers[l].rows.at(-1);
+      $("#readout").textContent = stage.includes("Attention")
+        ? "Head 1 · " +
+          row.heads[0].weights.map((v) => (v * 100).toFixed(1) + "%").join("  ")
+        : stage.includes("KV")
+          ? model.cfg.precision +
             " · " +
-            ((p - 0.13) % 0.26 < 0.14 ? "Attention" : "Feed-forward");
-    if (p >= 1) {
-      const next = sample(model);
-      prompt.value = model.tokens.join(" ") + " " + next;
-      $("#phase").textContent = "Sampled “" + next + "”";
+            model.layers[l].store.bytes +
+            " B · " +
+            model.reuse +
+            " reused tokens"
+          : stage.includes("Feed")
+            ? model.cfg.mlp +
+              " · 16 → 32 → 16" +
+              (row.routing.length > 1 ? " · Expert " + (row.expert + 1) : "")
+            : stage.includes("Residual")
+              ? "Channel 1 · " +
+                ((i - 2) % 6 === 3 ? row.residual : row.output)[0].toFixed(4)
+              : stage.includes("Norm")
+                ? model.cfg.norm +
+                  " · RMS " +
+                  model.layers[l].cache.at(-1).pre.rms.toFixed(4)
+                : sweep >= 12
+                  ? model.ranking
+                      .slice(0, 3)
+                      .map((r) => r.token + " " + (100 * r.p).toFixed(1) + "%")
+                      .join(" · ")
+                  : model.tokens.join("  ·  ");
+    }
+    if (cursor >= timeline.length - 1) {
+      emit();
       if (loop) run(model);
       else stop();
     }
   }
-  $("#progress div").style.width = Math.min(100, p * 100) + "%";
+  $("#progress div").style.width = Math.min(100, Math.max(0, p * 100)) + "%";
   world.frame(time, p);
   if (
     !current &&
@@ -493,7 +584,14 @@ canvas.addEventListener("pointerup", (e) => {
   $("#tip").hidden = true;
   if (hit && !entry) {
     close();
-    inspect(model, panel, hit.l, hit.token, hit.head, hit.section);
+    inspect(
+      model,
+      panel,
+      hit.l,
+      hit.token,
+      hit.head,
+      hit.caption === "KV cache" ? "KV cache" : hit.section,
+    );
     return;
   }
   if (entry) {
@@ -544,6 +642,10 @@ $("#inspect").onclick = () => {
     Math.max(0, Math.min(2, Math.floor((world.controls.target.x + 10) / 7))),
     model.tokens.length - 1,
     0,
-    selected === 5 || !selected ? "Attention" : stages[selected][0],
+    selected === 5 || selected === 10
+      ? "KV cache"
+      : !selected || selected === 2
+        ? "Attention"
+        : stages[selected][0],
   );
 };

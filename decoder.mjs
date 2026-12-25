@@ -1,3 +1,4 @@
+import { allocate, read, write } from "./cache.mjs";
 // Fixed seeded weights, shared by all positions. Four heads of width four.
 const vec = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 export const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
@@ -53,6 +54,8 @@ export const defaults = {
   norm: "RMSNorm",
   mlp: "SwiGLU",
   mask: "Causal",
+  layout: "Dense",
+  precision: "FP32",
 };
 export function decode(prompt, options = {}, previous = null) {
   const cfg = { ...defaults, ...options };
@@ -88,16 +91,50 @@ export function decode(prompt, options = {}, previous = null) {
     const linear = (x, n, key) => project(x, n, l + "/" + key);
     const pos = (x, i) => (cfg.position === "RoPE" ? rotate(x, i) : x);
     const old = previous?.layers[l];
+    const store = allocate(
+      tokens.length,
+      mla ? 4 : groups * 8,
+      cfg,
+      reuse ? old.store : null,
+    );
     const cache = states.map((x, i) => {
-      if (i < reuse) return old.cache[i];
-      const pre = norm(x, cfg.norm),
-        latent = mla ? linear(pre.output, 4, "latent") : null;
+      const pre = i < reuse ? old.cache[i].pre : norm(x, cfg.norm);
+      const q0 =
+        i < reuse
+          ? old.cache[i].q0
+          : vec(4, (h) => linear(pre.output, 4, "Q" + h));
+      const k0 =
+        i < reuse && !mla
+          ? old.cache[i].k0
+          : mla
+            ? null
+            : vec(groups, (h) => linear(pre.output, 4, "K" + h));
+      if (i >= reuse) {
+        const payload = mla
+          ? linear(pre.output, 4, "latent")
+          : [
+              ...k0.flatMap((k) => pos(k, i)),
+              ...vec(groups, (h) => linear(pre.output, 4, "V" + h)).flat(),
+            ];
+        write(store, i, payload);
+      }
+      const { values } = read(store, i);
+      const latent = mla ? values : null;
+      const base = mla ? vec(groups, (h) => linear(latent, 4, "K" + h)) : k0;
       return {
         pre,
         latent,
-        Q: vec(4, (h) => pos(linear(pre.output, 4, "Q" + h), i)),
-        K: vec(groups, (h) => pos(linear(latent || pre.output, 4, "K" + h), i)),
-        V: vec(groups, (h) => linear(latent || pre.output, 4, "V" + h)),
+        q0,
+        k0: base,
+        Q: q0.map((q) => pos(q, i)),
+        K: vec(groups, (h) =>
+          mla ? pos(base[h], i) : values.slice(h * 4, h * 4 + 4),
+        ),
+        V: vec(groups, (h) =>
+          mla
+            ? linear(latent, 4, "V" + h)
+            : values.slice((groups + h) * 4, (groups + h + 1) * 4),
+        ),
       };
     });
     const rows = cache.map(({ Q }, i) => {
@@ -156,7 +193,7 @@ export function decode(prompt, options = {}, previous = null) {
       };
     });
     states = rows.map((r) => r.output);
-    return { cache, rows };
+    return { cache, rows, store };
   });
   const final = norm(states.at(-1), cfg.norm),
     logits = linearOut(final.output, vocab.length);

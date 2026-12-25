@@ -30,16 +30,16 @@ function district(key, x) {
 // Each district has a rack anchored at its corresponding physical component.
 // Three repeated banks distribute the larger collections across the layers.
 const racks = [
-  [0, -3.82, 4, 12],
+  [-12, -2.5, 4, 12],
   [-13, 1.55, 2.9, 5],
   [-10.9, 3.43, 2.8, 7],
   [-9.57, 3.5, -0.4, 4, 3],
   [-8, 3.74, -3.4, 7, 3],
-  [-8, -2.4, 4.15, 8, 3],
+  [-8, -3.68, 4.42, 8, 3],
   [-6.32, 0.62, 4, 3, 3],
   [-4.6, 3.86, -2.5, 6, 3],
   [14, 1.87, 3.45, 5],
-  [7, -3.82, 4, 10],
+  [2.65, -3.68, 4.42, 10],
   [10.5, -3.82, 4, 3],
 ];
 export const files = {

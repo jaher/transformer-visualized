@@ -345,7 +345,7 @@ export function engine(canvas) {
             V(-12 + t * 1.8, 0.95 + 0.52 * sin(t * PI * 5 + j * PI), 6 * t - 3);
           line(wave(k / 60), wave((k + 1) / 60), 0.04, j ? mint : blue);
         }
-    model.layers.forEach(({ rows, cache }, l) => {
+    model.layers.forEach(({ rows, cache, store }, l) => {
       const x = -9.6 + l * 7;
       base(x + 2.9, 6.62, blue);
       plaque(
@@ -358,7 +358,7 @@ export function engine(canvas) {
         0.34,
       );
       plaque(model.cfg.norm, mint, x - 0.24, 2.92, 0, 2.2, 0.24, "left");
-      plaque("KV", blue, x + 1.53, -0.67, 4.02, 1.08, 0.35);
+      plaque(model.cfg.precision, blue, x + 1.74, -1.82, 4.49, 1.3, 0.26);
       plaque("MASK", mint, x + 1.84, 2.99, 3.57, 1.5, 0.3);
       plaque(model.cfg.mlp, violet, x + 4.88, -3.11, 3.88, 2.4, 0.34);
       for (let b = 0; b < 3; b++)
@@ -370,16 +370,6 @@ export function engine(canvas) {
           3.36,
           0.82,
           0.24,
-        );
-      for (let j = 0; j < 3; j++)
-        plaque(
-          ["Q", "K", "V"][j],
-          colors[j],
-          x + 0.56,
-          -0.92 - j * 0.43,
-          3.36,
-          0.42,
-          0.34,
         );
       arch(x, model.cfg.norm === "RMSNorm" ? blue : mint);
       zone("Normalization", l, x, 0, 0, 0.4, 6.2, 7.1);
@@ -405,8 +395,8 @@ export function engine(canvas) {
         "Attention",
         l,
         x + 1.45,
-        -1.95,
-        3.8,
+        -2.36,
+        3.98,
         2.7,
         1.9,
         0.64,
@@ -457,13 +447,42 @@ export function engine(canvas) {
         );
       }
       arch(x + 3.42, violet);
-      for (let g = 0; g < model.groups; g++) {
-        const gx = x + 0.44 + g * 0.61;
-        for (let j = 0; j < 3; j++) {
-          box(gx, -1.63 + j * 0.32, 0, 0.43, 0.25, 6.4, steel);
-          led(gx, -1.59 + j * 0.32, 3.22, 0.4, 0.12, 0.04, colors[g]);
-        }
+      // Four query projections remain independent even when K and V are shared.
+      for (let band = 0; band < 3; band++) {
+        const projections = [cache.at(-1).Q, cache.at(-1).K, cache.at(-1).V][
+          band
+        ];
+        const y = -0.57 - band * 0.36;
+        projections.forEach((v, g) => {
+          const gx = x + 0.8 + g * 0.64;
+          box(gx, y, 0, 0.55, 0.28, 6.4, steel);
+          v.forEach((a, j) =>
+            led(
+              gx - 0.18 + j * 0.12,
+              y,
+              3.22,
+              0.095,
+              0.2,
+              0.04,
+              new T.Color(colors[g]).multiplyScalar(0.5 + 0.4 * Math.tanh(a)),
+            ),
+          );
+        });
       }
+      const channels = cache[0].latent ? 1 : model.groups;
+      box(x + 1.7, -2.3, 3.57, 2.88, 1.58, 0.11, dark);
+      for (const s of [-1, 1])
+        led(x + 1.7 + s * 1.42, -2.32, 4.12, 0.04, 1.6, 0.05, blue);
+      for (let band = 0; band < 3; band++)
+        plaque(
+          ["Q", "K", "V"][band],
+          colors[band],
+          x + 0.29,
+          -0.57 - band * 0.36,
+          3.36,
+          0.32,
+          0.28,
+        );
       // Attention above the residual bus, with edge width and intensity set by softmax.
       rows.forEach((row, i) => {
         row.heads.forEach(({ weights }, h) => {
@@ -499,31 +518,44 @@ export function engine(canvas) {
           g++
         ) {
           const v = cache[i].latent || cache[i].K[g];
-          const ax = x + 0.57 + 0.64 * g;
-          const port = 3.8 + (i % 2) * 0.07;
-          const level = -2.68 + (i / n) * 1.62;
-          box(ax, level, port, 0.51, 1.36 / n, 0.44, steel);
+          const ax = x + 1.7 + 0.64 * (g - (channels - 1) / 2);
+          const page = Math.floor(i / store.pageSize);
+          const depth = { 32: 0.54, 8: 0.31, 4: 0.16 }[store.bits];
+          const port = 3.67 + depth / 2 + (page % 2) * 0.15;
+          const pitch = 1.13 / Math.max(6, store.pageSize * store.pages.length);
+          const level = -2.97 + i * pitch;
+          const tone = cache[i].latent
+            ? violet
+            : [blue, mint, gold][[32, 8, 4].indexOf(store.bits)];
+          box(ax, level, port, 0.51, pitch * 0.82, depth, steel);
           led(
             ax,
             level,
-            port + 0.23,
+            port + depth / 2 + 0.012,
             0.42,
-            1.02 / n,
-            0.026,
-            new T.Color(cache[i].latent ? violet : blue).multiplyScalar(
-              0.36 + 0.27 * Math.tanh(v[0]),
-            ),
+            pitch * 0.6,
+            0.023,
+            new T.Color(tone).multiplyScalar(0.46 + 0.34 * Math.tanh(v[0])),
           );
-          led(ax - 0.26, level, port, 0.025, 1.03 / n, 0.37, mint);
-          box(ax, -2.38, z(i), 0.53, 0.69, 4.9 / n, dark);
+          if (model.cfg.layout === "Paged" && i % 4 === 0)
+            led(
+              ax,
+              level - pitch * 0.51,
+              port,
+              0.56,
+              0.028,
+              depth + 0.04,
+              colors[page],
+            );
+          box(ax, -2.38, z(i), 0.53, depth, Math.min(0.78, 4.9 / n), dark);
           v.forEach((a, j) =>
             led(
               ax - 0.27,
-              -2.6 + j * 0.15,
+              -2.38 + (j - 1.5) * depth * 0.22,
               z(i),
               0.03,
               0.055,
-              4.2 / n,
+              Math.min(0.65, 4.2 / n),
               new T.Color(blue).multiplyScalar(0.6 + 0.35 * Math.tanh(a)),
             ),
           );
@@ -546,18 +578,35 @@ export function engine(canvas) {
       );
       for (let h = 0; h < 4; h++) glow(x + 0.55 + h * 0.72, 1, 0, 5, colors[h]);
       const last = rows.at(-1);
+      if (model.cfg.mlp === "MoE")
+        last.routing.forEach((prob, e) => {
+          const px = x + 4 + e * 0.6,
+            py = 3.4 + prob * 0.9;
+          box(px, py, 2.5, 0.47, 0.34 + prob * 1.8, 0.52, steel);
+          led(
+            px,
+            py,
+            2.78,
+            0.39,
+            0.34 + prob * 1.8,
+            0.035,
+            e === last.expert ? gold : "#413963",
+          );
+          if (e === last.expert)
+            line(V(x + 3.6, 0.35, 3), V(px, py, 2.8), 0.065, gold);
+        });
       for (let j = 0; j < 32; j++) {
         const zz = ((j % 16) - 7.5) * 0.4,
           side = j < 16 ? 1 : -1;
-        const active =
-          model.cfg.mlp !== "MoE" || Math.floor(j / 8) === last.expert;
+
         for (let b = 0; b < 3; b++) {
-          const xx = x + 4.1 + b * 0.87 + (active ? 0 : 0.32);
+          if (b === 2 && j >= 16) continue;
+          const xx = x + 4.1 + b * 0.87;
           const value = [last.gate[j], last.up[j], last.down[j % 16]][b];
           const height =
             0.44 + Math.abs(Math.tanh(value)) * (b === 2 ? 1.6 : 2.9);
           const yy = side * (0.48 + height / 2);
-          const c = active ? [violet, "#985cff", colors[3]][b] : "#393960";
+          const c = [violet, "#985cff", colors[3]][b];
           box(xx, yy, zz, 0.46, height, 0.29, steel);
           led(xx - 0.24, yy, zz, 0.035, height, 0.095, c);
           led(xx, side * (0.48 + height), zz, 0.46, 0.07, 0.29, c);

@@ -25,3 +25,12 @@ The navigation build adds a 1024² RGBA lettering atlas. Its base level uses 4 M
 | Desktop zoom | 45.1 | 13.7 | 36648 | 8.49 |
 | 344 × 790 | 60.0 | 2 | 2 | 10.10 |
 | Fold zoom | 59.6 | 11.9 | 31036 | 5.06 |
+
+With the paged vault and separate query and KV projections, using the default five-token prompt and FP32 storage, the same test measured the following.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| 1360 × 850 | 59.9 | 2 | 2 | 28.53 |
+| Desktop zoom | 47.2 | 13.1 | 33988 | 8.49 |
+| 344 × 790 | 59.9 | 2 | 2 | 10.10 |
+| Fold zoom | 58.1 | 13.1 | 33956 | 5.06 |

@@ -645,3 +645,39 @@ body:has(#narrator:not([hidden])) :is(footer, #browse) {
     font-size: 9px;
   }
 }
+.heat {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 3px;
+  padding: 10px 0;
+}
+.heat button {
+  height: clamp(12px, calc(235px / var(--n)), 28px);
+  padding: 0;
+  border-radius: 2px;
+}
+.heat button:hover {
+  outline: 2px solid var(--mint);
+}
+#edge {
+  font-size: 12px;
+  color: var(--dim);
+}
+#readout {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #061425ee;
+  color: #bafff1;
+  border: 1px solid var(--line);
+  font: 12px monospace;
+  border-radius: 10px;
+  padding: 8px 12px;
+  max-width: 100%;
+  overflow: auto;
+  white-space: pre;
+}
+#phase {
+  letter-spacing: 0.3px;
+}

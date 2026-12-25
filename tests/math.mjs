@@ -47,3 +47,41 @@ for (const attention of ["MHA", "GQA", "MQA", "MLA"])
 console.log(
   "32 decoder configurations and incremental cache equivalence passed",
 );
+import { allocate, read, write } from "../cache.mjs";
+for (const precision of ["FP32", "INT8", "INT4"]) {
+  const store = allocate(5, 4, { layout: "Paged", precision });
+  const values = [-1, 0.37, -0.5, 1];
+  write(store, 4, values);
+  const packet = read(store, 4);
+  packet.values.forEach((v, i) =>
+    assert(Math.abs(v - values[i]) <= packet.scale * 0.500001),
+  );
+  if (precision === "INT4") assert.equal(store.stride, 6);
+  for (const attention of ["MHA", "GQA", "MQA", "MLA"])
+    for (const position of ["RoPE", "Sinusoidal", "None"]) {
+      const config = { precision, attention, position, layout: "Paged" };
+      const a = decode("dawn in the sky", config);
+      const b = decode("dawn in the sky today", config, a);
+      const dense = decode("dawn in the sky today", {
+        ...config,
+        layout: "Dense",
+      });
+      assert.deepEqual(b.logits, dense.logits);
+      assert.equal(a.layers[0].store.pages[0], b.layers[0].store.pages[0]);
+      assert.equal(b.layers[0].store.pages.length, 2);
+      assert.deepEqual(
+        b.layers,
+        decode("dawn in the sky today", config).layers,
+      );
+      if (precision !== "FP32")
+        assert.notDeepEqual(
+          b.logits,
+          decode("dawn in the sky today", { ...config, precision: "FP32" })
+            .logits,
+        );
+    }
+}
+assert.equal(decode("😄 + 𐐀").tokens.length, 3);
+console.log(
+  "36 KV precision / position / sharing cases match dense and paged outputs",
+);

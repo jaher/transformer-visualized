@@ -90,8 +90,10 @@ export function optics(renderer, scene, camera, controls) {
  float z=texture2D(depthMap,v).r;
  vec4 local=projectInv*vec4(v*2.-1.,z*2.-1.,1.);
  vec3 p=(eye*(local/local.w)).xyz;
- float energy=exp(-2.25*abs(sweep-p.x))*step(abs(p.z),4.);
- c+=energy*(.34*c+vec3(.08,.2,.22));
+ float energy=exp(-1.55*abs(sweep-p.x))*step(abs(p.z),4.5);
+ float inMachine=step(abs(p.z),4.5)*step(abs(p.x),16.)*step(abs(p.y),6.);
+ c*=1.-.44*inMachine*smoothstep(.7,2.,p.x-sweep);
+ c+=energy*(.5*c+vec3(.085,.19,.21));
  }
  gl_FragColor=vec4(c,1.);
  }`);
