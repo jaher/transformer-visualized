@@ -1,3 +1,4 @@
+import { twinView } from "./duplex.mjs";
 import { tourView } from "./tour-view.js";
 import { headView } from "./head-view.mjs";
 import { skylineCamera } from "./tower.mjs";
@@ -735,13 +736,7 @@ function go(i, instant = false, position = null, offset = null, view = null) {
     offset = V(...pose.offset);
   }
   if (!i && model.encoder && !position) {
-    position = V(-1, innerWidth < 700 ? 1.3 : -0.65, -5.2);
-    offset =
-      innerWidth < 700
-        ? V(-69, 41, 4)
-        : V(-21, 27, 39).multiplyScalar(
-            Math.max(0.9, (1.5 * innerHeight) / innerWidth),
-          );
+    ({ position, offset } = twinView(innerWidth, innerHeight));
   }
   if (!i && !position)
     position = V(...overview(innerWidth, innerHeight).target);

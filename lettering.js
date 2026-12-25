@@ -10,11 +10,14 @@ export function lettering(height = 1024) {
   texture.colorSpace = T.SRGBColorSpace;
   texture.anisotropy = 4;
   const material = new T.MeshBasicMaterial({ map: texture });
+  // Repeated titles across layers share texels, never world-space quads.
+  const glyphs = new Map();
   let vertices = [],
     uv = [],
     count = 0;
   function begin() {
     count = 0;
+    glyphs.clear();
     vertices = [];
     uv = [];
     ctx.fillStyle = "#081422";
@@ -23,20 +26,24 @@ export function lettering(height = 1024) {
     ctx.textBaseline = "middle";
   }
   function plaque(text, color, x, y, z, width, height, face = "front") {
-    const left = (count % 4) * 256,
-      top = Math.floor(count / 4) * 52;
-    count++;
+    const key = JSON.stringify([text, color, width, height]);
+    const slot = glyphs.get(key) ?? count;
+    const left = (slot % 4) * 256,
+      top = Math.floor(slot / 4) * 52;
     if (top + 52 > canvas.height) throw Error("Label atlas is full");
     const w = Math.min(244, (44 * width) / height),
       h = (w * height) / width;
     const cx = left + 128,
       cy = top + 26;
-    ctx.fillStyle = color;
-    let size = Math.floor(h * 0.76);
-    ctx.font = "600 " + size + "px monospace";
-    while (ctx.measureText(text).width > w * 0.95 && size > 8)
-      ctx.font = "600 " + --size + "px monospace";
-    ctx.fillText(text, cx, cy, w * 0.96);
+    if (slot === count) {
+      glyphs.set(key, count++);
+      ctx.fillStyle = color;
+      let size = Math.floor(h * 0.76);
+      ctx.font = "600 " + size + "px monospace";
+      while (ctx.measureText(text).width > w * 0.95 && size > 8)
+        ctx.font = "600 " + --size + "px monospace";
+      ctx.fillText(text, cx, cy, w * 0.96);
+    }
     for (const [u, v] of [
       [-1, -1],
       [1, -1],

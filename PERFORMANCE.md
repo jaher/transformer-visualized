@@ -660,3 +660,31 @@ The standard flight comparison follows. The inside shot still misses the 60 FPS 
 | Fold overview | 60.3 | 2 | 2 | 10.1 |
 | Fold zoom | 58.7 | 9.7 | 13531 | 5.06 |
 | Fold inside | 58.7 | 18 | 14773 | 8.06 |
+
+## Raised encoder and cross-attention bridges
+
+The upper deck now has an input record and a normalized memory tower per source token, eight faceted gates, 32 product columns per block and animated paths in both directions. The heading, token and stage plaques reuse texture slots across blocks. New contacts identify the strongest of the source keys on each cross-attention head. A browser test projected 380 targets across five viewports for one, three and sixteen source words, including 180 checks of the key and its softmax percentage.
+
+The comparison uses `DETAIL=flight/dual` with the same three-word source and five-word target on both builds. The new geometry has more work to do in motion. Settled shots reuse color and depth while moving particles follow the curves.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| First deck, 3 + 5 | Desktop detail | 60 | 2 | 2 | 28.53 |
+| First deck, 3 + 5 | Desktop zoom | 59.9 | 9.2 | 15948 | 6.02 |
+| First deck, 3 + 5 | Fold detail | 60 | 2 | 2 | 10.1 |
+| First deck, 3 + 5 | Fold zoom | 59.9 | 9.7 | 15895 | 5.06 |
+| Raised deck, 3 + 5 | Desktop detail | 60.2 | 2 | 2 | 28.53 |
+| Raised deck, 3 + 5 | Desktop zoom | 59.8 | 9.2 | 20104 | 7 |
+| Raised deck, 3 + 5 | Fold detail | 60.2 | 2 | 2 | 10.1 |
+| Raised deck, 3 + 5 | Fold zoom | 60 | 9.7 | 20186 | 5.06 |
+
+The two moving desktop trials used different adaptive surfaces, 646 × 404 before and 788 × 492 after. This accounts for the increase in texture allocation. The overview adds geometry only when the encoder is enabled. The regular decoder comparison follows.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.2 | 2 | 2 | 28.53 |
+| Desktop zoom | 59.3 | 9.2 | 13474 | 7 |
+| Desktop inside | 58.2 | 17 | 18671 | 10 |
+| Fold overview | 59.9 | 2 | 2 | 10.1 |
+| Fold zoom | 58.4 | 9.7 | 13461 | 5.06 |
+| Fold inside | 59.6 | 18 | 14754 | 8.06 |

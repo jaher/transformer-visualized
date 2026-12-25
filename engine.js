@@ -43,7 +43,7 @@ export function engine(canvas) {
   controls.enableDamping = true;
   controls.dampingFactor = 0.13;
   controls.minDistance = 0.65;
-  controls.maxDistance = 94;
+  controls.maxDistance = 139;
   controls.zoomToCursor = true;
   const sun = new T.DirectionalLight(0xc6eaff, 2.15);
   sun.position.set(-6, 14, 5);
@@ -334,6 +334,7 @@ export function engine(canvas) {
       token = model.tokens.length - 1,
       caption = "",
       rank = -1,
+      key = -1,
     ) => {
       boxes.push({
         box: new T.Box3().setFromCenterAndSize(
@@ -346,6 +347,7 @@ export function engine(canvas) {
         token,
         caption,
         rank,
+        key,
       });
     };
     if (machine) {
@@ -828,6 +830,9 @@ export function engine(canvas) {
     if (model.encoder)
       sourceBank(model, {
         V,
+        frames,
+        orb,
+        glass,
         box,
         led,
         glow,
@@ -1053,7 +1058,9 @@ export function engine(canvas) {
         limit = arc.d;
       }
     }
-    return result;
+    return (
+      traces.crossHit(pointer.ray, camera.near, camera.far, limit) ?? result
+    );
   }
   let hover;
   function highlight(entry) {

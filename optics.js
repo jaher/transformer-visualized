@@ -200,11 +200,25 @@ return factor*(1.-focal.y*(1.-local)*.95);}
    }
    p.y+=rise[bank];
  }
- if(path.x==0.){p.x=-14.+phase*28.;p.y+=.08*sin(6.28*phase+path.w);}
+ // Source keys travel toward a query above the encoder. The memory
+ // bus runs back from the final normalization to each cross projection.
+ if(path.x==-1.){
+   p.x+=.13*sin(phase*6.2831853);
+   p.z=mix(position.z,path.y,phase);
+   p.y+=sin(phase*3.14159265)*(.71+abs(path.y-position.z)*.57);
+ }
+ else if(path.x==-2.)p.x=mix(position.x,path.y,phase);
+ else if(path.x==-3.){
+   p.x=-10.2+21.*phase;
+   p.y+=.11*sin(phase*37.699);
+   p.z=-11.+position.z*(2.67+.81*pow(abs(sin(phase*18.84956)),2.));
+ }
+ else if(path.x==-4.)p.x=-12.579+23.*phase;
+ else if(path.x==0.){p.x=-14.+phase*28.;p.y+=.08*sin(6.28*phase+path.w);}
  else if(path.x==1.){p.x+=.08*sin(phase*3.14159);p.z=mix(position.z,path.y,phase);p.y+=sin(phase*3.14159)*(1.5+abs(path.y-position.z)*.75);}
  else if(path.x==2.){p.y+=phase*path.y;}
  else if(path.x==4.){p.x=-12.+phase*24.;p.y+=.04+.16*sin(phase*37.699);p.z*=2.6+1.64*pow(abs(sin(phase*18.84956)),2.);}
- else if(path.x==5.){p.z=-7.1+4.4*phase;p.y=3.-2.3*phase+(1.+3.85*path.y)*sin(phase*3.14159);}
+ else if(path.x==5.){p.x+=edge.y*(1.-phase);p.z=-7.1+4.4*phase;p.y=4.09-3.39*phase+(5.04+.61*path.y)*sin(pow(phase,1.7)*3.14159265);}
  else if(path.x==3.){p.y+=2.*phase;}
  float wake=exp(-abs(sweep-p.x))*step(abs(p.z-plane),6.);
  color=tint*(.58+1.8*wake)*(.5+.5*sin(3.14159*phase));

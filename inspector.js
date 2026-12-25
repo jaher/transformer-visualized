@@ -248,11 +248,13 @@ export function inspect(
           "%</dt><dd>" +
           (cross
             ? "A target query reads every source position. This projection uses four KV heads."
-            : "Each source query can read earlier and later positions. KV group " +
-              (edge.group + 1) +
-              " of " +
-              model.encoder.groups +
-              ".") +
+            : model.cfg.attention === "MLA"
+              ? "Each source query can read earlier and later positions. All four heads reconstruct keys and values from the shared latent."
+              : "Each source query can read earlier and later positions. KV group " +
+                (edge.group + 1) +
+                " of " +
+                model.encoder.groups +
+                ".") +
           " The highlighted beam carries the chosen key’s weight. Faint lines mark the strongest key at each other head. The four bars show the signed value mixture, with mint above zero and pink below.</dd>" +
           vector(cross ? "Decoder Q" : "Source query", edge.Q) +
           vector("Encoder K", edge.K) +
@@ -273,13 +275,25 @@ export function inspect(
           vector("Value mixture", edge.value);
         if (cross)
           html +=
+            vector(
+              "Source memory at K" + (key + 1),
+              model.encoder.context[key],
+            ) +
             stats(norm + " before cross-attention", row.cross.pre) +
             vector("Cross update", row.cross.update) +
             vector("Residual", row.residual);
         else {
-          const r = model.encoder.layers[k].rows[query];
+          const block = model.encoder.layers[k];
+          const r = block.rows[query];
           html +=
+            vector("Source embedding", model.encoder.embeddings[query]) +
+            vector("Position offset", model.encoder.offsets[query]) +
+            vector("Encoder input", model.encoder.input[query]) +
+            stats(norm + " before source attention", block.cache[query].pre) +
             vector("After attention", r.residual) +
+            stats(norm + " before source MLP", r.post) +
+            vector("SiLU(gate) ⊙ up", r.product) +
+            vector("MLP update", r.down) +
             vector("Block output", r.output) +
             vector("Final source memory", model.encoder.context[query]);
         }

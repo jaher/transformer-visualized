@@ -58,6 +58,7 @@ export function ribbons(selection, rise, rowScope) {
       }`,
   });
   let paths = [],
+    bridges = [],
     positions = [],
     axes = [],
     hues = [],
@@ -74,10 +75,14 @@ export function ribbons(selection, rise, rowScope) {
   }
   let ranges = [];
   const tangent = new T.Vector3();
-  function path(sample, count, width, color, data = null) {
+  function path(sample, count, width, color, data = null, bridge = null) {
     const points = Array.from({ length: count + 1 }, (_, i) =>
       sample(i / count),
     );
+    if (bridge) {
+      const bounds = new T.Box3().setFromPoints(points).expandByScalar(1.4);
+      bridges.push({ points, width, bounds, bridge });
+    }
     const c = new T.Color(color);
     // Split the index range for culling only. Long rails and arcing
     // connections keep the same samples, vertices and tangent normals.
@@ -173,9 +178,48 @@ export function ribbons(selection, rise, rowScope) {
     }
     return best;
   }
+  // Cross heads run side by side and can overlap in projection. Use
+  // samples from the rendered curves instead of an enclosing hit box.
+  function crossHit(ray, near, far, limit) {
+    let result = null;
+    let minDistance = Infinity,
+      beacon = null;
+    for (const { points, bounds, width, bridge } of bridges) {
+      if (!ray.intersectsBox(bounds)) continue;
+      // A visible contact at each peak identifies the strongest source
+      // even when sixteen strands fall within the same screen pixel.
+      if (bridge.peak) {
+        const r2 = 0.159 ** 2 - ray.distanceSqToPoint(bridge.peak);
+        if (r2 >= 0) {
+          const d =
+            toEye.subVectors(bridge.peak, ray.origin).dot(ray.direction) -
+            Math.sqrt(r2);
+          if (d >= near && d < far && d < limit) {
+            beacon = bridge;
+            limit = d;
+          }
+        }
+      }
+      if (beacon) continue;
+      for (let i = 1; i < points.length; i++) {
+        const d2 = ray.distanceSqToSegment(points[i - 1], points[i], contact);
+        const depth = toEye.subVectors(contact, ray.origin).dot(ray.direction);
+        if (depth < near || depth > far || depth > limit + 0.05) continue;
+        const radius = width * 0.5 + (depth * 2.1) / innerHeight;
+        if (d2 > radius * radius) continue;
+        const dist = d2 / (depth * depth);
+        if (dist >= minDistance) continue;
+        result = bridge;
+        minDistance = dist;
+      }
+    }
+    return beacon ?? result;
+  }
   return {
+    crossHit,
     begin() {
       paths = [];
+      bridges = [];
     },
     path,
     finish,

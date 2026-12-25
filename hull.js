@@ -1,5 +1,5 @@
 import * as T from "three";
-// Eight faceted portals share a draw. Use physical distance along each
+// All faceted portals share a draw. Use physical distance along each
 // side for the inset strips, vents and seams, even around angled corners.
 export function portals() {
   const material = new T.ShaderMaterial({
@@ -73,7 +73,7 @@ export function portals() {
     engraving = [];
     indices = [];
   }
-  function add(x, tone) {
+  function add(x, tone, cy = 0, cz = 0, scale = 1) {
     const rgb = new T.Color(tone).toArray();
     const ring = [
       [-0.191, -0.134],
@@ -120,10 +120,16 @@ export function portals() {
           [1, b],
           [0, b],
         ]) {
-          positions.push(x + u, ...outline(r, i + end));
+          const [py, pz] = outline(r, i + end);
+          positions.push(x + u * scale, cy + py * scale, cz + pz * scale);
           normals.push(-dr / size, (ny * dx) / size, (nz * dx) / size);
           paint.push(...rgb);
-          engraving.push(length * end, layer === 0 ? r : u, length, layer);
+          engraving.push(
+            length * scale * end,
+            (layer === 0 ? r : u) * scale,
+            length * scale,
+            layer,
+          );
         }
         indices.push(
           offset,

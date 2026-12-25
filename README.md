@@ -87,6 +87,12 @@ Change **MHA** in the head controls to rewire the four head ports below the rail
 
 The **Visible queries** selector in the head controls switches between All queries and Last query. Model → Attention beams also offers Auto. Auto draws the final query above eight tokens to keep the long prompt legible. The full causal matrix stays in the scene and inspector. Choosing another heatmap row reveals that query’s paths.
 
+### Explore both stacks
+
+Open [Encoder–decoder](https://jaher.github.io/transformer-visualized/#flight/dual). The raised teal deck carries source words through three encoder blocks. Its self-attention arcs show the first and final queries reading in both directions. Heights of the 32 columns in each expansion bank reflect the magnitudes of the final source token’s gated products. Amber memory towers show the final normalized source records. Each tile on a roof represents one of the 16 components.
+
+Three bridges connect those records to the final target query in each decoder block. Each head has a distinct color. Width and brightness encode the source softmax. The light at each crest marks the strongest source key. Select it, another strand, a source word or a memory tower to inspect the corresponding values. For dense bundles, use the key selector in the close-up.
+
 ### Follow an encoder key
 
 Open [encoder self-attention](https://jaher.github.io/transformer-visualized/#flight/encoder/2) or [cross-attention](https://jaher.github.io/transformer-visualized/#flight/cross/2). Choose a block, head, query and source key. The four controls work on touch screens too. In self-attention, both positions are in the source. In cross-attention, the query comes from the target. Both can read all source positions.
@@ -115,7 +121,7 @@ In [Output](https://jaher.github.io/transformer-visualized/#flight/8), point at 
 
 ## The demonstration model
 
-Select **Model → Encoder–decoder** or [open both stacks](https://jaher.github.io/transformer-visualized/#flight/dual). Enter a separate source and choose **Encode source**. Three bidirectional encoder blocks feed each decoder block through full four-head cross-attention between self-attention and the MLP. The source and projected memory are reused on prefix extension. The storage readout covers decoder self-attention only. The overview draws the final source and target queries. The raised connections and inspector can show any pair.
+Select **Model → Encoder–decoder** or [open both stacks](https://jaher.github.io/transformer-visualized/#flight/dual). Enter a separate source and choose **Encode source**. Three bidirectional encoder blocks feed each decoder block through full four-head cross-attention between self-attention and the MLP. The source and projected memory are reused on prefix extension. The storage readout covers decoder self-attention only. The overview follows the first and last source queries through self-attention and the final target query through cross-attention. In close-up you can inspect any pair.
 
 
 The browser computes three pre-normalized blocks, four heads of width four, 16 residual channels and a 32-channel SwiGLU expansion. The last 16 word and punctuation tokens form the context. The default **Trained** model has 8,304 learned scalars. Its 19-word output vocabulary and 76 short hand-written training sentences make it a small, inspectable language exercise. It can repeat or produce nonsense, especially for unfamiliar inputs. “Intelligence” is input-only. Unknown spellings use fixed initial embeddings. Recognized words ignore case.
@@ -183,6 +189,8 @@ node tests/skyline.cjs
 node tests/sharing.cjs
 node tests/story.cjs
 node tests/tour-tensors.cjs
+node tests/twin.cjs
+DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
 TOUR=1 DETAIL=flight/0 node tests/profile.cjs http://localhost:8080/ tour
 SAMPLE=1 node tests/profile.cjs http://localhost:8080/ sample
 CHECKPOINT=Initial RIDE=1 node tests/profile.cjs http://localhost:8080/ initial
