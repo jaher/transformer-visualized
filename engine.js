@@ -118,10 +118,7 @@ export function engine(canvas) {
     p.scale.set(0.14, 0.032, 0.032);
     packets.push(p);
   }
-  let machine,
-    targets = [],
-    pulse,
-    rails;
+  let machine, pulse, rails;
   function build(model) {
     if (machine) {
       scene.remove(machine);
@@ -131,7 +128,7 @@ export function engine(canvas) {
     }
     machine = new T.Group();
     scene.add(machine);
-    targets = [];
+
     const batches = new Map(),
       dummy = new T.Object3D();
     function put(geo, mat, x, y, z, w, h, d, color, q) {
@@ -350,6 +347,44 @@ export function engine(canvas) {
     pulse.scale.set(0.52, 6.2, 7.3);
     machine.add(pulse);
   }
+  const pointer = new T.Raycaster();
+  const beacons = new T.InstancedMesh(
+    new T.OctahedronGeometry(0.122),
+    new T.MeshPhongMaterial({ emissive: 0x10192d, shininess: 70 }),
+    256,
+  );
+  const marker = new T.Mesh(
+    new T.OctahedronGeometry(0.235),
+    new T.MeshBasicMaterial({ color: 0xffffff, wireframe: true }),
+  );
+  marker.visible = false;
+  function install(entries, stages) {
+    const rack = new T.InstancedMesh(boxGeo, solid, entries.length);
+    entries.forEach(({ point, stage }, i) => {
+      const [x, y, z] = point;
+      beacons.setMatrixAt(i, new T.Matrix4().makeTranslation(x, y, z));
+      beacons.setColorAt(i, new T.Color(stages[stage][2]));
+      rack.setMatrixAt(
+        i,
+        new T.Matrix4()
+          .makeScale(0.38, 0.048, 0.31)
+          .setPosition(x, y - 0.162, z),
+      );
+      rack.setColorAt(i, new T.Color("#395074"));
+    });
+    scene.add(beacons, rack, marker);
+  }
+  function pick(x, y) {
+    pointer.setFromCamera(
+      { x: (x / innerWidth) * 2 - 1, y: 1 - (y / innerHeight) * 2 },
+      camera,
+    );
+    return pointer.intersectObject(beacons, false)[0]?.instanceId;
+  }
+  function highlight(entry) {
+    marker.visible = !!entry;
+    if (entry) marker.position.set(...entry.point);
+  }
   function frame(time, progress) {
     if (motion) {
       const { start, a, from, target, offset } = motion;
@@ -378,6 +413,9 @@ export function engine(canvas) {
     renderer.render(scene, camera);
   }
   return {
+    install,
+    pick,
+    highlight,
     frame,
     build,
     fly,

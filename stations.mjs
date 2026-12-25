@@ -1,0 +1,98 @@
+export const districts = [
+  "Architecture",
+  "Embedding",
+  "Position",
+  "Normalization",
+  "Attention",
+  "KV cache",
+  "Residual",
+  "Feed-forward",
+  "Output",
+  "Training",
+  "Quantization",
+];
+function district(key, x) {
+  if (key === "architectures") return 0;
+  if (key === "cache") return 5;
+  if (x.family === "positional") return 2;
+  if (key === "attention") return 4;
+  if (["fp8", "gptq", "awq"].includes(x.slug)) return 10;
+  return {
+    "embeddings-tokenization": 1,
+    normalization: 3,
+    "residual-depth": 6,
+    activations: 7,
+    "ffn-moe": 7,
+    inference: 8,
+    training: 9,
+  }[x.family];
+}
+// Each district has a rack anchored at its corresponding physical component.
+// Three repeated banks distribute the larger collections across the layers.
+const racks = [
+  [0, -3.82, 4, 12],
+  [-13, 1.55, 2.9, 5],
+  [-10.9, 3.43, 2.8, 7],
+  [-9.57, 3.5, -0.4, 4, 3],
+  [-8, 3.74, 0.8, 7, 3],
+  [-8, -2.4, 4.15, 8, 3],
+  [-6.32, 0.62, 4, 3, 3],
+  [-4.6, 3.86, 1.4, 6, 3],
+  [14, 3.72, 2.7, 5],
+  [7, -3.82, 4, 10],
+  [10.5, -3.82, 4, 3],
+];
+export const files = {
+  attention: "attention",
+  techniques: "techniques",
+  cache: "kv-cache",
+  architectures: "architectures",
+};
+export function stations(data) {
+  const counts = districts.map(() => 0);
+  return Object.entries(data).flatMap(([key, records]) =>
+    records.map((raw) => {
+      const stage = district(key, raw),
+        id = key + "-" + (raw.slug || raw.id);
+      const [x, y, z, cols, banks = 1] = racks[stage],
+        k = counts[stage]++,
+        bank = k % banks,
+        j = Math.floor(k / banks);
+      const point = [
+        x + 7 * bank + ((j % cols) - (cols - 1) / 2) * 0.38,
+        y + 0.36 * Math.floor(j / cols),
+        z,
+      ];
+      return {
+        id,
+        stage,
+        bank,
+        point,
+        raw,
+        search: (
+          districts[stage] +
+          " " +
+          key +
+          " " +
+          Object.values(raw).join(" ")
+        ).toLowerCase(),
+      };
+    }),
+  );
+}
+export async function load() {
+  const entries = stations(
+    Object.fromEntries(
+      await Promise.all(
+        Object.entries(files).map(async ([key, f]) => {
+          const response = await fetch("./data/" + f + ".json");
+          if (!response.ok) throw Error(f);
+          return [key, await response.json()];
+        }),
+      ),
+    ),
+  );
+  if (entries.length !== 256 || new Set(entries.map((e) => e.id)).size !== 256)
+    throw Error("Incomplete atlas");
+  return entries;
+}

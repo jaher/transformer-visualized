@@ -1,3 +1,4 @@
+import { load, districts } from "./stations.mjs";
 import { engine, V } from "./engine.js";
 import { decode, defaults, sample } from "./decoder.mjs";
 const $ = (q) => document.querySelector(q);
@@ -33,7 +34,11 @@ const stages = [
   ["Residual", -0.9, "#a89bff"],
   ["Feed-forward", 2.2, "#ce91ff"],
   ["Output", 13.5, "#ffc778"],
+  ["Training", 7, "#ff94ab"],
+  ["Quantization", 10.5, "#ffb986"],
 ];
+const entries = await load();
+let current;
 const cfg = { ...defaults },
   world = engine($("#world")),
   prompt = $("#prompt");
@@ -41,23 +46,32 @@ let model,
   start = null,
   selected = 0,
   loop = false;
+world.install(entries, stages);
 function build(previous) {
   model = decode(prompt.value, cfg, previous);
   world.build(model);
   $("#meta").textContent =
-    "3 layers · 4 heads · " + model.tokens.length + " tokens";
+    "3 layers · 4 heads · " +
+    model.tokens.length +
+    " tokens · " +
+    entries.length +
+    " entries";
 }
 function go(i, instant = false) {
   selected = i;
+  $("#browse").textContent =
+    districts[i] + " · " + entries.filter((e) => e.stage === i).length + " ↗";
   const [name, x] = stages[i];
   $("#crumb").textContent = i ? name : "Decoder stack";
   $("#map")
     .querySelectorAll("button")
     .forEach((b, j) => b.classList.toggle("active", i === j));
   world.fly(
-    V(x, i === 5 ? -2 : -0.25, 0),
+    V(x, i === 5 ? -2 : i >= 9 ? -3.6 : i === 4 ? 1.65 : -0.25, i >= 9 ? 4 : 0),
     i
-      ? V(-4, i === 5 ? -1 : 4, 8).multiplyScalar(innerWidth < 700 ? 1.5 : 1)
+      ? V(i === 4 ? -2 : -4, i === 5 ? 0.4 : 5, 12).multiplyScalar(
+          innerWidth < 700 ? 1.5 : 1,
+        )
       : null,
     instant,
   );
@@ -68,7 +82,7 @@ stages.forEach(([name, x, c], i) => {
   b.innerHTML = "<span>" + name + "</span>";
   b.title = name;
   b.setAttribute("aria-label", name);
-  b.onclick = () => go(i);
+  b.onclick = () => navigate(i);
   $("#map").append(b);
 });
 function zoom(f) {
@@ -82,8 +96,16 @@ function panel(title, html) {
   $("#content").innerHTML = html;
   $("aside").scrollTop = 0;
 }
-$("#close").onclick = () => ($("aside").hidden = true);
-$("#home").onclick = () => go(0);
+function close() {
+  $("aside").hidden = true;
+  if (current) {
+    current = null;
+    world.highlight(null);
+    history.replaceState(null, "", "#flight/" + selected);
+  }
+}
+$("#close").onclick = close;
+$("#home").onclick = () => navigate(0);
 $("#plus").onclick = () => zoom(0.77);
 $("#minus").onclick = () => zoom(1.3);
 $("#help").onclick = () =>
@@ -155,10 +177,11 @@ $("form").onsubmit = (e) => {
 };
 $("#phase").textContent = "●  Ready for input";
 build();
-go(0, true);
+route(true);
 window.onresize = () => {
   world.resize();
-  go(selected);
+  if (current) focusNode(current);
+  else go(selected);
 };
 let last = performance.now(),
   count = 0;
@@ -195,3 +218,161 @@ function tick(time) {
 }
 $("#boot").hidden = true;
 requestAnimationFrame(tick);
+
+function esc(s) {
+  return String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll('"', "&quot;");
+}
+function link(entry) {
+  return (
+    '<a class="result" style="--c:' +
+    stages[entry.stage][2] +
+    '" href="#node/' +
+    entry.id +
+    '">' +
+    esc(entry.raw.name) +
+    "<small>" +
+    districts[entry.stage] +
+    " / " +
+    entry.raw.family +
+    " · " +
+    entry.raw.year +
+    "</small></a>"
+  );
+}
+function search(stage = -1) {
+  panel(
+    "Search atlas",
+    '<input type="search" id="query" placeholder="Name, formula, family…" aria-label="Search entries"><select id="district" aria-label="District"><option value="-1">All districts</option>' +
+      districts
+        .map((d, i) => '<option value="' + i + '">' + d + "</option>")
+        .join("") +
+      '</select><p id="total"></p><div id="matches"></div>',
+  );
+  const input = $("#query"),
+    filter = $("#district");
+  filter.value = stage;
+  function refresh() {
+    const words = input.value.toLowerCase().trim().split(/\s+/);
+    const results = entries.filter(
+      (x) =>
+        (filter.value === "-1" || x.stage === +filter.value) &&
+        words.every((w) => x.search.includes(w)),
+    );
+    $("#matches").innerHTML = results.map(link).join("");
+    $("#total").textContent =
+      results.length + " of " + entries.length + " entries";
+  }
+  input.oninput = filter.onchange = refresh;
+  refresh();
+  input.focus();
+  input.onkeydown = (e) => {
+    if (e.key === "Enter") $("#matches a")?.click();
+  };
+}
+function focusNode(entry, instant = false) {
+  const center = V(...entry.point);
+  if (innerWidth > 760) center.x += 0.85;
+  else center.y -= 0.77;
+  world.fly(center, V(-0.7, 0.68, 4.1), instant);
+  world.highlight(entry);
+}
+function openNode(entry, instant = false) {
+  current = entry;
+  go(entry.stage, instant);
+  focusNode(entry, instant);
+  const { raw, stage } = entry;
+  const fields = Object.entries(raw).filter(
+    ([k, v]) =>
+      !["name", "sourceUrl", "sourceLabel", "mechanism", "tagline"].includes(
+        k,
+      ) &&
+      v != null &&
+      String(v) !== "",
+  );
+  panel(
+    districts[stage] + " / " + raw.family,
+    "<h2>" +
+      esc(raw.name) +
+      "</h2><p>" +
+      esc(raw.mechanism || raw.tagline) +
+      '</p><button id="nearby">Browse ' +
+      districts[stage] +
+      "</button><dl>" +
+      fields
+        .map(
+          ([key, value]) =>
+            "<dt>" +
+            key.replace(/[A-Z]/g, (m) => " " + m) +
+            "</dt><dd>" +
+            esc(typeof value === "object" ? JSON.stringify(value) : value) +
+            "</dd>",
+        )
+        .join("") +
+      '</dl><a target="_blank" rel="noopener" href="' +
+      esc(raw.sourceUrl) +
+      '">' +
+      esc(raw.sourceLabel) +
+      " ↗</a>",
+  );
+  $("#nearby").onclick = () => search(stage);
+}
+function navigate(i) {
+  close();
+  go(i);
+  if (location.hash !== "#flight/" + i)
+    history.pushState(null, "", "#flight/" + i);
+}
+function route(instant = false) {
+  const [path, id] = location.hash.slice(1).split("/");
+  current = null;
+  world.highlight(null);
+  $("aside").hidden = true;
+  const entry = path === "node" && entries.find((x) => x.id === id);
+  if (entry) openNode(entry, instant);
+  else go(path === "flight" && stages[+id] ? +id : 0, instant);
+}
+window.onhashchange = () => route();
+$("#search").hidden = false;
+$("#search").onclick = () => search();
+$("#browse").onclick = () => search(selected);
+let down;
+const canvas = $("#world");
+canvas.addEventListener("pointerdown", (e) => (down = [e.clientX, e.clientY]));
+canvas.addEventListener("pointerup", (e) => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+  const entry = entries[world.pick(e.clientX, e.clientY)];
+  if (entry) {
+    if (location.hash === "#node/" + entry.id) openNode(entry);
+    else location.hash = "node/" + entry.id;
+  }
+});
+canvas.addEventListener("pointermove", (e) => {
+  const entry = !e.buttons && entries[world.pick(e.clientX, e.clientY)];
+  world.highlight(entry || current);
+  canvas.style.cursor = entry ? "pointer" : "";
+  $("#tip").hidden = !entry;
+  if (entry) {
+    $("#tip").textContent = entry.raw.name;
+    $("#tip").style.left =
+      Math.max(4, Math.min(e.clientX + 12, innerWidth - 252)) + "px";
+    $("#tip").style.top = Math.max(10, e.clientY - 60) + "px";
+  }
+});
+canvas.onpointerleave = () => {
+  $("#tip").hidden = true;
+  world.highlight(current);
+};
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    close();
+    return;
+  }
+  if (e.target.matches("input,select")) return;
+  if (e.key === "/") {
+    e.preventDefault();
+    search();
+  }
+});

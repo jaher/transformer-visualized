@@ -33,8 +33,8 @@
           /></svg
         >Transformer <b>Atlas</b></a
       >
-      <button id="search" hidden>
-        <i data-icon="search"></i>Search atlas<kbd>/</kbd>
+      <button id="search" aria-label="Search atlas" hidden>
+        <i data-icon="search"></i><span>Search atlas</span><kbd>/</kbd>
       </button>
       <div class="tools">
         <button id="settings" aria-label="Model settings">
@@ -48,6 +48,8 @@
     <section id="hud">
       <div id="crumb"></div>
       <div id="meta"></div>
+      <button id="browse">Browse district ↗</button>
+      <div id="tip" hidden></div>
     </section>
     <div id="camera">
       <button id="home" aria-label="Reset view" title="Reset view">
