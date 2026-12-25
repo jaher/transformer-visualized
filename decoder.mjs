@@ -1,0 +1,187 @@
+// Fixed seeded weights, shared by all positions. Four heads of width four.
+const vec = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+export const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+const add = (a, b) => a.map((v, i) => v + b[i]);
+export function softmax(x) {
+  const m = Math.max(...x),
+    e = x.map((v) => Math.exp(v - m)),
+    sum = e.reduce((a, b) => a + b);
+  return e.map((v) => v / sum);
+}
+function random(seed) {
+  return () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+}
+const weights = new Map();
+function project(x, n, id) {
+  const key = [id, x.length, n].join("/");
+  if (!weights.has(key)) {
+    const rng = random(
+      [...key].reduce((s, c) => Math.imul(31, s) + c.charCodeAt(0), 17),
+    );
+    weights.set(
+      key,
+      vec(n, () => x.map(() => (rng() - 0.5) * Math.sqrt(12 / x.length))),
+    );
+  }
+  return weights.get(key).map((row) => dot(row, x));
+}
+export function norm(x, kind) {
+  const mean = x.reduce((a, b) => a + b) / x.length,
+    ms = dot(x, x) / x.length;
+  const variance = ms - mean * mean,
+    layer = kind === "LayerNorm";
+  return {
+    mean,
+    variance,
+    rms: Math.sqrt(ms),
+    output: x.map(
+      (v) =>
+        (v - (layer ? mean : 0)) / Math.sqrt((layer ? variance : ms) + 1e-5),
+    ),
+  };
+}
+export function rotate(x, p) {
+  return x.map((v, i) => {
+    const a = p / 10000 ** ((2 * Math.floor(i / 2)) / x.length);
+    return v * Math.cos(a) + (i % 2 ? 1 : -1) * x[i ^ 1] * Math.sin(a);
+  });
+}
+export const defaults = {
+  attention: "MHA",
+  position: "RoPE",
+  norm: "RMSNorm",
+  mlp: "SwiGLU",
+  mask: "Causal",
+};
+export function decode(prompt, options = {}, previous = null) {
+  const cfg = { ...defaults, ...options };
+  const tokens = (prompt.match(/[\p{L}\p{N}]+|[^\s]/gu) || ["∅"]).slice(-16);
+  const vocab =
+    "the future is built with light we explore a world of machines learn to see through time and space".split(
+      " ",
+    );
+  const embedding = (t) => project([1], 16, "token/" + t);
+  const input = tokens.map((t, i) =>
+    embedding(t).map(
+      (v, j) =>
+        v +
+        (cfg.position === "Sinusoidal"
+          ? Math.sin(
+              i / 10000 ** ((2 * Math.floor(j / 2)) / 16) +
+                ((j % 2) * Math.PI) / 2,
+            )
+          : 0),
+    ),
+  );
+  let states = input;
+  const mla = cfg.attention === "MLA",
+    groups = { GQA: 2, MQA: 1 }[cfg.attention] || 4;
+  const reuse =
+    previous &&
+    JSON.stringify(previous.cfg) === JSON.stringify(cfg) &&
+    previous.tokens.length === tokens.length - 1 &&
+    previous.tokens.every((t, i) => tokens[i] === t)
+      ? previous.tokens.length
+      : 0;
+  const layers = vec(3, (l) => {
+    const linear = (x, n, key) => project(x, n, l + "/" + key);
+    const pos = (x, i) => (cfg.position === "RoPE" ? rotate(x, i) : x);
+    const old = previous?.layers[l];
+    const cache = states.map((x, i) => {
+      if (i < reuse) return old.cache[i];
+      const pre = norm(x, cfg.norm),
+        latent = mla ? linear(pre.output, 4, "latent") : null;
+      return {
+        pre,
+        latent,
+        Q: vec(4, (h) => pos(linear(pre.output, 4, "Q" + h), i)),
+        K: vec(groups, (h) => pos(linear(latent || pre.output, 4, "K" + h), i)),
+        V: vec(groups, (h) => linear(latent || pre.output, 4, "V" + h)),
+      };
+    });
+    const rows = cache.map(({ Q }, i) => {
+      if (i < reuse) {
+        const row = old.rows[i];
+        return {
+          ...row,
+          heads: row.heads.map((a) => ({
+            ...a,
+            scores: [...a.scores, -Infinity],
+            weights: [...a.weights, 0],
+          })),
+        };
+      }
+      const heads = Q.map((q, h) => {
+        const group = Math.floor((h * groups) / 4);
+        const scores = cache.map(({ K }, j) =>
+          j > i || (cfg.mask === "Window 4" && i - j >= 4)
+            ? -Infinity
+            : dot(q, K[group]) / 2,
+        );
+        const weights = softmax(scores);
+        const value = vec(4, (d) =>
+          weights.reduce((s, w, j) => s + w * cache[j].V[group][d], 0),
+        );
+        return { group, scores, weights, value };
+      });
+      const attention = linear(
+        heads.flatMap((h) => h.value),
+        16,
+        "O",
+      );
+      const residual = add(states[i], attention),
+        post = norm(residual, cfg.norm);
+      const routing =
+        cfg.mlp === "MoE" ? softmax(linear(post.output, 4, "router")) : [1];
+      const expert = routing.indexOf(Math.max(...routing));
+      const gate = linear(post.output, 32, "gate" + expert),
+        up = linear(post.output, 32, "up" + expert);
+      const product = gate.map((v, j) => (v / (1 + Math.exp(-v))) * up[j]);
+      const down = linear(product, 16, "down" + expert).map(
+        (v) => v * routing[expert],
+      );
+      return {
+        heads,
+        attention,
+        residual,
+        post,
+        routing,
+        expert,
+        gate,
+        up,
+        product,
+        down,
+        output: add(residual, down),
+      };
+    });
+    states = rows.map((r) => r.output);
+    return { cache, rows };
+  });
+  const final = norm(states.at(-1), cfg.norm),
+    logits = linearOut(final.output, vocab.length);
+  const probabilities = softmax(logits);
+  const ranking = vocab
+    .map((token, i) => ({ token, p: probabilities[i], logit: logits[i] }))
+    .sort((a, b) => b.p - a.p);
+  return {
+    tokens,
+    vocab,
+    cfg,
+    input,
+    layers,
+    final,
+    logits,
+    probabilities,
+    ranking,
+    groups,
+    reuse,
+  };
+}
+function linearOut(x, n) {
+  return project(x, n, "unembed");
+}
+export function sample(result, r = Math.random()) {
+  for (const item of result.ranking) if ((r -= item.p) <= 0) return item.token;
+  return result.ranking.at(-1).token;
+}

@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "esbuild flight.js --bundle --minify --format=esm --outfile=assets/flight.js",
+    "test": "node tests/data.cjs && node tests/math.mjs"
+  },
+  "devDependencies": {
+    "three": "0.180.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3"
+  }
+}
