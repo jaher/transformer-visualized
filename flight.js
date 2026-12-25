@@ -1,3 +1,4 @@
+import { tourView } from "./tour-view.js";
 import { headView } from "./head-view.mjs";
 import { skylineCamera } from "./tower.mjs";
 import { compare } from "./checkpoint.js";
@@ -260,11 +261,12 @@ $("#temperature").oninput = (e) => {
     world.build(model);
   });
 };
-function build(previous) {
+function build(previous, full = false) {
   clearTimeout(pendingPrompt);
   const next = prompt.value.trim();
   if (
     !model ||
+    (full && model.reuse) ||
     next !== activePrompt ||
     JSON.stringify(cfg) !== JSON.stringify(model.cfg)
   ) {
@@ -621,6 +623,8 @@ const shots = [
   [-2, 1, 8],
   [-2, 1, 6],
 ];
+let guided = null,
+  unguided;
 function go(i, instant = false, position = null, offset = null, view = null) {
   bridgeView = view;
   if (!view) selectedLink = null;
@@ -754,17 +758,20 @@ function go(i, instant = false, position = null, offset = null, view = null) {
   $("#map")
     .querySelectorAll("button")
     .forEach((b, j) => b.classList.toggle("active", i === j));
-  world.fly(
-    position ??
-      V(
-        x,
-        i === 5 ? -2 : i >= 9 ? -3.6 : i === 4 ? 5.43 : i === 8 ? 1 : -0.25,
-        i >= 9 ? 4 : i === 5 || i === 6 ? 3.55 : 0,
-      ),
-    offset ??
-      (i ? V(...shots[i]).multiplyScalar(innerWidth < 700 ? 1.5 : 1) : null),
-    instant,
+  position ??= V(
+    x,
+    i === 5 ? -2 : i >= 9 ? -3.6 : i === 4 ? 5.43 : i === 8 ? 1 : -0.25,
+    i >= 9 ? 4 : i === 5 || i === 6 ? 3.55 : 0,
   );
+  offset ??= i
+    ? V(...shots[i]).multiplyScalar(innerWidth < 700 ? 1.5 : 1)
+    : null;
+  if (guided) {
+    unguided = { position, offset };
+    const shot = tourView(world, model, guided, offset);
+    if (shot) ({ position, offset } = shot);
+  }
+  world.fly(position, offset, instant);
 }
 stages.forEach(([name, x, c], i) => {
   const b = document.createElement("button");
@@ -1058,23 +1065,52 @@ const tour = director({
   reset() {
     close();
     stop();
-    build();
+    build(undefined, true);
     clearSample();
     $("#phase").textContent = "●  Ready for input";
   },
   fly(step) {
-    const target = V(step.x, step.y, step.z);
-    const dist = V(...step.offset).multiplyScalar(innerWidth < 700 ? 1.55 : 1);
-    go(step.stage, false, target, dist);
+    guided = step;
+    const { stage, block, view, key } = step;
+    const layer = (block ?? 1) - 1;
+    if (view === "encoder" || view === "cross") {
+      selectedLink = null;
+      showBank(view, false, layer, true);
+      setLink(view === "encoder" ? 0 : -1, 0, key);
+    } else {
+      if (view === "source") {
+        const portrait = innerWidth / innerHeight < 0.76;
+        go(0, false, V(-1, 3, -11), portrait ? V(-43, 29, 4) : V(-21, 23, 26));
+        $("#crumb").textContent = "Encoder";
+      } else go(stage, false, block ? V(-9.6 + 7 * layer, 1, 0) : null);
+      if (stage === 4) {
+        selectHead(0);
+        world.selectEdge(layer, 0, model.tokens.length - 1, key);
+      }
+      history.replaceState(
+        null,
+        "",
+        "#flight/" +
+          (view === "source" ? "dual" : stage) +
+          (block ? "/" + block : ""),
+      );
+    }
     $("#meta").textContent =
-      (step.z < -8 ? "Encoder / " : "Decoder / ") +
-      (step.block ? "Block " + step.block + " / " : "") +
-      stages[step.stage][0];
-    history.replaceState(
-      null,
-      "",
-      "#flight/" + step.stage + (step.block ? "/" + step.block : ""),
-    );
+      (view === "source" || view === "encoder" ? "Encoder / " : "Decoder / ") +
+      (block ? "Block " + block + " / " : "") +
+      (view === "cross"
+        ? "Cross-attention"
+        : view === "encoder"
+          ? "Self-attention"
+          : view === "source"
+            ? "Input"
+            : stages[stage][0]);
+    guided = null;
+  },
+  release() {
+    if (unguided && !manualView) world.fly(unguided.position, unguided.offset);
+    unguided = null;
+    updateMeta();
   },
   complete() {
     emit();
@@ -1185,8 +1221,9 @@ function tick(time) {
     manualView = true;
     finishRide();
   }
-  let p = tour.tick(time),
-    encoding = model.encoder && tour.active() && world.controls.target.z < -8;
+  let trace = tour.tick(time);
+  let p = trace ? (trace.x + 14) / 28 : null,
+    encoding = trace?.step.source;
   if (returning) {
     receipt.elapsed = Math.max(0, (pausedAt ?? time) - start);
     if (!loop) stop();
@@ -1197,7 +1234,6 @@ function tick(time) {
   const elapsed = Math.max(0, (pausedAt ?? time) - start);
   if (ride.active()) ride.update((elapsed - prefill) / duration);
   else if (document.body.classList.contains("riding")) finishRide();
-  let trace = null;
   if (start !== null && !returning) {
     trace = timeline.trace(elapsed);
     encoding = trace.step.source;
@@ -1628,6 +1664,10 @@ window.addEventListener("keydown", (e) => {
     !e.repeat
   )
     beginRide();
+  if (e.key === " " && tour.active() && !e.target.matches("button,a")) {
+    e.preventDefault();
+    tour.pause();
+  }
   if (e.key === " " && start !== null && !e.target.matches("button,a")) {
     e.preventDefault();
     hold();

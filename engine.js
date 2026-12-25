@@ -1129,6 +1129,7 @@ export function engine(canvas) {
     },
     locate: locator(scene, lens),
     gates: gates.set,
+    subject: gates.subject,
     selectSource: gates.source,
     selectChannel: gates.channel,
     expand,

@@ -514,6 +514,26 @@ export function instruments(scene, lens, focus, selection, rise) {
     set,
     animate,
     pick,
+    // Physical extent at the end of the lift, independent of the current
+    // scale. The instrument meshes and lettering use the same local axes.
+    subject() {
+      if (!stage || !object) return;
+      const points = [];
+      for (const { geometry } of object.children) {
+        if (!geometry?.attributes.position.count) continue;
+        if (!geometry.boundingBox) geometry.computeBoundingBox();
+        const { min, max } = geometry.boundingBox;
+        for (const x of [min.x, max.x])
+          for (const y of [min.y, max.y])
+            for (const z of [min.z, max.z])
+              points.push(
+                v(x, y, z)
+                  .applyQuaternion(object.quaternion)
+                  .add(object.position),
+              );
+      }
+      return points;
+    },
     delay(ms) {
       if (transition) transition.start += ms;
     },

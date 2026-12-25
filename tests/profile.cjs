@@ -117,6 +117,21 @@ const { chromium } = require("playwright"),
           location.hash = hash;
         }, extra);
         await p.waitForTimeout(2200);
+        if (process.env.TOUR) {
+          await p.click("#tour");
+          await p.evaluate(() => {
+            for (let i = 0; i < 6; i++) {
+              if (
+                document.getElementById("storytitle").textContent ===
+                "Four attention heads"
+              )
+                return;
+              document.getElementById("next").click();
+            }
+            throw new Error("Could not find a decoder attention stop");
+          });
+          await p.waitForTimeout(1750);
+        }
         if (process.env.MAP) {
           await p.click("#crumb");
           await p.waitForSelector("#destinations");
@@ -164,6 +179,8 @@ const { chromium } = require("playwright"),
       });
       await measure("zoom");
       await p.evaluate(() => clearInterval(spin));
+      if (process.env.TOUR)
+        assert.equal(await p.innerText("#storytitle"), "Four attention heads");
       if (extra) continue;
       await p.click('[title="Attention"]');
       await p.waitForTimeout(1800);

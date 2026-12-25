@@ -37,13 +37,13 @@ const { chromium } = require("playwright"),
     assert((await p.innerText("#counter")).includes("1 / 18"));
     await p.click("#pause");
     await p.evaluate(() => {
-      for (let i = 0; i < 3; i++) document.querySelector("#next").click();
+      for (let i = 0; i < 4; i++) document.querySelector("#next").click();
     });
     await p.waitForTimeout(1650);
     await p.screenshot({ path: "/tmp/proof/tour.png" });
     assert((await p.innerText("#story")).includes("strongest"));
     await p.evaluate(() => {
-      for (let i = 4; i < 18; i++) document.querySelector("#next").click();
+      for (let i = 5; i < 18; i++) document.querySelector("#next").click();
     });
     assert((await p.innerText("#storytitle")).includes("Predict"));
     await p.click("#next");

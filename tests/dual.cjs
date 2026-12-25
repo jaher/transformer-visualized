@@ -42,7 +42,7 @@ require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
     await p.screenshot({ path: "/tmp/proof/cross.png" });
     await p.click("#close");
     await p.click("#tour");
-    assert((await p.innerText("#counter")).includes("1 / 22"));
+    assert((await p.innerText("#counter")).includes("1 / 25"));
     await p.click("#tour");
     await p.click("#run");
     await p.waitForFunction(() =>
@@ -56,7 +56,7 @@ require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
     assert(await p.locator("#sourceNav").isHidden());
     assert.deepEqual(errors, []);
     console.log(
-      "Encoder bank, 5 source tokens, cross-attention, 22 stops and dual sampling passed",
+      "Encoder bank, 5 source tokens, cross-attention, 25 stops and dual sampling passed",
     );
   } finally {
     await browser.close();

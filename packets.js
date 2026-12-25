@@ -34,6 +34,7 @@ export function packets(layer, uniforms) {
       launch: { value: new T.Vector4() },
       fade: { value: 1 },
       burst: { value: 1 },
+      ghost: { value: 1 },
     },
     depthWrite: false,
     depthTest: false,
@@ -61,7 +62,7 @@ export function packets(layer, uniforms) {
     fragmentShader: `
    uniform sampler2D depthMap,words;
    uniform vec2 resolution;
-   uniform float fade,burst;
+   uniform float fade,burst,ghost;
    varying vec4 a,b,c,d;
    varying vec3 side,dims,coord;
    varying float eyeDepth,tag,last;
@@ -104,7 +105,7 @@ export function packets(layer, uniforms) {
      paint+=vec3(.46,.61,.8)*(.12+.55*rim)*shine;
      float depth=texture2D(depthMap,gl_FragCoord.xy/resolution).r;
      float front=step(gl_FragCoord.z,depth+.000009);
-     float alpha=mix(.255+.235*rim,.965,front)*smoothstep(.38,1.88,eyeDepth)*fade;
+     float alpha=mix((.255+.235*rim)*ghost,.965,front)*smoothstep(.38,1.88,eyeDepth)*fade;
      gl_FragColor=vec4(paint,alpha);
    }`,
   });
@@ -127,6 +128,8 @@ export function packets(layer, uniforms) {
   }
   function pick(ray) {
     if (!visible.visible || material.uniforms.fade.value < 0.2) return;
+    // Raised instruments own tour clicks, including over hidden packets.
+    if (active.guided) return;
     if (active.sample) {
       box.setFromCenterAndSize(active.pose, size.set(1.66, 0.46, 0.641));
       if (ray.intersectBox(box, point))
@@ -217,6 +220,8 @@ export function packets(layer, uniforms) {
       ? frame.fade
       : 1 - T.MathUtils.smoothstep(frame.x, 12.38, 13.42);
     state.burst.value = 1 - frame.phase;
+    // During a tour the raised foreground instrument has to stay legible.
+    state.ghost.value = frame.guided ? 0 : 1;
   }
   return { carry, pick };
 }

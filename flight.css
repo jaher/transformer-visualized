@@ -2238,3 +2238,74 @@ button.compareRow span:not(:first-child)::before {
     bottom: calc(2% + 141px);
   }
 }
+#tourActivity {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 37px;
+  gap: 8px;
+  font: 12px monospace;
+  color: #b9d5f2;
+}
+#traceValues {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 15px;
+}
+#traceValues i {
+  display: block;
+  width: 6px;
+  border-radius: 1px;
+}
+#stopTrack {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: #253448;
+}
+#stopProgress {
+  height: 100%;
+  background: var(--mint);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+body:has(#narrator:not([hidden])) #prediction {
+  display: none;
+}
+@media (max-width: 760px), (max-height: 630px) {
+  #tourActivity {
+    font-size: 11px;
+    height: 30px;
+  }
+  #traceValues {
+    gap: 2px;
+    height: 12px;
+  }
+  #traceValues i {
+    width: 4px;
+  }
+  body:has(#narrator:not([hidden])) :is(nav, #camera, #mini) {
+    visibility: hidden;
+  }
+}
+@media (max-height: 630px) {
+  body:has(#narrator:not([hidden])) #hud {
+    visibility: hidden;
+  }
+  #narrator {
+    max-height: calc(100% - 74px);
+    overflow: auto;
+  }
+}
+@media (max-height: 630px) and (max-width: 600px) {
+  #narrator {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(96%, 390px);
+  }
+}

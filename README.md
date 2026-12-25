@@ -19,6 +19,12 @@ Drag to orbit. Pinch or scroll to zoom. Right-drag or use two fingers to pan. Us
 
 After you pause typing for 220 ms, the model updates the scene and inspector. Run plays the forward pass. **Fly through** follows a camera path along the token lanes. Drag in the scene to take back control or scrub the playback bar to hold a stage. Select **Model → Rendering** to override adaptive resolution with Performance or Cinematic mode. The loop button feeds each sample back. Tour captions use the current prompt and weights. Optional narration uses the browser's speech synthesis service when available.
 
+### Take a narrated tour
+
+**Start tour** follows all 29 operations across 18 stops in the decoder. With an encoder the full pass has 65 operations and 25 stops. The decoder projects and stores keys and values before it mixes them. The attention stop isolates H1 and highlights the strongest key for the final query. The encoder starts by showing how the first source token reads the last.
+
+The strip under the title shows the active operation. Mint and rose show the signs and magnitudes of the final token’s channels, then the 19 logits and probabilities in vocabulary order. The line below it tracks progress within the stop. Pause holds the operation while you look around. Press Play to resume from that point. With reduced motion, the tour starts paused. The route menu also offers shorter Attention and Generation tours. Finishing at Output samples a word.
+
 ### Choose a destination
 
 Select the location name or press **M**. The camera flies above the same machine. Hover or move with arrow keys to highlight a district, then press Enter to fly to it. The adjacent list button opens its records. The numbers across all eleven lists add up to 256. Use the three block buttons or brackets to choose a layer. Escape restores the previous view.
@@ -171,6 +177,8 @@ node tests/return.cjs
 node tests/checkpoint.cjs
 node tests/skyline.cjs
 node tests/sharing.cjs
+node tests/story.cjs
+TOUR=1 DETAIL=flight/0 node tests/profile.cjs http://localhost:8080/ tour
 SAMPLE=1 node tests/profile.cjs http://localhost:8080/ sample
 CHECKPOINT=Initial RIDE=1 node tests/profile.cjs http://localhost:8080/ initial
 HD=1 DPR=2 RIDE=1 node tests/profile.cjs http://localhost:8080/ high-density

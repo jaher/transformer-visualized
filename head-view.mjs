@@ -49,10 +49,6 @@ export function headView(n, layer, w, h) {
   const normal = (
     narrow ? V(-14.22, 3.84, 4.18) : V(-11.9, 3.75, 5.9)
   ).normalize();
-  const right = V()
-      .crossVectors(V(0, 1, 0), normal)
-      .normalize(),
-    up = V().crossVectors(normal, right);
   const top =
     h <= 460
       ? 60
@@ -76,8 +72,31 @@ export function headView(n, layer, w, h) {
           : 0.04 * h + 172);
   const left = w > 850 && h > 680 ? 174 : 46,
     rightEdge = w - (w > 760 ? 77 : 47);
+  return fitSubject(
+    center,
+    hull(n, narrow),
+    normal,
+    w,
+    h,
+    { left, rightEdge, top, bottom },
+    8.9,
+  );
+}
+// The points are relative to center. normal is the chosen viewing direction.
+export function fitSubject(
+  center,
+  points,
+  normal,
+  w,
+  h,
+  { left, rightEdge, top, bottom },
+  minimum,
+) {
+  const right = V()
+      .crossVectors(V(0, 1, 0), normal)
+      .normalize(),
+    up = V().crossVectors(normal, right);
   const f = (0.5 * h) / Math.tan((21 * Math.PI) / 180);
-  const points = hull(n, narrow);
   // Solving the perspective inequalities as intervals for the camera's
   // lateral displacement gives a distance that clears all four edges.
   function fit(axis, min, max) {
@@ -98,7 +117,7 @@ export function headView(n, layer, w, h) {
   }
   const x = fit(right, left - w * 0.5, rightEdge - w * 0.5),
     y = fit(up, h * 0.5 - bottom, h * 0.5 - top);
-  const d = Math.max(8.9, x.d, y.d);
+  const d = Math.max(minimum, x.d, y.d);
   center.addScaledVector(right, x.shift(d)).addScaledVector(up, y.shift(d));
   return { position: center, offset: normal.multiplyScalar(d) };
 }

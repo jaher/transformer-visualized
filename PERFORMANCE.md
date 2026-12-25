@@ -602,3 +602,31 @@ Standard route with the same input
 | Fold overview | 60 | 2 | 2 | 10.1 |
 | Fold zoom | 58 | 11.9 | 17326 | 5.06 |
 | Fold inside | 60 | 18 | 14741 | 8.06 |
+
+## A synchronized forward-pass tour
+
+The tour walks the same operation rows used in Run. At each stop it fits the actual instrument between the caption and the controls. A timed dual-stack run in Chromium advanced through all 25 stops in order and sampled at 214.5 seconds. A separate test read 2,096 float32 values from the packet buffers for all 29 decoder operations on desktop and 4,112 across all 65 encoder–decoder operations on the fold. The two vocabulary steps use DOM readouts and the output skyline. A pause over 12 seconds preserved the precise operation and position.
+
+For the following comparison both routes were sampled during “Four attention heads” with the default five-token prompt, using `TOUR=1 DETAIL=flight/0`. The new camera highlights H1’s strongest key and keeps the beams and mask clear of the narration. Zoom also moves the sweep and carries the active packet rows.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Caption only, 5 | Desktop detail | 59.9 | 3 | 2 | 30.53 |
+| Caption only, 5 | Desktop zoom | 58.7 | 19.8 | 27065 | 9 |
+| Caption only, 5 | Fold detail | 60 | 3 | 2 | 12.1 |
+| Caption only, 5 | Fold zoom | 59 | 20.8 | 27046 | 7.06 |
+| Live packets, 5 | Desktop detail | 60 | 4 | 542 | 31.53 |
+| Live packets, 5 | Desktop zoom | 55.7 | 20.8 | 25589 | 10 |
+| Live packets, 5 | Fold detail | 59.9 | 4 | 542 | 13.1 |
+| Live packets, 5 | Fold zoom | 60 | 21.8 | 25755 | 8.06 |
+
+One moving draw adds 540 triangles for the five 16-channel packets. The word texture adds 1 MiB. The desktop lost 3 FPS during sustained zoom in this trial. Once the camera settled both viewports ran at about 60 FPS. The standard inside shot used a smaller 709 × 443 adaptive buffer on desktop.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 28.53 |
+| Desktop zoom | 59.3 | 10.8 | 16311 | 7 |
+| Desktop inside | 60.1 | 17 | 18376 | 9.43 |
+| Fold overview | 60 | 2 | 2 | 10.1 |
+| Fold zoom | 60 | 12.3 | 18031 | 5.06 |
+| Fold inside | 59.8 | 18 | 14754 | 8.06 |

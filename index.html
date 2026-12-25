@@ -15,7 +15,7 @@
     </script>
     <title>Transformer Atlas</title>
     <link rel="icon" href="assets/logo.svg" />
-    <link rel="stylesheet" href="flight.css?v=sharing1" />
+    <link rel="stylesheet" href="flight.css?v=timeline1" />
   </head>
   <body>
     <canvas
@@ -115,6 +115,11 @@
         ><small id="counter"></small>
       </div>
       <strong id="storytitle"></strong>
+      <div id="tourActivity">
+        <span id="operation"></span
+        ><span id="traceValues" aria-hidden="true"></span>
+        <div id="stopTrack"><div id="stopProgress"></div></div>
+      </div>
       <p id="story" aria-live="polite"></p>
       <div class="strip">
         <button id="back" aria-label="Previous stop">←</button
@@ -226,6 +231,6 @@
         ><button class="primary" id="run"><i data-icon="play"></i>Run</button>
       </form>
     </footer>
-    <script type="module" src="assets/flight.js?v=sharing1"></script>
+    <script type="module" src="assets/flight.js?v=timeline1"></script>
   </body>
 </html>

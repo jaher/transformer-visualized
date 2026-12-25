@@ -109,3 +109,51 @@ for (const arch of ["Decoder", "Encoder–decoder"]) {
 console.log(
   "Every carrier row, cached position, dual prefill and operation seek matched",
 );
+
+const { itinerary, snapshot } = await import("../story.mjs");
+for (const encoder of [false, true]) {
+  for (const attention of ["MHA", "GQA", "MQA", "MLA"]) {
+    for (const mask of ["Causal", "Window 4"]) {
+      const model = decode(prompt, {
+        ...(encoder
+          ? { architecture: "Encoder–decoder", source: "one source" }
+          : {}),
+        mask,
+        attention,
+        norm: "LayerNorm",
+        mlp: "MoE",
+        precision: "INT4",
+      });
+      const path = itinerary(model);
+      assert.equal(path.length, encoder ? 25 : 18);
+      assert.deepEqual(
+        path.flatMap((stop) => stop.operations),
+        playback(model, 8000).steps,
+      );
+      assert.equal(itinerary(model, "Attention").length, encoder ? 6 : 5);
+      assert.equal(itinerary(model, "Generation").length, 4);
+      for (const stop of path) {
+        const { operations, stage, block, view, key, caption } = stop;
+        for (const [i, row] of operations.entries()) {
+          const f = snapshot(stop, (i + 0.4) / operations.length);
+          assert.equal(f.step, row);
+          assert(Math.abs(f.phase - 0.4) < 1e-9);
+          assert(f.x >= row.x);
+          assert.equal(f.guided, true);
+        }
+        assert.equal(snapshot(stop, 1).step, operations.at(-1));
+        if (stage === 4 || view === "encoder") {
+          const src = view === "encoder";
+          const layer = (src ? model.encoder : model).layers[block - 1];
+          const row = src ? layer.rows[0] : layer.rows.at(-1);
+          const weights = (view === "cross" ? row.cross : row).heads[0].weights;
+          if (!src) assert.equal(weights[key], Math.max(...weights));
+          assert(caption.includes((100 * weights[key]).toFixed(2) + "%"));
+        }
+      }
+    }
+  }
+}
+console.log(
+  "16 complete tour traces match the decoder and all narrated head weights",
+);
