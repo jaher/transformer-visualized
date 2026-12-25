@@ -30,6 +30,40 @@ fs.mkdirSync("/tmp/proof", { recursive: true });
         if (m.type() === "error") errors.push(m.text().slice(0, 250));
       });
       await p.addInitScript(instrument);
+      // Use a controllable speech service for timing, without sending text
+      // to an external synthesizer or requiring an installed voice.
+      if (width === 320)
+        await p.addInitScript(() => {
+          window.speechCalls = [];
+          Object.defineProperty(window, "SpeechSynthesisUtterance", {
+            value: class {
+              constructor(text) {
+                this.text = text;
+              }
+            },
+          });
+          Object.defineProperty(window, "speechSynthesis", {
+            value: {
+              speaking: false,
+              paused: false,
+              cancel() {
+                this.speaking = false;
+              },
+              speak(msg) {
+                this.speaking = true;
+                speechCalls.push(msg.text);
+              },
+              pause() {
+                this.paused = true;
+                speechCalls.push("paused");
+              },
+              resume() {
+                this.paused = false;
+                speechCalls.push("resumed");
+              },
+            },
+          });
+        });
       await p.goto(base + (dual ? "#flight/dual" : ""));
       await p.waitForFunction(
         () => {
@@ -148,6 +182,31 @@ fs.mkdirSync("/tmp/proof", { recursive: true });
         channels,
         "GPU channels matched. Pause, resume and control bounds passed.",
       );
+      if (width === 320) {
+        const report = await p.evaluate(() => {
+          const tap = (id) => document.getElementById(id).click();
+          tap("voice");
+          const start = document.querySelector("#counter").textContent;
+          advance(1000);
+          tap("tourActivity");
+          advance(16500);
+          tap("resumeSignal");
+          advance(14000);
+          const listening = document.querySelector("#counter").textContent;
+          speechSynthesis.speaking = false;
+          advance(2);
+          const after = document.querySelector("#counter").textContent;
+          tap("tour");
+          return { start, listening, after, speechCalls };
+        });
+        assert.equal(report.start, report.listening);
+        assert.notEqual(report.start, report.after);
+        assert.equal(report.speechCalls.length, 4);
+        assert.deepEqual(report.speechCalls.slice(1, 3), ["paused", "resumed"]);
+        console.log(
+          "Simulated speech held a long caption and resumed after tensor inspection.",
+        );
+      }
       await p.close();
     }
     assert.deepEqual(errors, []);

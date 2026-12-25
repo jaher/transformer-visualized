@@ -5,7 +5,7 @@ import { tower } from "./tower.mjs";
 const v = (...p) => new Vector3(...p);
 // Reuse the district's angle of approach, then fit the whole lifted
 // instrument in the area left by the current caption and controls.
-export function tourView(world, model, stop, offset) {
+export function tourView(world, model, stop, offset, reading) {
   const { stage, view, block } = stop;
   const w = innerWidth,
     h = innerHeight;
@@ -38,6 +38,23 @@ export function tourView(world, model, stop, offset) {
   const left = side ? 14 : wide ? 180 : w > 760 ? 57 : 20;
   const rightEdge = side ? caption.left - 16 : w > 760 ? w - 74 : w - 20;
   const rect = { left, rightEdge, top: Math.min(top, bottom - 120), bottom };
+  if (reading) {
+    // The inspector can change height between operations. Frame for its
+    // maximum footprint so stepping through values never shakes the shot.
+    const landscape = w > 600 && h <= 630;
+    if (w > 760 || landscape) {
+      rect.left = wide ? 174 : 22;
+      rect.rightEdge =
+        document.querySelector("aside").getBoundingClientRect().left - 18;
+      rect.top = landscape ? 60 : wide ? 86 : 142;
+      rect.bottom = h - 17;
+    } else {
+      rect.left = 15;
+      rect.rightEdge = w - 15;
+      rect.top = 60;
+      rect.bottom = h * 0.42 - 12;
+    }
+  }
   const normal = offset.clone().normalize();
   return fitSubject(center, points, normal, w, h, rect, stage === 8 ? 13 : 6.8);
 }

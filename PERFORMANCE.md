@@ -630,3 +630,33 @@ One moving draw adds 540 triangles for the five 16-channel packets. The word tex
 | Fold overview | 60 | 2 | 2 | 10.1 |
 | Fold zoom | 60 | 12.3 | 18031 | 5.06 |
 | Fold inside | 59.8 | 18 | 14754 | 8.06 |
+
+## Inspect and resume a narrated operation
+
+Select Values to hold the tour and inspect a particular channel or output. Tests compared 1,177 displayed scalars with the decoder across all 65 operations. Maximum absolute error was 2.22 × 10⁻¹⁵. Pointer, keyboard, touch emulation and a virtual gamepad all resumed at the selected operation. A simulated speech service exercised interruption and long utterances. Speech cadence and physical controllers still depend on the device.
+
+The comparison replays the attention caption and normal wheel motion with the panel closed. Opening the panel pauses playback and reframes the selected instrument.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Live caption, 5 | Desktop detail | 60 | 4 | 542 | 31.53 |
+| Live caption, 5 | Desktop zoom | 55.7 | 20.8 | 25589 | 10 |
+| Live caption, 5 | Fold detail | 59.9 | 4 | 542 | 13.1 |
+| Live caption, 5 | Fold zoom | 60 | 21.8 | 25755 | 8.06 |
+| Inspectable caption, 5 | Desktop detail | 60.2 | 4 | 542 | 31.53 |
+| Inspectable caption, 5 | Desktop zoom | 59.9 | 20.8 | 25683 | 10 |
+| Inspectable caption, 5 | Fold detail | 60 | 4 | 542 | 13.1 |
+| Inspectable caption, 5 | Fold zoom | 60 | 21.8 | 25981 | 8.06 |
+
+In one trial the still desktop attention pose remained in preview at 709 × 443, with 21 draws and 25,912 triangles each frame. The exact matrix comparison picked up changes as small as 9 × 10⁻¹⁶ from converting the orbit coordinates. The lens now compares against the last accepted pose with a 10⁻¹⁰ tolerance. Slow inputs accumulate against that pose. The same 18-stop test that failed at seven stops now returns to 1360 × 850 and at most five draws at every stop.
+
+The standard flight comparison follows. The inside shot still misses the 60 FPS target by 2.5 FPS on desktop in this run.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 28.53 |
+| Desktop zoom | 59.9 | 9.2 | 13330 | 7 |
+| Desktop inside | 57.5 | 17 | 19178 | 10 |
+| Fold overview | 60.3 | 2 | 2 | 10.1 |
+| Fold zoom | 58.7 | 9.7 | 13531 | 5.06 |
+| Fold inside | 58.7 | 18 | 14773 | 8.06 |

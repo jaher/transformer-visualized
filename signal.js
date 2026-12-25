@@ -42,7 +42,7 @@ function explanation(step, cfg) {
       : "The decoder learned 20 word embeddings. Unseen tokens use the initial vector for that spelling."
     : "Normalized encoder output for cross-attention.";
 }
-export function signalView(panel, move, resume, token) {
+export function signalView(panel, move, resume, token, highlight = () => {}) {
   panel("Live tensor", template, true);
   const selector = $("packetLane");
   let channel = 0,
@@ -86,6 +86,8 @@ export function signalView(panel, move, resume, token) {
           b.setAttribute("aria-pressed", String(j === k));
         $("datum").textContent =
           (vector ? "C" + (k + 1) : model.vocab[k]) + " = " + row[k];
+        show.highlight = () => highlight(step, token, k);
+        show.highlight();
       };
       for (const [k, v] of row.entries()) {
         const b = document.createElement("button");

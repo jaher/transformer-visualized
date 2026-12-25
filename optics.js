@@ -316,11 +316,17 @@ return factor*(1.-focal.y*(1.-local)*.95);}
     receipt,
   ) {
     carry(receive(receipt) ?? trace);
-    const changed =
-      !prev.equals(camera.matrixWorld) ||
-      !priorProjection.equals(camera.projectionMatrix);
-    priorProjection.copy(camera.projectionMatrix);
-    prev.copy(camera.matrixWorld);
+    // OrbitControls round-trips spherical coordinates even at rest.
+    // Compare against the last rendered pose, so that slow inputs add
+    // up while round-off can't trap the lens in its motion preview.
+    let changed = !priorProjection.equals(camera.projectionMatrix);
+    for (let i = 0; i < 16 && !changed; i++)
+      changed =
+        Math.abs(prev.elements[i] - camera.matrixWorld.elements[i]) > 1e-10;
+    if (changed) {
+      priorProjection.copy(camera.projectionMatrix);
+      prev.copy(camera.matrixWorld);
+    }
     if (adaptive)
       quality = adaptiveQuality.observe(
         time - previous,

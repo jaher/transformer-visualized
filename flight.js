@@ -768,7 +768,7 @@ function go(i, instant = false, position = null, offset = null, view = null) {
     : null;
   if (guided) {
     unguided = { position, offset };
-    const shot = tourView(world, model, guided, offset);
+    const shot = tourView(world, model, guided, offset, tour.reading());
     if (shot) ({ position, offset } = shot);
   }
   world.fly(position, offset, instant);
@@ -846,14 +846,14 @@ function showMap() {
   });
 }
 $("#crumb").onclick = showMap;
-function panel(title, html, preserveRide = false) {
+function panel(title, html, preserveRide = false, preserveTour = false) {
   dismissMap();
   signal = null;
   world.selectChannel();
   world.outline();
   world.selectEdge(bank, solo);
   if (!preserveRide) finishRide();
-  tour.end();
+  if (!preserveTour) tour.end();
   $("aside").hidden = false;
   $("#heading").textContent = title;
   $("#content").innerHTML = html;
@@ -875,7 +875,11 @@ function close() {
     history.replaceState(null, "", "#flight/" + selected);
   }
 }
-$("#close").onclick = close;
+function dismissPanel() {
+  if (tour.reading()) tour.back();
+  else close();
+}
+$("#close").onclick = dismissPanel;
 $("#home").onclick = () => navigate(0);
 $("#sourceNav").onclick = () =>
   showBank(
@@ -1060,6 +1064,34 @@ $("form").onsubmit = (e) => {
     $("#phase").textContent = "Stopped";
   }
 };
+// Match the selected scalar to the instrument that produced it. The
+// 16-value mixture is still grouped by head before the output projection.
+function guideSelection(step, t, d) {
+  const head =
+    step.label.includes("Weighted values") || step.label.includes("Q · ")
+      ? Math.floor(d / 4)
+      : 0;
+  if (bridgeView) {
+    const query = bridgeView === "encoder" && !step.source ? 0 : t;
+    setLink(query, head, -1);
+  } else if (selected === 4) {
+    const edge = model.layers[step.layer].rows[t].heads[head];
+    world.selectEdge(
+      step.layer,
+      head,
+      t,
+      edge.weights.indexOf(Math.max(...edge.weights)),
+    );
+  } else if (selected === 8) {
+    world.outline(
+      step.values.length
+        ? -1
+        : model.ranking.findIndex((r) => r.token === model.vocab[d]),
+    );
+  } else if ([1, 3, 5, 6, 7].includes(selected)) {
+    world.selectChannel(t, selected === 5 ? head : d);
+  }
+}
 const tour = director({
   model: () => model,
   reset() {
@@ -1068,6 +1100,24 @@ const tour = director({
     build(undefined, true);
     clearSample();
     $("#phase").textContent = "●  Ready for input";
+  },
+  openTensor(move, resume) {
+    const display = signalView(
+      (_, html) => panel("Tour tensor", html, true, true),
+      move,
+      resume,
+      undefined,
+      guideSelection,
+    );
+    $("#resumeSignal").textContent = "▶ Resume tour";
+    $("#resumeSignal").focus({ preventScroll: true });
+    return display;
+  },
+  closeTensor() {
+    world.selectChannel();
+    world.outline();
+    $("aside").hidden = true;
+    $("#content").replaceChildren();
   },
   fly(step) {
     guided = step;
@@ -1153,7 +1203,7 @@ function jump(x, z) {
 const move = navigation(world, {
   home: () => navigate(0),
   inspect: () => $("#inspect").click(),
-  close,
+  close: dismissPanel,
   tour: () => $("#tour").click(),
   step: stepStage,
   map: showMap,
@@ -1286,7 +1336,7 @@ function tick(time) {
         scrubber.value = step;
     }
   }
-  world.compose(!$("aside").hidden && !current, time);
+  world.compose(!$("aside").hidden && !current && !tour.reading(), time);
   world.frame(time, p, encoding ? -11 : 0, trace, receipt);
   const wantCallouts =
     !current &&
@@ -1644,6 +1694,10 @@ canvas.onpointerleave = () => {
 };
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
+    if (tour.reading()) {
+      tour.back();
+      return;
+    }
     if (signal) {
       close();
       return;
@@ -1679,6 +1733,7 @@ window.addEventListener("keydown", (e) => {
 });
 
 $("#inspect").onclick = () => {
+  if (tour.active()) return tour.inspect();
   close();
   if (bridgeView && selectedLink) {
     const { cross, q, k, h } = selectedLink;

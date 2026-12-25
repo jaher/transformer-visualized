@@ -84,6 +84,56 @@ const assert = require("node:assert/strict");
       JSON.stringify(result),
     );
     console.log("22-frame stationary refinement", result);
+    // OrbitControls repeatedly converts a still view through spherical
+    // coordinates. Check that every camera pose returns to full detail
+    // while the separate operation packets continue to animate.
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+    const stopped = await p.evaluate(() => {
+      const el = (id) => document.getElementById(id);
+      const poses = [];
+      const proto = WebGL2RenderingContext.prototype;
+      let draws = 0;
+      for (const name of [
+        "drawArrays",
+        "drawArraysInstanced",
+        "drawElements",
+        "drawElementsInstanced",
+      ]) {
+        const call = proto[name];
+        proto[name] = function (...args) {
+          draws++;
+          return call.apply(this, args);
+        };
+      }
+      el("home").click();
+      advance(1700);
+      advance(220);
+      el("tour").click();
+      for (let i = 0; i < 18; i++) {
+        if (i) el("next").click();
+        advance(436);
+        advance(1300);
+        advance(180);
+        advance(360);
+        advance(100);
+        draws = 0;
+        for (let f = 0; f < 5; f++) advance(20);
+        poses.push({
+          stop: i + 1,
+          title: el("storytitle").textContent,
+          width: el("world").width,
+          draws: draws / 5,
+        });
+      }
+      return poses;
+    });
+    assert.deepEqual(errors, []);
+    assert.equal(new Set(stopped.map((s) => s.title)).size >= 8, true);
+    assert.deepEqual(
+      stopped.filter((p) => p.width !== 1360 || p.draws < 2 || p.draws > 5),
+      [],
+    );
+    console.log("All 18 tour stops returned to 1360px and ≤5 draws per frame.");
   } finally {
     await browser.close();
   }

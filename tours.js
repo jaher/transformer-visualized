@@ -1,14 +1,31 @@
 import { itinerary, snapshot } from "./story.mjs";
-export function director({ model, fly, reset, release, complete }) {
+export function director({
+  model,
+  fly,
+  reset,
+  release,
+  complete,
+  openTensor,
+  closeTensor,
+}) {
   const el = (id) => document.getElementById(id);
-  const talk = window.speechSynthesis;
+  const talk =
+    typeof SpeechSynthesisUtterance === "function" && window.speechSynthesis;
   let plan = [],
     index = 0,
     origin = 0,
     duration = 0,
-    held = null,
+    paused = false,
     voice = false,
-    previous;
+    previous,
+    reader,
+    steps,
+    elapsed = 0;
+  function clearVoice() {
+    if (!voice || !talk) return;
+    talk.cancel();
+    if (talk.paused) talk.resume();
+  }
   function speak() {
     if (!voice || !talk) return;
     talk.cancel();
@@ -21,15 +38,18 @@ export function director({ model, fly, reset, release, complete }) {
   function pause() {
     if (!plan.length) return;
     const now = performance.now();
-    if (held === null) {
-      held = now;
-      if (voice) talk.cancel();
+    if (reader) return back(true);
+    if (!paused) {
+      // Freeze the last frame that actually made it to the screen.
+      paused = true;
+      if (voice && talk.speaking) talk.pause();
     } else {
-      origin += now - held;
-      held = null;
-      speak();
+      origin = now - elapsed;
+      paused = false;
+      if (voice && talk.paused) talk.resume();
+      else speak();
     }
-    el("pause").textContent = held === null ? "Pause" : "Play";
+    el("pause").textContent = !paused ? "Pause" : "Play";
   }
   function visit(i) {
     if (i >= plan.length) {
@@ -38,7 +58,7 @@ export function director({ model, fly, reset, release, complete }) {
       if (sample) complete();
       return;
     }
-    if (voice) talk.cancel();
+    clearVoice();
     index = Math.max(0, i);
     const stop = plan[index];
     el("story").textContent = stop.caption;
@@ -53,15 +73,17 @@ export function director({ model, fly, reset, release, complete }) {
     el("next").textContent = index === plan.length - 1 ? "Finish" : "Next →";
     duration = Math.max(6800, stop.caption.split(" ").length * 375);
     origin = performance.now();
-    if (held !== null) held = origin;
+    elapsed = 0;
     show(snapshot(stop, 0).step);
     fly(stop);
-    if (held === null) speak();
+    if (!paused) speak();
   }
   function end() {
     if (!plan.length) return;
-    if (voice) talk?.cancel();
+    clearVoice();
+    if (reader) dismiss();
     plan = [];
+    steps = null;
     previous = null;
     el("narrator").hidden = true;
     el("tour").textContent = "Start tour";
@@ -70,10 +92,9 @@ export function director({ model, fly, reset, release, complete }) {
   function start() {
     reset();
     plan = itinerary(model(), el("route").value);
-    held = matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? performance.now()
-      : null;
-    el("pause").textContent = held === null ? "Pause" : "Play";
+    steps = plan.flatMap((stop) => stop.operations);
+    paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el("pause").textContent = !paused ? "Pause" : "Play";
     el("narrator").hidden = false;
     el("tour").textContent = "End tour";
     visit(0);
@@ -102,6 +123,40 @@ export function director({ model, fly, reset, release, complete }) {
       cells.append(cell);
     }
   }
+  function inspect() {
+    if (!plan.length) return;
+    if (reader) return back(true);
+    if (!paused) pause();
+    el("narrator").inert = true;
+    reader = openTensor(move, () => back(true));
+    fly(plan[index]);
+    reader(snapshot(plan[index], elapsed / duration), steps, model());
+  }
+  function move(delta) {
+    const op = snapshot(plan[index], elapsed / duration).step;
+    const next = steps[steps.indexOf(op) + delta];
+    if (!next) return;
+    const i = plan.findIndex((s) => s.operations.includes(next));
+    if (i !== index) visit(i);
+    const rows = plan[index].operations;
+    elapsed = ((rows.indexOf(next) + 0.35) * duration) / rows.length;
+    const frame = snapshot(plan[index], elapsed / duration);
+    show(frame.step);
+    reader(frame, steps, model());
+  }
+  function dismiss() {
+    reader = null;
+    closeTensor();
+    el("narrator").inert = false;
+  }
+  function back(play = false) {
+    if (!reader) return;
+    dismiss();
+    fly(plan[index]);
+    if (play) pause();
+    el("pause").focus({ preventScroll: true });
+  }
+  el("tourActivity").onclick = inspect;
   el("route").onchange = start;
   el("tour").hidden = false;
   el("tour").onclick = () => (plan.length ? end() : start());
@@ -110,36 +165,38 @@ export function director({ model, fly, reset, release, complete }) {
   el("pause").onclick = pause;
   el("voice").hidden = !talk;
   el("voice").onclick = () => {
+    if (voice) clearVoice();
     voice = !voice;
     el("voice").setAttribute("aria-pressed", voice);
     if (voice) speak();
-    else talk.cancel();
   };
   return {
     end,
     pause,
     active: () => plan.length > 0,
-    step: (delta) => visit(index + delta),
-    refocus: () => fly(plan[index]),
+    reading: () => !!reader,
+    inspect,
+    back,
+    step: (delta) => (reader ? move(delta) : visit(index + delta)),
+    refocus() {
+      fly(plan[index]);
+      reader?.highlight?.();
+    },
     delay(ms) {
-      if (plan.length && held === null) origin += ms;
+      if (plan.length && !paused) origin += ms;
     },
     tick(time) {
       if (!plan.length) return null;
-      if (
-        time - origin >= duration &&
-        held === null &&
-        (!voice || !talk?.speaking)
-      )
+      if (time - origin >= duration && !paused && (!voice || !talk?.speaking))
         visit(index + 1);
       if (!plan.length) return null;
-      const phase = Math.max(
-        0,
-        Math.min(1, ((held ?? time) - origin) / duration),
-      );
+      if (!paused) elapsed = Math.max(0, Math.min(duration, time - origin));
+      const phase = elapsed / duration;
       const frame = snapshot(plan[index], phase);
       show(frame.step);
-      el("stopProgress").style.transform = "scaleX(" + phase + ")";
+      const transform = "scaleX(" + phase + ")";
+      if (el("stopProgress").style.transform !== transform)
+        el("stopProgress").style.transform = transform;
       return frame;
     },
   };

@@ -8,6 +8,35 @@ export function navigation(world, actions) {
     lastYaw = 0;
   const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
   const typing = (e) => e.target.matches("input,select,textarea");
+  // A tour or playback tensor can be navigated without a pointer.
+  function tensorMove(x, y) {
+    const select = panel.querySelector("#packetLane");
+    if (!select || panel.hidden) return false;
+    if (y && select.options.length > 1) {
+      select.selectedIndex = clamp(
+        select.selectedIndex + y,
+        0,
+        select.options.length - 1,
+      );
+      select.dispatchEvent(new Event("change"));
+    }
+    const cells = [...panel.querySelectorAll("#flowCells button")];
+    const active = cells.findIndex(
+      (b) => b.getAttribute("aria-pressed") === "true",
+    );
+    const next = cells[clamp(active + x, 0, cells.length - 1)];
+    if (next) {
+      if (x) next.click();
+      next.focus({ preventScroll: true });
+      const r = next.getBoundingClientRect();
+      if (
+        r.top < panel.querySelector(".row").getBoundingClientRect().bottom ||
+        r.bottom > panel.getBoundingClientRect().bottom
+      )
+        next.scrollIntoView({ block: "center", behavior: "instant" });
+    }
+    return true;
+  }
   addEventListener("keydown", (e) => {
     if (typing(e) || e.metaKey || e.altKey || e.ctrlKey) return;
     if (e.defaultPrevented) return;
@@ -18,6 +47,17 @@ export function navigation(world, actions) {
       return;
     }
     if (actions.board()?.key(e.key)) {
+      e.preventDefault();
+      return;
+    }
+    if (
+      k.startsWith("arrow") &&
+      e.target.closest("#signal") &&
+      tensorMove(
+        Number(k === "arrowright") - Number(k === "arrowleft"),
+        Number(k === "arrowdown") - Number(k === "arrowup"),
+      )
+    ) {
       e.preventDefault();
       return;
     }
@@ -83,8 +123,13 @@ export function navigation(world, actions) {
         }
       } else {
         if (!panel.hidden) {
-          panel.scrollTop +=
-            ((held[13] ? 1 : 0) - (held[12] ? 1 : 0)) * dt * 415;
+          if (panel.querySelector("#packetLane")) {
+            const x = Number(once(15)) - Number(once(14));
+            const y = Number(once(13)) - Number(once(12));
+            if (x || y) tensorMove(x, y);
+          } else
+            panel.scrollTop +=
+              ((held[13] ? 1 : 0) - (held[12] ? 1 : 0)) * dt * 415;
           if (panel.querySelector(".neighbors") && (once(14) || once(15)))
             actions.step(once(14) ? -1 : 1);
         }

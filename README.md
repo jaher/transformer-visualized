@@ -25,6 +25,10 @@ After you pause typing for 220 ms, the model updates the scene and inspector. Ru
 
 The strip under the title shows the active operation. Mint and rose show the signs and magnitudes of the final token’s channels, then the 19 logits and probabilities in vocabulary order. The line below it tracks progress within the stop. Pause holds the operation while you look around. Press Play to resume from that point. With reduced motion, the tour starts paused. The route menu also offers shorter Attention and Generation tours. Finishing at Output samples a word.
 
+Select **Values** under the tour title, press **I** or use gamepad **A** to hold the displayed operation. Step through tensors with the panel arrows, brackets or bumpers. Selecting a scalar changes the corresponding instrument where a channel, head or output tower is available. With a value focused, use Left and Right for channels and Up and Down for tokens. The D-pad works the same way.
+
+**Resume tour** continues from the selected operation. Closing the inspector, Escape or gamepad B returns to the caption with playback paused. Voice playback depends on the speech service in the browser.
+
 ### Choose a destination
 
 Select the location name or press **M**. The camera flies above the same machine. Hover or move with arrow keys to highlight a district, then press Enter to fly to it. The adjacent list button opens its records. The numbers across all eleven lists add up to 256. Use the three block buttons or brackets to choose a layer. Escape restores the previous view.
@@ -178,6 +182,7 @@ node tests/checkpoint.cjs
 node tests/skyline.cjs
 node tests/sharing.cjs
 node tests/story.cjs
+node tests/tour-tensors.cjs
 TOUR=1 DETAIL=flight/0 node tests/profile.cjs http://localhost:8080/ tour
 SAMPLE=1 node tests/profile.cjs http://localhost:8080/ sample
 CHECKPOINT=Initial RIDE=1 node tests/profile.cjs http://localhost:8080/ initial

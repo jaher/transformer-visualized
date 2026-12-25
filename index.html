@@ -15,7 +15,7 @@
     </script>
     <title>Transformer Atlas</title>
     <link rel="icon" href="assets/logo.svg" />
-    <link rel="stylesheet" href="flight.css?v=timeline1" />
+    <link rel="stylesheet" href="flight.css?v=tourlens1" />
   </head>
   <body>
     <canvas
@@ -115,11 +115,17 @@
         ><small id="counter"></small>
       </div>
       <strong id="storytitle"></strong>
-      <div id="tourActivity">
+      <button
+        id="tourActivity"
+        type="button"
+        title="Pause and inspect the current operation"
+        aria-label="Inspect the current tour tensor"
+      >
         <span id="operation"></span
         ><span id="traceValues" aria-hidden="true"></span>
-        <div id="stopTrack"><div id="stopProgress"></div></div>
-      </div>
+        <span class="pickActivity">Values ↗</span
+        ><span id="stopTrack"><span id="stopProgress"></span></span>
+      </button>
       <p id="story" aria-live="polite"></p>
       <div class="strip">
         <button id="back" aria-label="Previous stop">←</button
@@ -231,6 +237,6 @@
         ><button class="primary" id="run"><i data-icon="play"></i>Run</button>
       </form>
     </footer>
-    <script type="module" src="assets/flight.js?v=timeline1"></script>
+    <script type="module" src="assets/flight.js?v=tourlens1"></script>
   </body>
 </html>

@@ -2309,3 +2309,70 @@ body:has(#narrator:not([hidden])) #prediction {
     width: min(96%, 390px);
   }
 }
+#narrator[inert] {
+  visibility: hidden;
+}
+#narrator #tourActivity {
+  width: 100%;
+  border-radius: 7px;
+  border: 0;
+  background: #111f32;
+  padding: 0 9px;
+  margin-top: 9px;
+  white-space: nowrap;
+}
+#tourActivity #traceValues {
+  margin-left: auto;
+}
+#tourActivity .pickActivity {
+  color: var(--mint);
+  margin-left: 6px;
+  padding-left: 12px;
+  border-left: 1px solid #3e5169;
+}
+#tourActivity #stopProgress {
+  display: block;
+}
+#narrator #tourActivity:hover,
+#narrator #tourActivity:focus-visible {
+  background: #19344a;
+}
+@media (max-width: 530px), (max-height: 630px) {
+  #narrator #tourActivity {
+    height: 32px;
+    padding: 0 6px;
+    margin-top: 5px;
+    gap: 5px;
+  }
+  #tourActivity #traceValues {
+    gap: 1px;
+  }
+  #tourActivity #traceValues i {
+    width: 3px;
+  }
+  #tourActivity .pickActivity {
+    padding-left: 6px;
+    margin-left: 0;
+  }
+}
+@media (max-width: 760px) {
+  body:has(#narrator[inert]) aside .row {
+    padding: 6px 13px;
+  }
+  body:has(#narrator[inert]) #stepDescription {
+    font-size: 12px;
+    line-height: 1.35;
+    margin-top: 8px;
+  }
+  body:has(#narrator[inert]) aside #content {
+    padding-block: 8px;
+  }
+}
+@media (min-width: 601px) and (max-height: 630px) {
+  body:has(#narrator[inert]) aside {
+    top: 57px;
+    bottom: auto;
+    max-height: calc(100dvh - 65px);
+    width: min(46%, 400px);
+  }
+}
