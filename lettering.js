@@ -24,13 +24,13 @@ export function lettering() {
   }
   function plaque(text, color, x, y, z, width, height, face = "front") {
     const left = (count % 4) * 256,
-      top = Math.floor(count / 4) * 56;
+      top = Math.floor(count / 4) * 52;
     count++;
-    if (top + 56 > canvas.height) throw Error("Label atlas is full");
-    const w = Math.min(244, (48 * width) / height),
+    if (top + 52 > canvas.height) throw Error("Label atlas is full");
+    const w = Math.min(244, (44 * width) / height),
       h = (w * height) / width;
     const cx = left + 128,
-      cy = top + 28;
+      cy = top + 26;
     ctx.fillStyle = color;
     let size = Math.floor(h * 0.76);
     ctx.font = "600 " + size + "px monospace";

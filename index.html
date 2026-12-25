@@ -15,7 +15,7 @@
     </script>
     <title>Transformer Atlas</title>
     <link rel="icon" href="assets/logo.svg" />
-    <link rel="stylesheet" href="flight.css?v=landmarks" />
+    <link rel="stylesheet" href="flight.css?v=dual2" />
   </head>
   <body>
     <canvas
@@ -52,6 +52,14 @@
       <div id="tip" hidden></div>
     </section>
     <div id="camera">
+      <button
+        id="sourceNav"
+        hidden
+        title="Encoder and cross-attention"
+        aria-label="Encoder and cross-attention"
+      >
+        ⇄
+      </button>
       <button
         id="inspect"
         aria-label="Tensor inspector"
@@ -140,6 +148,6 @@
         ><button class="primary" id="run"><i data-icon="play"></i>Run</button>
       </form>
     </footer>
-    <script type="module" src="assets/flight.js?v=landmarks"></script>
+    <script type="module" src="assets/flight.js?v=dual2"></script>
   </body>
 </html>

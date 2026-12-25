@@ -49,6 +49,8 @@ export function rotate(x, p) {
   });
 }
 export const defaults = {
+  architecture: "Decoder",
+  source: "A distant signal",
   attention: "MHA",
   position: "RoPE",
   norm: "RMSNorm",
@@ -81,14 +83,29 @@ export function decode(prompt, options = {}, previous = null) {
   const mla = cfg.attention === "MLA",
     groups = { GQA: 2, MQA: 1 }[cfg.attention] || 4;
   const reuse =
+    cfg.architecture !== "Encoder" &&
     previous &&
     JSON.stringify(previous.cfg) === JSON.stringify(cfg) &&
     previous.tokens.length === tokens.length - 1 &&
     previous.tokens.every((t, i) => tokens[i] === t)
       ? previous.tokens.length
       : 0;
+  const encoding = cfg.architecture === "Encoder";
+  const encoder =
+    cfg.architecture === "Encoder–decoder"
+      ? reuse
+        ? previous.encoder
+        : decode(cfg.source, {
+            ...cfg,
+            architecture: "Encoder",
+            mask: "Full",
+            precision: "FP32",
+            layout: "Dense",
+          })
+      : null;
   const layers = vec(3, (l) => {
-    const linear = (x, n, key) => project(x, n, l + "/" + key);
+    const linear = (x, n, key) =>
+      project(x, n, (encoding ? "source/" : "") + l + "/" + key);
     const pos = (x, i) => (cfg.position === "RoPE" ? rotate(x, i) : x);
     const old = previous?.layers[l];
     const store = allocate(
@@ -137,6 +154,16 @@ export function decode(prompt, options = {}, previous = null) {
         ),
       };
     });
+    // The source is fixed for all target positions. Cross-attention has
+    // four full heads and uses the complete final encoder representation.
+    const memory = encoder
+      ? reuse
+        ? old.memory
+        : encoder.context.map((state) => ({
+            K: vec(4, (h) => linear(state, 4, "crossK" + h)),
+            V: vec(4, (h) => linear(state, 4, "crossV" + h)),
+          }))
+      : null;
     const rows = cache.map(({ Q }, i) => {
       if (i < reuse) {
         const row = old.rows[i];
@@ -152,7 +179,7 @@ export function decode(prompt, options = {}, previous = null) {
       const heads = Q.map((q, h) => {
         const group = Math.floor((h * groups) / 4);
         const scores = cache.map(({ K }, j) =>
-          j > i || (cfg.mask === "Window 4" && i - j >= 4)
+          !encoding && (j > i || (cfg.mask === "Window 4" && i - j >= 4))
             ? -Infinity
             : dot(q, K[group]) / 2,
         );
@@ -167,8 +194,29 @@ export function decode(prompt, options = {}, previous = null) {
         16,
         "O",
       );
-      const residual = add(states[i], attention),
-        post = norm(residual, cfg.norm);
+      const selfResidual = add(states[i], attention);
+      let residual = selfResidual,
+        cross = null;
+      if (memory) {
+        const pre = norm(selfResidual, cfg.norm);
+        const heads = vec(4, (h) => {
+          const q = linear(pre.output, 4, "crossQ" + h);
+          const scores = memory.map((m) => dot(q, m.K[h]) / 2);
+          const weights = softmax(scores);
+          const value = vec(4, (d) =>
+            weights.reduce((sum, w, j) => sum + w * memory[j].V[h][d], 0),
+          );
+          return { q, scores, weights, value };
+        });
+        const update = linear(
+          heads.flatMap((h) => h.value),
+          16,
+          "crossO",
+        );
+        cross = { pre, heads, update };
+        residual = add(selfResidual, update);
+      }
+      const post = norm(residual, cfg.norm);
       const routing =
         cfg.mlp === "MoE" ? softmax(linear(post.output, 4, "router")) : [1];
       const expert = routing.indexOf(Math.max(...routing));
@@ -181,6 +229,8 @@ export function decode(prompt, options = {}, previous = null) {
       return {
         heads,
         attention,
+        selfResidual,
+        cross,
         residual,
         post,
         routing,
@@ -193,8 +243,18 @@ export function decode(prompt, options = {}, previous = null) {
       };
     });
     states = rows.map((r) => r.output);
-    return { cache, rows, store };
+    return { cache, rows, store, memory };
   });
+  if (encoding)
+    return {
+      tokens,
+      input,
+      cfg,
+      layers,
+      groups,
+      reuse,
+      context: states.map((x) => norm(x, cfg.norm).output),
+    };
   const final = norm(states.at(-1), cfg.norm),
     logits = linearOut(final.output, vocab.length);
   const probabilities = softmax(logits);
@@ -203,6 +263,7 @@ export function decode(prompt, options = {}, previous = null) {
     .sort((a, b) => b.p - a.p);
   return {
     tokens,
+    encoder,
     vocab,
     cfg,
     input,

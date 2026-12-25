@@ -4,6 +4,17 @@ export function itinerary(model) {
   function step(stage, x, y, z, title, caption, offset, block) {
     stops.push({ stage, x, y, z, title, caption, offset, block });
   }
+  if (model.encoder)
+    step(
+      0,
+      -1,
+      3,
+      -11,
+      "Encode the source",
+      model.encoder.tokens.length +
+        " source tokens interact in both directions. Every encoder position can see every other position. The final states feed all three decoder blocks.",
+      [-11, 13, 18],
+    );
   step(
     1,
     -13,
@@ -91,11 +102,24 @@ export function itinerary(model) {
       3.45,
       "Add the attention update",
       "Each head mixes its values using the softmax weights. Project the four concatenated results and add them to the original stream. Channel 1 becomes " +
-        row.residual[0].toFixed(3) +
+        row.selfResidual[0].toFixed(3) +
         ".",
       [-2, 3, 8],
       block,
     );
+    if (model.encoder)
+      step(
+        4,
+        x + 1.7,
+        3,
+        -5.3,
+        "Cross-attention",
+        "The decoder queries the encoder’s keys. The strongest source weight in head 1 is " +
+          (100 * Math.max(...row.cross.heads[0].weights)).toFixed(1) +
+          "%. Add the projected value mixture to the stream.",
+        [-5, 8, 6],
+        block,
+      );
     step(
       7,
       x + 4.9,

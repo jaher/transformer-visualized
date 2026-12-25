@@ -1,3 +1,4 @@
+import { sourceBank } from "./source.js";
 import { lettering } from "./lettering.js";
 import { optics } from "./optics.js";
 import * as T from "three";
@@ -20,7 +21,7 @@ export function engine(canvas) {
   controls.enableDamping = true;
   controls.dampingFactor = 0.13;
   controls.minDistance = 0.65;
-  controls.maxDistance = 72;
+  controls.maxDistance = 94;
   controls.zoomToCursor = true;
   const sun = new T.DirectionalLight(0xc6eaff, 2.15);
   sun.position.set(-6, 14, 5);
@@ -653,6 +654,18 @@ export function engine(canvas) {
       led(xx, h - 2.8, zz, 0.75, 0.105, 0.83, "#ffe2a6");
       glow(xx, h - 2.77, zz, 2.6, gold);
     });
+    if (model.encoder)
+      sourceBank(model, {
+        V,
+        box,
+        led,
+        glow,
+        line,
+        plaque,
+        zone,
+        seed,
+        colors,
+      });
     for (const { geo, mat, items } of batches.values()) {
       // On CPU rasterizers a separate tiny instance per LED or beam
       // costs more than drawing a single contiguous, indexed buffer.
@@ -850,7 +863,7 @@ export function engine(canvas) {
     marker.visible = !!entry;
     if (entry) marker.position.set(...entry.point);
   }
-  function frame(time, progress) {
+  function frame(time, progress, plane) {
     if (motion) {
       const { start, a, from, target, offset } = motion;
       const t = Math.min(1, Math.max(0, (time - start) / 1200)),
@@ -868,7 +881,7 @@ export function engine(canvas) {
       if (t === 1) motion = null;
     }
     controls.update();
-    lens.render(time, progress);
+    lens.render(time, progress, plane);
   }
   return {
     interrupt() {

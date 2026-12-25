@@ -85,3 +85,37 @@ assert.equal(decode("😄 + 𐐀").tokens.length, 3);
 console.log(
   "36 KV precision / position / sharing cases match dense and paged outputs",
 );
+const dual = { architecture: "Encoder–decoder", source: "Reach for the stars" };
+const seq = decode("we learn", dual);
+assert.equal(seq.encoder.context.length, 4);
+assert.notDeepEqual(
+  seq.logits,
+  decode("we learn", { ...dual, source: "Open the door" }).logits,
+);
+const seq2 = decode("we learn to", dual, seq);
+assert.equal(seq2.encoder, seq.encoder);
+assert.deepEqual(seq2.layers, decode("we learn to", dual).layers);
+for (const { rows } of seq.encoder.layers)
+  assert(rows[0].heads.every((h) => h.weights.at(-1) > 0));
+for (const { rows, memory } of seq.layers)
+  for (const row of rows) {
+    row.cross.heads.forEach(({ q, weights, scores, value }, h) => {
+      close(
+        weights.reduce((a, b) => a + b),
+        1,
+      );
+      weights.forEach((w, i) => close(scores[i], dot(q, memory[i].K[h]) / 2));
+      value.forEach((v, d) =>
+        close(
+          v,
+          weights.reduce((s, w, i) => s + w * memory[i].V[h][d], 0),
+        ),
+      );
+    });
+    row.residual.forEach((v, d) =>
+      close(v, row.selfResidual[d] + row.cross.update[d]),
+    );
+  }
+console.log(
+  "Bidirectional source, cross-attention and fixed source reuse passed",
+);

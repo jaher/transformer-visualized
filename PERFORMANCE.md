@@ -43,3 +43,16 @@ Shared station shelves and two-sided strips reduce the number of faces submitted
 | Desktop zoom | 58.7 | 14.1 | 24738 | 8.49 |
 | 344 × 790 | 59.9 | 2 | 2 | 10.10 |
 | Fold zoom | 58.9 | 12.7 | 21853 | 5.06 |
+
+With the optional encoder enabled, the default source has three tokens and the default decoder has five. Both banks use the same lens and lettering textures.
+
+| Architecture and view | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Decoder 1360 × 850 | 60.2 | 2 | 2 | 28.53 |
+| Decoder desktop zoom | 58.3 | 13.8 | 23997 | 8.49 |
+| Decoder 344 × 790 | 60.0 | 2 | 2 | 10.10 |
+| Decoder fold zoom | 60.0 | 12.8 | 22070 | 5.06 |
+| Both 1360 × 850 | 60.1 | 2 | 2 | 28.53 |
+| Both desktop zoom | 58.7 | 13.4 | 28178 | 8.49 |
+| Both 344 × 790 | 59.9 | 2 | 2 | 10.10 |
+| Both fold zoom | 60.0 | 13.3 | 28070 | 5.06 |

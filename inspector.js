@@ -55,10 +55,11 @@ export function inspect(
     "Residual",
     "Feed-forward",
     "Output",
+    ...(model.encoder ? ["Encoder", "Cross-attention"] : []),
   ];
   panel(
     "Tensor inspector",
-    '<div class="pickers"><select id="layer" aria-label="Block"></select><select id="token" aria-label="Token"></select><select id="head" aria-label="Head"></select></div><select id="section" aria-label="Operation"></select><dl id="data"></dl><small>Untrained decoder · ε = 0.00001 · hover a value for full precision.</small>',
+    '<div class="pickers"><select id="layer" aria-label="Block"></select><select id="token" aria-label="Token"></select><select id="head" aria-label="Head"></select></div><select id="section" aria-label="Operation"></select><select id="sourceToken" aria-label="Source token" hidden></select><dl id="data"></dl><small>Untrained decoder · ε = 0.00001 · hover a value for full precision.</small>',
   );
   const select = (id, values, index) => {
     const el = document.getElementById(id);
@@ -75,7 +76,22 @@ export function inspect(
     ),
     h = select("head", ["Head 1", "Head 2", "Head 3", "Head 4"], head),
     s = select("section", sections, Math.max(0, sections.indexOf(section)));
+  const source = select(
+    "sourceToken",
+    (model.encoder?.tokens || []).map(
+      (v, i) => "Source " + (i + 1) + " · " + v,
+    ),
+    model.encoder ? model.encoder.tokens.length - 1 : 0,
+  );
   function draw() {
+    source.hidden = !["Encoder", "Cross-attention"].includes(s.value);
+    t.disabled = s.value === "Encoder" || s.value === "Output";
+    h.disabled = ![
+      "Attention",
+      "KV cache",
+      "Cross-attention",
+      "Encoder",
+    ].includes(s.value);
     const i = t.selectedIndex,
       j = h.selectedIndex,
       k = l.selectedIndex;
@@ -87,6 +103,35 @@ export function inspect(
     const norm = model.cfg.norm;
     let html = "";
     switch (s.value) {
+      case "Encoder": {
+        const enc = model.encoder.layers[k],
+          idx = source.selectedIndex,
+          r = enc.rows[idx],
+          head = r.heads[j];
+        html =
+          vector("Source query", enc.cache[idx].Q[j]) +
+          vector("Full scores · all positions", head.scores) +
+          vector("Bidirectional weights", head.weights) +
+          vector("Value mixture", head.value) +
+          vector("After attention", r.residual) +
+          vector("Block output", r.output) +
+          vector("Final source memory", model.encoder.context[idx]);
+        break;
+      }
+      case "Cross-attention": {
+        const head = row.cross.heads[j],
+          m = model.layers[k].memory[source.selectedIndex];
+        html =
+          vector("Decoder Q", head.q) +
+          vector("Encoder K", m.K[j]) +
+          vector("Encoder V", m.V[j]) +
+          vector("QKᵀ / √4", head.scores) +
+          vector("Weights over source", head.weights) +
+          vector("Context", head.value) +
+          vector("Cross update", row.cross.update) +
+          vector("Residual", row.residual);
+        break;
+      }
       case "Input":
         html =
           vector("Embedding input · " + model.cfg.position, model.input[i]) +
@@ -168,7 +213,11 @@ export function inspect(
         html =
           vector("x", x) +
           vector("Attention", row.attention) +
-          vector("r = x + attention", row.residual) +
+          vector("x + self-attention", row.selfResidual) +
+          (row.cross
+            ? vector("Cross update", row.cross.update) +
+              vector("r after cross-attention", row.residual)
+            : "") +
           vector("MLP", row.down) +
           vector("y = r + MLP", row.output);
         break;

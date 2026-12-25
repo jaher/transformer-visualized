@@ -15,6 +15,7 @@ export function optics(renderer, scene, camera, controls) {
     pixel: { value: new T.Vector2() },
     clock: { value: 0 },
     sweep: { value: -60 },
+    plane: { value: 0 },
     eye: { value: camera.matrixWorld },
     projectInv: { value: camera.projectionMatrixInverse },
     still: { value: film.texture },
@@ -30,7 +31,7 @@ export function optics(renderer, scene, camera, controls) {
         depthTest: false,
         vertexShader:
           "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",
-        fragmentShader: `varying vec2 v;uniform sampler2D source,depthMap,bloom,still;uniform float focus,clock,sweep;uniform vec2 pixel;uniform mat4 eye,projectInv;
+        fragmentShader: `varying vec2 v;uniform sampler2D source,depthMap,bloom,still;uniform float focus,clock,sweep,plane;uniform vec2 pixel;uniform mat4 eye,projectInv;
  ${code}`,
       }),
     );
@@ -90,8 +91,8 @@ export function optics(renderer, scene, camera, controls) {
  float z=texture2D(depthMap,v).r;
  vec4 local=projectInv*vec4(v*2.-1.,z*2.-1.,1.);
  vec3 p=(eye*(local/local.w)).xyz;
- float energy=exp(-1.55*abs(sweep-p.x))*step(abs(p.z),4.5);
- float inMachine=step(abs(p.z),4.5)*step(abs(p.x),16.)*step(abs(p.y),6.);
+ float energy=exp(-1.55*abs(sweep-p.x))*step(abs(p.z-plane),4.5);
+ float inMachine=step(abs(p.z-plane),4.5)*step(abs(p.x),16.)*step(abs(p.y),6.);
  c*=1.-.44*inMachine*smoothstep(.7,2.,p.x-sweep);
  c+=energy*(.5*c+vec3(.085,.19,.21));
  }
@@ -106,15 +107,16 @@ export function optics(renderer, scene, camera, controls) {
     depthWrite: false,
     depthTest: false,
     blending: T.AdditiveBlending,
-    vertexShader: `uniform float clock,sweep;uniform vec2 resolution;attribute vec4 path;attribute vec3 tint;varying vec3 color;
+    vertexShader: `uniform float clock,sweep,plane;uniform vec2 resolution;attribute vec4 path;attribute vec3 tint;varying vec3 color;
  void main(){
  vec3 p=position;float phase=fract(clock*path.z+path.w);
  if(path.x==0.){p.x=-14.+phase*28.;p.y+=.08*sin(6.28*phase+path.w);}
  else if(path.x==1.){p.z=mix(position.z,path.y,phase);p.y+=sin(phase*3.14159)*(1.5+abs(path.y-position.z)*.75);}
  else if(path.x==2.){p.y+=phase*path.y;}
  else if(path.x==4.){p.x=-12.+phase*24.;p.y+=.04+.16*sin(phase*37.699);p.z*=2.6+1.64*pow(abs(sin(phase*18.84956)),2.);}
+ else if(path.x==5.){p.z=-7.1+4.4*phase;p.y=3.-2.3*phase+(1.+3.85*path.y)*sin(phase*3.14159);}
  else{p.y+=2.*phase;}
- float wake=exp(-abs(sweep-p.x));
+ float wake=exp(-abs(sweep-p.x))*step(abs(p.z-plane),6.);
  color=tint*(.58+1.8*wake)*(.5+.5*sin(3.14159*phase));
  vec4 eye=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*eye;
@@ -156,7 +158,7 @@ export function optics(renderer, scene, camera, controls) {
     }
     dirty = true;
   }
-  function render(time, progress) {
+  function render(time, progress, plane) {
     const changed = !prev.equals(camera.matrixWorld);
     prev.copy(camera.matrixWorld);
     if (changed && wasMoving && quality > 0.62) {
@@ -191,6 +193,7 @@ export function optics(renderer, scene, camera, controls) {
       dirty = false;
       wasMoving = moving;
     }
+    uniforms.plane.value = plane;
     uniforms.sweep.value = progress == null ? -50 : -14 + progress * 28;
     uniforms.clock.value = time * 0.001;
     renderer.render(playback, camera);

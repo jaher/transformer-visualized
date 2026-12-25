@@ -19,6 +19,9 @@ Run plays the forward pass. The loop button feeds each sample back. Tour caption
 
 ## The demonstration model
 
+Select **Model → Encoder–decoder** or [open both stacks](https://jaher.github.io/transformer-visualized/#flight/dual). Enter a separate source and choose **Encode source**. Three bidirectional encoder blocks feed each decoder block through full four-head cross-attention between self-attention and the MLP. The source and projected memory are reused on prefix extension. The storage readout covers decoder self-attention only. The model draws the final source and target queries in the extra bank. The inspector exposes every source and target position.
+
+
 The browser computes three pre-normalized blocks, four heads of width four, 16 residual channels and a 32-channel SwiGLU expansion. The last 16 word and punctuation tokens form the context. Seeded, untrained weights project to 19 output words. Samples demonstrate categorical decoding. They have no trained language quality.
 
 RoPE operates on query and key pairs. MHA, GQA and MQA provide four, two and one KV groups respectively. The simplified MLA path stores four latent channels and reconstructs per-head K and V. MoE takes the highest-probability expert of four and multiplies its result by the routing probability. The window mask limits each query to four positions including itself.
@@ -49,6 +52,8 @@ node tests/picking.cjs
 node tests/flight.cjs
 node tests/navigation.cjs
 node tests/cache.cjs
+node tests/dual.cjs
+node tests/layout.cjs
 node tests/profile.cjs http://localhost:8080/ local
 ```
 

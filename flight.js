@@ -104,7 +104,7 @@ function memory() {
   const store = model.layers[0].store;
   $("#bytes").textContent =
     store.bytes * 3 +
-    " bytes allocated across 3 KV stores · " +
+    " bytes allocated across 3 decoder self-attention KV stores · " +
     store.pages.length +
     " " +
     (store.pages.length === 1 ? "page" : "pages") +
@@ -116,6 +116,7 @@ function build(previous) {
   activePrompt = prompt.value.trim();
   model = decode(activePrompt, cfg, previous);
   world.build(model);
+  $("#sourceNav").hidden = !model.encoder;
   memory();
   if (!$("aside").hidden && $("#layer"))
     inspect(
@@ -148,6 +149,15 @@ const shots = [
 ];
 function go(i, instant = false, position = null, offset = null) {
   selected = i;
+  if (!i && model.encoder && !position) {
+    position = V(-1, innerWidth < 700 ? 1.3 : -0.65, -5.2);
+    offset =
+      innerWidth < 700
+        ? V(-69, 41, 4)
+        : V(-21, 27, 39).multiplyScalar(
+            Math.max(0.9, (1.5 * innerHeight) / innerWidth),
+          );
+  }
   $("#browse").textContent =
     districts[i] + " · " + entries.filter((e) => e.stage === i).length + " ↗";
   const [name, x] = stages[i];
@@ -160,6 +170,15 @@ function go(i, instant = false, position = null, offset = null) {
       " tokens · " +
       entries.length +
       " entries";
+  if (!i && model.encoder) {
+    $("#crumb").textContent = "Encoder–decoder";
+    $("#meta").textContent =
+      "3 + 3 blocks · " +
+      model.encoder.tokens.length +
+      " source · " +
+      model.tokens.length +
+      " target";
+  }
   $("#map")
     .querySelectorAll("button")
     .forEach((b, j) => b.classList.toggle("active", i === j));
@@ -208,6 +227,8 @@ function close() {
 }
 $("#close").onclick = close;
 $("#home").onclick = () => navigate(0);
+$("#sourceNav").onclick = () =>
+  showBank(location.hash === "#flight/encoder" ? "cross" : "encoder");
 $("#plus").onclick = () => zoom(0.77);
 $("#minus").onclick = () => zoom(1.3);
 $("#help").onclick = () =>
@@ -217,6 +238,7 @@ $("#help").onclick = () =>
   );
 $("#settings").onclick = () => {
   const choices = {
+    architecture: ["Decoder", "Encoder–decoder"],
     attention: ["MHA", "GQA", "MQA", "MLA"],
     position: ["RoPE", "Sinusoidal", "None"],
     norm: ["RMSNorm", "LayerNorm"],
@@ -252,14 +274,34 @@ $("#settings").onclick = () => {
           "</select></label>",
       )
       .join("") +
-      '<p id="bytes"></p><button id="vault">View KV cache ↗</button><p>Fixed untrained weights. The last 16 tokens are used. MLA demonstrates low-rank KV projection. MoE uses top-1 routing.</p>',
+      '<div id="sourceForm" hidden><label>Source<input id="sourceText" maxlength="180" aria-label="Source sequence"></label><button id="applySource">Encode source</button><button id="bridge">Cross-attention</button></div><p id="bytes"></p><button id="vault">View KV cache ↗</button><p>Fixed untrained weights. The last 16 tokens are used. MLA demonstrates low-rank KV projection. MoE uses top-1 routing.</p>',
   );
+  $("#sourceForm").hidden = !model.encoder;
+  $("#sourceText").value = cfg.source;
+  $("#applySource").onclick = () => {
+    cfg.source = $("#sourceText").value;
+    build();
+    showBank("encoder");
+  };
+  $("#bridge").onclick = () => showBank("cross");
   $("#vault").onclick = () => navigate(5);
   memory();
   document.querySelectorAll("#content select").forEach(
     (s) =>
       (s.onchange = () => {
         cfg[s.id] = s.value;
+        if (s.id === "architecture") {
+          $("#sourceForm").hidden = cfg.architecture === "Decoder";
+          stop();
+          build();
+          go(0);
+          history.replaceState(
+            null,
+            "",
+            model.encoder ? "#flight/dual" : "#flight/0",
+          );
+          return;
+        }
         if (start !== null) run();
         else {
           build();
@@ -305,7 +347,7 @@ const tour = director({
     const dist = V(...step.offset).multiplyScalar(innerWidth < 700 ? 1.55 : 1);
     go(step.stage, false, target, dist);
     $("#meta").textContent =
-      "Decoder / " +
+      (step.z < -8 ? "Encoder / " : "Decoder / ") +
       (step.block ? "Block " + step.block + " / " : "") +
       stages[step.stage][0];
     history.replaceState(
@@ -359,6 +401,11 @@ window.onresize = () => {
   world.resize();
   if (tour.active()) tour.refocus();
   else if (current) focusNode(current);
+  else if (
+    model.encoder &&
+    ["#flight/encoder", "#flight/cross"].includes(location.hash)
+  )
+    showBank(location.hash.split("/")[1]);
   else go(selected);
 };
 let lastCheck = 0,
@@ -366,9 +413,18 @@ let lastCheck = 0,
   count = 0;
 function tick(time) {
   move(time);
-  let p = tour.tick(time);
-  if (start !== null) {
-    p = Math.max(0, (time - start) / 8000);
+  let p = tour.tick(time),
+    encoding = model.encoder && tour.active() && world.controls.target.z < -8;
+  const prefill = model.encoder && !model.reuse ? 3200 : 0;
+  const elapsed = Math.max(0, time - start);
+  if (model.encoder && start !== null && elapsed < prefill) {
+    encoding = true;
+    p = Math.max(0, elapsed / prefill);
+    $("#phase").textContent =
+      "Encoder · block " + Math.min(3, 1 + Math.floor(p * 3));
+    $("#readout").textContent = model.encoder.tokens.join(" · ");
+  } else if (start !== null) {
+    p = Math.max(0, (elapsed - prefill) / 8000);
     const cursor = Math.min((timeline.length - 1) * p, timeline.length - 1);
     const i = Math.floor(cursor),
       [ax, stage] = timeline[i],
@@ -379,33 +435,47 @@ function tick(time) {
       $("#phase").textContent = stage;
       const l = Math.min(2, Math.max(0, Math.floor((i - 2) / 6)));
       const row = model.layers[l].rows.at(-1);
-      $("#readout").textContent = stage.includes("Attention")
-        ? "Head 1 · " +
-          row.heads[0].weights.map((v) => (v * 100).toFixed(1) + "%").join("  ")
-        : stage.includes("KV")
-          ? model.cfg.precision +
-            " · " +
-            model.layers[l].store.bytes +
-            " B · " +
-            model.reuse +
-            " reused tokens"
-          : stage.includes("Feed")
-            ? model.cfg.mlp +
-              " · 16 → 32 → 16" +
-              (row.routing.length > 1 ? " · Expert " + (row.expert + 1) : "")
-            : stage.includes("Residual")
-              ? "Channel 1 · " +
-                ((i - 2) % 6 === 3 ? row.residual : row.output)[0].toFixed(4)
-              : stage.includes("Norm")
-                ? model.cfg.norm +
-                  " · RMS " +
-                  model.layers[l].cache.at(-1).pre.rms.toFixed(4)
-                : sweep >= 12
-                  ? model.ranking
-                      .slice(0, 3)
-                      .map((r) => r.token + " " + (100 * r.p).toFixed(1) + "%")
-                      .join(" · ")
-                  : model.tokens.join("  ·  ");
+      $("#readout").textContent =
+        model.encoder && stage.includes("Residual") && (i - 2) % 6 === 3
+          ? "Cross · " +
+            row.cross.heads[0].weights
+              .map((v) => (100 * v).toFixed(1) + "%")
+              .join(" ")
+          : stage.includes("Attention")
+            ? "Head 1 · " +
+              row.heads[0].weights
+                .map((v) => (v * 100).toFixed(1) + "%")
+                .join("  ")
+            : stage.includes("KV")
+              ? model.cfg.precision +
+                " · " +
+                model.layers[l].store.bytes +
+                " B · " +
+                model.reuse +
+                " reused tokens"
+              : stage.includes("Feed")
+                ? model.cfg.mlp +
+                  " · 16 → 32 → 16" +
+                  (row.routing.length > 1
+                    ? " · Expert " + (row.expert + 1)
+                    : "")
+                : stage.includes("Residual")
+                  ? "Channel 1 · " +
+                    ((i - 2) % 6 === 3 ? row.residual : row.output)[0].toFixed(
+                      4,
+                    )
+                  : stage.includes("Norm")
+                    ? model.cfg.norm +
+                      " · RMS " +
+                      model.layers[l].cache.at(-1).pre.rms.toFixed(4)
+                    : sweep >= 12
+                      ? model.ranking
+                          .slice(0, 3)
+                          .map(
+                            (r) => r.token + " " + (100 * r.p).toFixed(1) + "%",
+                          )
+                          .join(" · ")
+                      : model.tokens.join("  ·  ");
     }
     if (cursor >= timeline.length - 1) {
       emit();
@@ -413,15 +483,18 @@ function tick(time) {
       else stop();
     }
   }
-  $("#progress div").style.width = Math.min(100, Math.max(0, p * 100)) + "%";
-  world.frame(time, p);
+  const fraction = start !== null ? Math.max(0, elapsed / (8000 + prefill)) : p;
+  $("#progress div").style.width =
+    Math.min(100, Math.max(0, fraction * 100)) + "%";
+  world.frame(time, p, encoding ? -11 : 0);
   updateLabels();
   if (
     !current &&
     !tour.active() &&
     start === null &&
     $("aside").hidden &&
-    selected === 0
+    selected === 0 &&
+    !model.encoder
   )
     $("#labels").hidden = false;
   else $("#labels").hidden = true;
@@ -510,6 +583,9 @@ function focusNode(entry, instant = false) {
   world.highlight(entry);
 }
 const switches = {
+  "encoder-decoder": ["architecture", "Encoder–decoder"],
+  "decoder-only": ["architecture", "Decoder"],
+  "cross-attention": ["architecture", "Encoder–decoder"],
   "scaled-dot-product-mha": ["attention", "MHA"],
   gqa: ["attention", "GQA"],
   mqa: ["attention", "MQA"],
@@ -591,7 +667,9 @@ function openNode(entry, instant = false) {
     tryIt.onclick = () => {
       cfg[setting] = value;
       build();
-      navigate(stage);
+      if (setting === "architecture" && raw.id === "cross-attention")
+        showBank("cross");
+      else navigate(stage);
       $("#phase").textContent = value + " active";
     };
     $("#nearby").after(tryIt);
@@ -600,8 +678,22 @@ function openNode(entry, instant = false) {
 function navigate(i) {
   close();
   go(i);
-  if (location.hash !== "#flight/" + i)
-    history.pushState(null, "", "#flight/" + i);
+  const next = "#flight/" + (!i && model.encoder ? "dual" : i);
+  if (location.hash !== next) history.pushState(null, "", next);
+}
+function showBank(which, instant = false) {
+  close();
+  const source = which === "encoder";
+  go(
+    source ? 0 : 4,
+    instant,
+    source ? V(-0.7, 3, -11) : V(-0.8, 3, -5.2),
+    source ? V(-9, 12, 15) : V(-9, 6, 0.4),
+  );
+  $("#crumb").textContent = source ? "Encoder" : "Cross-attention";
+  $("#meta").textContent =
+    "Source / " + model.encoder.tokens.length + " tokens · 4 heads";
+  history.replaceState(null, "", "#flight/" + which);
 }
 function route(instant = false) {
   tour.end();
@@ -609,6 +701,15 @@ function route(instant = false) {
   current = null;
   world.highlight(null);
   $("aside").hidden = true;
+  if (path === "flight" && ["encoder", "cross", "dual"].includes(id)) {
+    if (!model.encoder) {
+      cfg.architecture = "Encoder–decoder";
+      build();
+    }
+    if (id === "dual") go(0, instant);
+    else showBank(id, instant);
+    return;
+  }
   const entry = path === "node" && entries.find((x) => x.id === id);
   if (entry) openNode(entry, instant);
   else if (
@@ -648,7 +749,7 @@ canvas.addEventListener("pointerup", (e) => {
       model,
       panel,
       hit.l,
-      hit.token,
+      Math.min(model.tokens.length - 1, hit.token),
       hit.head,
       hit.caption === "KV cache" ? "KV cache" : hit.section,
     );
@@ -702,11 +803,15 @@ $("#inspect").onclick = () => {
     Math.max(0, Math.min(2, Math.floor((world.controls.target.x + 10) / 7))),
     model.tokens.length - 1,
     0,
-    selected === 5 || selected === 10
-      ? "KV cache"
-      : !selected || selected === 2
-        ? "Attention"
-        : stages[selected][0],
+    model.encoder && location.hash === "#flight/encoder"
+      ? "Encoder"
+      : model.encoder && location.hash === "#flight/cross"
+        ? "Cross-attention"
+        : selected === 5 || selected === 10
+          ? "KV cache"
+          : !selected || selected === 2
+            ? "Attention"
+            : stages[selected][0],
   );
 };
 
@@ -737,11 +842,25 @@ function updateLabels() {
   if (lastPose === pose) return;
   lastPose = pose;
   let previous = 0;
+  const obstacles = ["#map", "#hud", "#camera", "#mini"].map((q) =>
+    $(q).getBoundingClientRect(),
+  );
   for (const { b, anchor } of landmarks) {
     const a = anchor.clone().project(world.camera);
-    const x = (1 + a.x) * innerWidth * 0.5,
-      y = (1 - a.y) * innerHeight * 0.5;
+    const anchorX=(1+a.x)*innerWidth*.5, y=(1-a.y)*innerHeight*.5;
+    let x=anchorX
+    for(const r of obstacles){
+      if(r.right>x-64&&r.left<x+64&&r.top<y-22&&r.bottom>y-63&&r.right+64-x<64)x=r.right+64
+    }
+    b.style.setProperty("--shift", (anchorX-x)+"px")
     b.hidden =
+      obstacles.some(
+        (r) =>
+          r.right > x - 64 &&
+          r.left < x + 64 &&
+          r.top < y - 22 &&
+          r.bottom > y - 63,
+      ) ||
       x < previous + 128 ||
       x < 188 ||
       x > innerWidth - 115 ||
