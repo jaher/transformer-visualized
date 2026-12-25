@@ -491,3 +491,157 @@ body:has(aside:not([hidden])) #camera {
   padding: 5px;
   font: 13px monospace;
 }
+#mini {
+  position: fixed;
+  left: 3%;
+  bottom: 5%;
+  height: 61px;
+  width: 184px;
+  padding: 4px 6px;
+  background: #0b1423d9;
+}
+#mini svg {
+  width: 100%;
+  height: 100%;
+}
+#narrator {
+  position: fixed;
+  bottom: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 14px 20px 18px;
+  background: #0b1525f7;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  width: min(580px, 95%);
+  box-shadow: 0 12px 40px #0007;
+}
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.strip button,
+.strip select {
+  height: 34px;
+  font-size: 13px;
+}
+.strip small {
+  color: var(--mint);
+}
+#storytitle {
+  display: block;
+  margin-top: 12px;
+  font-size: 18px;
+}
+#story {
+  margin: 6px 0 14px;
+  line-height: 1.48;
+  color: #ccdaee;
+}
+#next {
+  margin-left: auto;
+}
+button:disabled {
+  opacity: 0.45;
+}
+body:has(#narrator:not([hidden])) :is(footer, #browse) {
+  display: none;
+}
+@media (max-width: 1080px) {
+  #mini {
+    width: 130px;
+    height: 46px;
+    top: 110px;
+    left: auto;
+    right: 3%;
+  }
+  #search {
+    max-width: 19vw;
+  }
+}
+@media (max-width: 890px) {
+  .tools span {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  #mini {
+    width: 88px;
+    height: 35px;
+    top: calc(12% + 53px);
+  }
+  #tour {
+    font-size: 12px;
+  }
+  #narrator {
+    padding: 10px 14px;
+    font-size: 13px;
+    bottom: 1%;
+  }
+  #narrator button,
+  #route {
+    padding: 0 9px;
+  }
+  #storytitle {
+    margin-top: 7px;
+    font-size: 16px;
+  }
+  #story {
+    margin: 5px 0 9px;
+  }
+  body:has(#narrator:not([hidden])) nav {
+    visibility: hidden;
+  }
+}
+@media (max-width: 470px) {
+  .brand b,
+  .tools a {
+    display: none;
+  }
+  .brand {
+    letter-spacing: -0.4px;
+  }
+}
+@media (max-height: 630px) {
+  #narrator {
+    left: auto;
+    right: 1%;
+    transform: none;
+    width: 43%;
+    font-size: 12px;
+    padding: 9px;
+  }
+  #narrator button,
+  #route {
+    font-size: 11px;
+    padding: 0 7px;
+  }
+  #mini {
+    top: 85px;
+  }
+  body:has(#narrator:not([hidden])) #camera {
+    display: none;
+  }
+}
+.detail-view #hud {
+  background: linear-gradient(100deg, #030914f0, #030914ab 76%, transparent);
+  padding: 12px 44px 12px 12px;
+  margin: -12px;
+  border-radius: 10px;
+}
+.detail-view nav button {
+  background: #091321dc;
+}
+.detail-view nav button.active {
+  background: #1a304b;
+}
+@media (max-width: 760px) {
+  .detail-view #hud {
+    padding-right: 12px;
+  }
+  .detail-view #meta {
+    font-size: 9px;
+  }
+}

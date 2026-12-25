@@ -1,3 +1,5 @@
+import { navigation } from "./navigation.js";
+import { director } from "./tours.js";
 import { inspect } from "./inspector.js";
 import { load, districts } from "./stations.mjs";
 import { engine, V } from "./engine.js";
@@ -38,10 +40,23 @@ const stages = [
   ["Training", 7, "#ff94ab"],
   ["Quantization", 10.5, "#ffb986"],
 ];
-const entries = await load();
+const entries = await load().catch((error) => {
+  $("#boot").firstChild.textContent =
+    "Could not load the four data files. Reload or ";
+  throw error;
+});
+function createWorld() {
+  try {
+    return engine($("#world"));
+  } catch (error) {
+    $("#boot").firstChild.textContent =
+      "WebGL 2 is unavailable. Enable acceleration or ";
+    throw error;
+  }
+}
 let current;
 const cfg = { ...defaults },
-  world = engine($("#world")),
+  world = createWorld(),
   prompt = $("#prompt");
 let model,
   start = null,
@@ -67,22 +82,45 @@ function build(previous) {
     entries.length +
     " entries";
 }
-function go(i, instant = false) {
+const shots = [
+  null,
+  [-7, 8, 6],
+  [-7, 3, 8],
+  [-7, 4, 10],
+  [-7, 8, 5],
+  [-2, 1, 7],
+  [-3, 4, 9],
+  [-5, 7, 9],
+  [7, 6, 12],
+  [-2, 1, 8],
+  [-2, 1, 6],
+];
+function go(i, instant = false, position = null, offset = null) {
   selected = i;
   $("#browse").textContent =
     districts[i] + " · " + entries.filter((e) => e.stage === i).length + " ↗";
   const [name, x] = stages[i];
+  document.body.classList.toggle("detail-view", !!i);
   $("#crumb").textContent = i ? name : "Decoder stack";
+  $("#meta").textContent = i
+    ? "Decoder / " + name + " · " + model.tokens.length + " tokens"
+    : "3 layers · 4 heads · " +
+      model.tokens.length +
+      " tokens · " +
+      entries.length +
+      " entries";
   $("#map")
     .querySelectorAll("button")
     .forEach((b, j) => b.classList.toggle("active", i === j));
   world.fly(
-    V(x, i === 5 ? -2 : i >= 9 ? -3.6 : i === 4 ? 1.65 : -0.25, i >= 9 ? 4 : 0),
-    i
-      ? V(i === 4 ? -2 : -4, i === 5 ? 0.4 : 5, 12).multiplyScalar(
-          innerWidth < 700 ? 1.5 : 1,
-        )
-      : null,
+    position ??
+      V(
+        x,
+        i === 5 ? -2 : i >= 9 ? -3.6 : i === 4 ? 2.25 : i === 8 ? 1 : -0.25,
+        i >= 9 ? 4 : i === 5 || i === 6 ? 3.55 : 0,
+      ),
+    offset ??
+      (i ? V(...shots[i]).multiplyScalar(innerWidth < 700 ? 1.5 : 1) : null),
     instant,
   );
 }
@@ -96,17 +134,20 @@ stages.forEach(([name, x, c], i) => {
   $("#map").append(b);
 });
 function zoom(f) {
+  world.interrupt();
   const t = world.controls.target;
   world.camera.position.sub(t).multiplyScalar(f).add(t);
   world.controls.update();
 }
 function panel(title, html) {
+  tour.end();
   $("aside").hidden = false;
   $("#heading").textContent = title;
   $("#content").innerHTML = html;
   $("aside").scrollTop = 0;
 }
 function close() {
+  tour.end();
   $("aside").hidden = true;
   if (current) {
     current = null;
@@ -121,7 +162,7 @@ $("#minus").onclick = () => zoom(1.3);
 $("#help").onclick = () =>
   panel(
     "Flight controls",
-    "Drag to orbit. Right-drag or use two fingers to pan. Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Fixed untrained demo weights · 16 channels · 16-token context · word and punctuation tokens.</p>",
+    "Drag to orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Fixed untrained demo weights · 16 channels · 16-token context · word and punctuation tokens.</p>",
   );
 $("#settings").onclick = () => {
   const choices = {
@@ -156,7 +197,7 @@ $("#settings").onclick = () => {
       .join("") +
       "Fixed untrained weights. The last 16 tokens are used. MLA demonstrates low-rank KV projection. MoE uses top-1 routing.",
   );
-  document.querySelectorAll("select").forEach(
+  document.querySelectorAll("#content select").forEach(
     (s) =>
       (s.onchange = () => {
         cfg[s.id] = s.value;
@@ -185,18 +226,79 @@ $("form").onsubmit = (e) => {
     $("#phase").textContent = "Paused";
   }
 };
+const tour = director({
+  model: () => model,
+  reset() {
+    close();
+    stop();
+    build();
+    $("#phase").textContent = "●  Ready for input";
+  },
+  fly(step) {
+    const target = V(step.x, step.y, step.z);
+    const dist = V(...step.offset).multiplyScalar(innerWidth < 700 ? 1.55 : 1);
+    go(step.stage, false, target, dist);
+    $("#meta").textContent =
+      "Decoder / " +
+      (step.block ? "Block " + step.block + " / " : "") +
+      stages[step.stage][0];
+    history.replaceState(
+      null,
+      "",
+      "#flight/" + step.stage + (step.block ? "/" + step.block : ""),
+    );
+  },
+  complete() {
+    const next = sample(model);
+    prompt.value = model.tokens.join(" ") + " " + next;
+    $("#phase").textContent = "Sampled “" + next + "”";
+  },
+});
+function stepStage(delta) {
+  if (tour.active()) tour.step(delta);
+  else navigate((selected + delta + stages.length) % stages.length);
+}
+function jump(x, z) {
+  close();
+  const block = Math.min(2, Math.max(0, Math.floor((x + 10) / 7)));
+  const stage =
+    x < -11
+      ? 1
+      : x < -10
+        ? 2
+        : x > 11
+          ? 8
+          : x + 9.6 - 7 * block < 3.4
+            ? z > 3
+              ? 5
+              : 4
+            : 7;
+  go(stage, false, V(x, stage === 5 ? -1.8 : 0.3, z), V(-4, 5, 11));
+  history.pushState(null, "", "#flight/" + stage + "/" + (block + 1));
+}
+const move = navigation(world, {
+  home: () => navigate(0),
+  inspect: () => $("#inspect").click(),
+  close,
+  tour: () => $("#tour").click(),
+  step: stepStage,
+  jump,
+});
 $("#phase").textContent = "●  Ready for input";
 build();
 route(true);
 window.onresize = () => {
   world.resize();
-  if (current) focusNode(current);
+  if (tour.active()) tour.refocus();
+  else if (current) focusNode(current);
   else go(selected);
 };
-let last = performance.now(),
+let lastCheck = 0,
+  last = performance.now(),
   count = 0;
 function tick(time) {
-  let p = null;
+  move(time);
+  let p = tour.tick(time);
   if (start !== null) {
     p = Math.max(0, (time - start) / 8000);
     $("#phase").textContent =
@@ -218,6 +320,20 @@ function tick(time) {
   }
   $("#progress div").style.width = Math.min(100, p * 100) + "%";
   world.frame(time, p);
+  if (
+    !current &&
+    $("aside").hidden &&
+    !tour.active() &&
+    time - lastCheck > 125
+  ) {
+    lastCheck = time;
+    const { x, y, z } = world.camera.position;
+    const near = entries.find(
+      ({ point: [u, v, w] }) =>
+        (x - u) ** 2 + (y - v) ** 2 + (z - w) ** 2 < 0.055,
+    );
+    if (near) location.hash = "node/" + near.id;
+  }
   count++;
   if (time - last > 1200) {
     $("#fps").textContent = Math.round((count * 1000) / (time - last)) + " FPS";
@@ -253,6 +369,7 @@ function link(entry) {
   );
 }
 function search(stage = -1) {
+  close();
   panel(
     "Search atlas",
     '<input type="search" id="query" placeholder="Name, formula, family…" aria-label="Search entries"><select id="district" aria-label="District"><option value="-1">All districts</option>' +
@@ -336,25 +453,44 @@ function navigate(i) {
     history.pushState(null, "", "#flight/" + i);
 }
 function route(instant = false) {
-  const [path, id] = location.hash.slice(1).split("/");
+  tour.end();
+  const [path, id, block] = location.hash.slice(1).split("/");
   current = null;
   world.highlight(null);
   $("aside").hidden = true;
   const entry = path === "node" && entries.find((x) => x.id === id);
   if (entry) openNode(entry, instant);
-  else go(path === "flight" && stages[+id] ? +id : 0, instant);
+  else if (
+    path === "flight" &&
+    +id >= 3 &&
+    +id <= 7 &&
+    [1, 2, 3].includes(+block)
+  ) {
+    const x = [0, 0, 0, -9.6, -8, -8, -7.6, -4.7][+id] + 7 * (block - 1);
+    go(+id, instant, V(x, +id === 5 ? -2 : 0.5, +id === 5 ? 3.6 : 0));
+  } else go(path === "flight" && stages[+id] ? +id : 0, instant);
 }
 window.onhashchange = () => route();
 $("#search").hidden = false;
 $("#search").onclick = () => search();
 $("#browse").onclick = () => search(selected);
 let down;
+let multitouch = false;
+const pointers = new Set();
 const canvas = $("#world");
-canvas.addEventListener("pointerdown", (e) => (down = [e.clientX, e.clientY]));
+canvas.addEventListener("pointerdown", (e) => {
+  pointers.add(e.pointerId);
+  multitouch = pointers.size > 1;
+  down = [e.clientX, e.clientY];
+});
+canvas.addEventListener("pointercancel", (e) => pointers.delete(e.pointerId));
 canvas.addEventListener("pointerup", (e) => {
+  pointers.delete(e.pointerId);
+  if (multitouch || e.button !== 0) return;
   if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
   const hit = world.pick(e.clientX, e.clientY),
     entry = entries[hit?.entry];
+  $("#tip").hidden = true;
   if (hit && !entry) {
     close();
     inspect(model, panel, hit.l, hit.token, hit.head, hit.section);
@@ -405,7 +541,7 @@ $("#inspect").onclick = () => {
   inspect(
     model,
     panel,
-    selected === 7 || selected === 6 ? 1 : 0,
+    Math.max(0, Math.min(2, Math.floor((world.controls.target.x + 10) / 7))),
     model.tokens.length - 1,
     0,
     selected === 5 || !selected ? "Attention" : stages[selected][0],

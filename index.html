@@ -15,7 +15,7 @@
     </script>
     <title>Transformer Atlas</title>
     <link rel="icon" href="assets/logo.svg" />
-    <link rel="stylesheet" href="flight.css?v=optics" />
+    <link rel="stylesheet" href="flight.css?v=flight2" />
   </head>
   <body>
     <canvas
@@ -68,6 +68,49 @@
       ><button id="help" aria-label="Controls">?</button>
     </div>
     <div id="labels"></div>
+    <button
+      id="mini"
+      aria-label="Minimap. Choose a location in the decoder"
+      title="Jump to a location"
+    >
+      <svg viewBox="0 0 160 50" preserveAspectRatio="none">
+        <defs>
+          <g id="bank">
+            <path fill="#488fc2" d="M0 0h4v34H0zM7 2h10v30H7z" />
+            <path fill="#ab86ec" d="M20 0h4v34h-4zM26 2h6v30h-6z" />
+          </g>
+        </defs>
+        <g stroke="none" opacity=".69">
+          <rect fill="#52ead9" x="7" y="12" width="14" height="26" rx="2" />
+          <use href="#bank" x="31" y="8" />
+          <use href="#bank" x="66" y="8" />
+          <use href="#bank" x="101" y="8" />
+          <rect fill="#ffc969" x="140" y="8" width="17" height="34" rx="2" />
+        </g>
+        <path stroke="#90fff3" d="M6 25h148" stroke-width=".8" />
+        <g id="cursor" stroke="#071223" fill="white">
+          <path d="M0 -8 6 6 0 3 -6 6Z" />
+        </g>
+      </svg>
+    </button>
+    <section id="narrator" hidden>
+      <div class="strip">
+        <select id="route" aria-label="Tour route">
+          <option>Forward pass</option>
+          <option>Attention</option>
+          <option>Generation</option></select
+        ><small id="counter"></small>
+      </div>
+      <strong id="storytitle"></strong>
+      <p id="story" aria-live="polite"></p>
+      <div class="strip">
+        <button id="back" aria-label="Previous stop">←</button
+        ><button id="pause">Pause</button
+        ><button id="voice" aria-pressed="false" title="Read captions aloud">
+          Voice</button
+        ><button class="primary" id="next">Next →</button>
+      </div>
+    </section>
     <aside hidden>
       <div class="row">
         <strong id="heading"></strong
@@ -96,6 +139,6 @@
         ><button class="primary" id="run"><i data-icon="play"></i>Run</button>
       </form>
     </footer>
-    <script type="module" src="assets/flight.js?v=optics"></script>
+    <script type="module" src="assets/flight.js?v=flight2"></script>
   </body>
 </html>

@@ -1,3 +1,4 @@
+import { lettering } from "./lettering.js";
 import { optics } from "./optics.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -78,7 +79,7 @@ export function engine(canvas) {
       target,
       offset,
     };
-    if (instant) {
+    if (instant || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       camera.position.copy(target).add(offset);
       controls.target.copy(target);
       motion = null;
@@ -136,9 +137,12 @@ export function engine(canvas) {
     fragmentShader:
       "varying vec3 tint;void main(){gl_FragColor=vec4(tint,1.);}",
   });
+  const labels = lettering(),
+    plaque = labels.plaque;
   let boxes = [];
   function build(model) {
     boxes = [];
+    labels.begin();
     const seeds = [];
     function seed(x, y, z, type, target, speed, c) {
       seeds.push([
@@ -293,6 +297,16 @@ export function engine(canvas) {
     model.input.forEach((row, i) => {
       const depth = Math.min(0.65, 4.8 / n);
       zone("Input", 0, -13, 0, z(i), 2.8, 1.6, depth, 0, i, model.tokens[i]);
+      plaque(
+        Array.from(model.tokens[i]).slice(0, 14).join(""),
+        mint,
+        -13,
+        0.79,
+        z(i),
+        2.33,
+        depth * 0.9,
+        "up",
+      );
       box(-13, 0, z(i), 2.72, 1.42, depth, dark);
       led(-13, 0.735, z(i), 2.73, 0.05, depth * 0.36, mint);
       for (let k = 0; k < 7; k++)
@@ -334,6 +348,39 @@ export function engine(canvas) {
     model.layers.forEach(({ rows, cache }, l) => {
       const x = -9.6 + l * 7;
       base(x + 2.9, 6.62, blue);
+      plaque(
+        "0" + (l + 1) + " / " + model.cfg.attention,
+        blue,
+        x + 1.4,
+        -3.11,
+        3.88,
+        2.43,
+        0.34,
+      );
+      plaque(model.cfg.norm, mint, x - 0.24, 2.92, 0, 2.2, 0.24, "left");
+      plaque("KV", blue, x + 1.53, -0.67, 4.02, 1.08, 0.35);
+      plaque("MASK", mint, x + 1.84, 2.99, 3.57, 1.5, 0.3);
+      plaque(model.cfg.mlp, violet, x + 4.88, -3.11, 3.88, 2.4, 0.34);
+      for (let b = 0; b < 3; b++)
+        plaque(
+          ["GATE", "UP", "DOWN"][b],
+          violet,
+          x + 4.1 + b * 0.87,
+          -2.56,
+          3.36,
+          0.82,
+          0.24,
+        );
+      for (let j = 0; j < 3; j++)
+        plaque(
+          ["Q", "K", "V"][j],
+          colors[j],
+          x + 0.56,
+          -0.92 - j * 0.43,
+          3.36,
+          0.42,
+          0.34,
+        );
       arch(x, model.cfg.norm === "RMSNorm" ? blue : mint);
       zone("Normalization", l, x, 0, 0, 0.4, 6.2, 7.1);
       zone("Normalization", l, x + 3.42, 0, 0, 0.4, 6.2, 7.1);
@@ -539,6 +586,7 @@ export function engine(canvas) {
         n - 1,
         model.ranking[i].token + " · " + (p * 100).toFixed(2) + "%",
       );
+      plaque(model.ranking[i].token, gold, xx, h - 2.716, zz, 0.74, 0.26, "up");
       box(xx, h / 2 - 2.84, zz, 0.73, h, 0.81, steel);
       led(xx - 0.38, h / 2 - 2.84, zz, 0.03, h, 0.17, gold);
       led(
@@ -621,6 +669,7 @@ export function engine(canvas) {
       });
       machine.add(m);
     }
+    machine.add(labels.finish());
     lens.load(seeds);
   }
   const pointer = new T.Raycaster();
@@ -692,8 +741,13 @@ export function engine(canvas) {
       const t = Math.min(1, Math.max(0, (time - start) / 1200)),
         k = t * t * (3 - 2 * t);
       controls.target.lerpVectors(from, target, k);
+      const q = new T.Quaternion().setFromUnitVectors(
+        a.clone().normalize(),
+        offset.clone().normalize(),
+      );
       camera.position
-        .lerpVectors(a, offset, k)
+        .copy(a)
+        .applyQuaternion(new T.Quaternion().slerp(q, k))
         .setLength(a.length() * (1 - k) + offset.length() * k)
         .add(controls.target);
       if (t === 1) motion = null;
@@ -702,6 +756,9 @@ export function engine(canvas) {
     lens.render(time, progress);
   }
   return {
+    interrupt() {
+      motion = null;
+    },
     install,
     pick,
     highlight,

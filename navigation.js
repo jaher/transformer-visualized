@@ -1,0 +1,97 @@
+import { V } from "./engine.js";
+import { Spherical } from "three";
+// Local translation and orbit share one update, so input speed is frame independent.
+export function navigation(world, actions) {
+  const pressed = new Set();
+  let previous = 0,
+    buttons = [],
+    lastYaw = 0;
+  const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
+  const typing = (e) => e.target.matches("input,select,textarea");
+  addEventListener("keydown", (e) => {
+    if (typing(e) || e.metaKey || e.altKey || e.ctrlKey) return;
+    const k = e.key.toLowerCase();
+    if (k.startsWith("arrow") || "wasdqe".split("").includes(k)) {
+      e.preventDefault();
+      pressed.add(k);
+    }
+    if (e.repeat) return;
+    if (k === "home") actions.home();
+    if (k === "i") actions.inspect();
+    if (k === "t") actions.tour();
+    if (k === "[" || k === "]") actions.step(k === "[" ? -1 : 1);
+  });
+  addEventListener("keyup", (e) => pressed.delete(e.key.toLowerCase()));
+  addEventListener("blur", () => pressed.clear());
+  const map = document.querySelector("#mini");
+  const cursor = document.querySelector("#cursor");
+  map.onclick = (e) => {
+    const r = map.getBoundingClientRect();
+    actions.jump(
+      ((e.clientX - r.left) / r.width) * 32 - 16,
+      ((e.clientY - r.top) / r.height) * 10 - 5,
+    );
+  };
+  const { camera, controls } = world;
+  const angle = new Spherical();
+  function tick(time) {
+    const dt = Math.min(0.05, (time - previous) / 1000);
+    previous = time;
+    const pad = navigator.getGamepads?.()?.find(Boolean);
+    const axis = (i) => (Math.abs(pad?.axes[i]) > 0.18 ? pad.axes[i] : 0);
+    const key = (k) => Number(pressed.has(k));
+    const x = key("d") - key("a") + axis(0),
+      z = key("w") - key("s") - axis(1),
+      y =
+        key("e") -
+        key("q") +
+        (pad?.buttons[7]?.value || 0) -
+        (pad?.buttons[6]?.value || 0);
+    const yaw = key("arrowright") - key("arrowleft") + axis(2);
+    const pitch = key("arrowdown") - key("arrowup") + axis(3);
+    if (pad) {
+      const held = pad.buttons.map((x) => x.pressed);
+      const once = (i) => held[i] && !buttons[i];
+      if (once(0)) actions.inspect();
+      if (once(1)) actions.close();
+      if (once(3)) actions.tour();
+      if (once(4) || once(5)) actions.step(once(4) ? -1 : 1);
+      if (once(9)) actions.home();
+      buttons = held;
+    }
+    if (x || z || y || yaw || pitch) {
+      world.interrupt();
+      const move = V(x, y, -z)
+        .applyQuaternion(camera.quaternion)
+        .multiplyScalar(dt * 7);
+      controls.target.add(move);
+      camera.position.add(move);
+      if (yaw || pitch) {
+        angle.setFromVector3(camera.position.clone().sub(controls.target));
+        angle.theta -= yaw * dt * 1.55;
+        angle.phi = clamp(
+          angle.phi + pitch * dt * 1.55,
+          0.025,
+          Math.PI - 0.025,
+        );
+        camera.position.setFromSpherical(angle).add(controls.target);
+      }
+      controls.update();
+    }
+    const t = controls.target;
+    lastYaw =
+      (Math.atan2(camera.position.x - t.x, camera.position.z - t.z) * 180) /
+      Math.PI;
+    const transform =
+      "translate(" +
+      clamp(80 + t.x * 5, 3, 157) +
+      " " +
+      clamp(25 + t.z * 5, 3, 47) +
+      ") rotate(" +
+      -lastYaw +
+      ")";
+    if (cursor.getAttribute("transform") !== transform)
+      cursor.setAttribute("transform", transform);
+  }
+  return tick;
+}

@@ -16,3 +16,12 @@ These measurements used headless Chromium with SwiftShader at device pixel ratio
 | Optics | Fold zoom | 59.8 | 10.8 | 29691 | 1.06 |
 
 Stationary views reuse the lit scene and its depth texture. The two draws composite that buffer and animate a depth-tested point cloud. The scene is rendered again on camera, selection, model or size changes. The software path merges small meshes and previews at reduced resolution while moving. Long prompts generate more arcs. Dense close-ups, cold shader compilation and continuous movement can fall below the 60 FPS target.
+
+The navigation build adds a 1024² RGBA lettering atlas. Its base level uses 4 MiB, with about 1.33 MiB more in mipmaps outside the estimates.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| 1360 × 850 | 59.9 | 2 | 2 | 28.53 |
+| Desktop zoom | 45.1 | 13.7 | 36648 | 8.49 |
+| 344 × 790 | 60.0 | 2 | 2 | 10.10 |
+| Fold zoom | 59.6 | 11.9 | 31036 | 5.06 |
