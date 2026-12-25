@@ -46,6 +46,8 @@ export function inspect(
   token = model.tokens.length - 1,
   head = 0,
   section = "Attention",
+  keyIndex = -1,
+  trace = () => {},
 ) {
   const sections = [
     "Input",
@@ -65,7 +67,10 @@ export function inspect(
     const el = document.getElementById(id);
     values.forEach((v) => el.add(new Option(v)));
     el.selectedIndex = index;
-    el.onchange = draw;
+    el.onchange = () => {
+      keyIndex = -1;
+      draw();
+    };
     return el;
   };
   const l = select("layer", ["Block 1", "Block 2", "Block 3"], layer),
@@ -251,6 +256,8 @@ export function inspect(
             .join("");
         break;
     }
+    if (s.value === "Attention") trace(k, j, i, keyIndex);
+    else trace();
     const output = document.getElementById("data");
     output.innerHTML = html;
     if (s.value === "Attention") {
@@ -268,10 +275,11 @@ export function inspect(
           cell.setAttribute("aria-label", cell.title);
           cell.onclick = () => {
             t.selectedIndex = q;
+            keyIndex = key;
             draw();
-            document.getElementById("edge").textContent = cell.title;
           };
           if (q === i) cell.style.outline = "1px solid white";
+          if (q === i && key === keyIndex) cell.classList.add("chosen");
           heat.append(cell);
         }),
       );
@@ -280,6 +288,34 @@ export function inspect(
         '<dt>Queries ↓ · keys →</dt><dd id="edge">Select a square. Rose means masked.</dd>',
       );
       output.firstChild.after(heat);
+      if (keyIndex >= 0) {
+        const label = document.getElementById("edge"),
+          paired = cache[keyIndex];
+        const raw = dot(Q[j], paired.K[a.group]) / 2;
+        label.textContent =
+          "Q" +
+          (i + 1) +
+          " “" +
+          model.tokens[i] +
+          "” → K" +
+          (keyIndex + 1) +
+          " “" +
+          model.tokens[keyIndex] +
+          "” · " +
+          format(raw) +
+          (a.weights[keyIndex] === 0 ? " · masked to −∞" : "") +
+          " · " +
+          (100 * a.weights[keyIndex]).toFixed(3) +
+          "%";
+        label.insertAdjacentHTML(
+          "afterend",
+          vector("Selected key", paired.K[a.group]) +
+            vector(
+              "V × attention weight",
+              paired.V[a.group].map((v) => v * a.weights[keyIndex]),
+            ),
+        );
+      }
     }
   }
   draw();

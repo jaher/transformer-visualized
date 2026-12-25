@@ -1,9 +1,9 @@
 import { tracking } from "./ride.js";
 import { navigation } from "./navigation.js";
 import { director } from "./tours.js";
-import { inspect } from "./inspector.js";
+import { inspect as renderInspector } from "./inspector.js";
 import { load, districts } from "./stations.mjs";
-import { engine, V } from "./engine.js";
+import { engine, V, colors } from "./engine.js";
 import { decode, defaults, sample } from "./decoder.mjs";
 const $ = (q) => document.querySelector(q);
 const paths = {
@@ -78,6 +78,10 @@ function beginRide() {
   close();
   run();
   duration = 16500;
+  bank = -1;
+  $("#headbar").hidden = true;
+  world.expand();
+  world.selectEdge();
   ride.begin();
   document.body.classList.add("riding");
   $("#ride").setAttribute("aria-pressed", "true");
@@ -152,19 +156,83 @@ function build(previous) {
       $("#head").selectedIndex,
       $("#section").value,
     );
+  updateMeta();
+}
+function updateMeta() {
+  const count = model.tokens.length;
+  const name = stages[selected][0];
   $("#meta").textContent =
-    "3 layers · 4 heads · " +
-    model.tokens.length +
-    " tokens · " +
-    entries.length +
-    " entries";
+    bank >= 0
+      ? "Block " +
+        (bank + 1) +
+        " / " +
+        model.cfg.attention +
+        " · " +
+        count +
+        " tokens"
+      : selected
+        ? "Decoder / " + name + " · " + count + " tokens"
+        : model.encoder
+          ? "3 + 3 blocks · " +
+            model.encoder.tokens.length +
+            " source · " +
+            count +
+            " target"
+          : "3 layers · 4 heads · " +
+            count +
+            " tokens · " +
+            entries.length +
+            " entries";
+}
+let bank = -1,
+  solo = -1;
+function selectHead(head) {
+  solo = head;
+  world.selectEdge(bank, head);
+  $("#headbar")
+    .querySelectorAll("button")
+    .forEach((el, i) =>
+      el.setAttribute("aria-pressed", String(i - 1 === head)),
+    );
+}
+for (let i = -1; i < 4; i++) {
+  const button = document.createElement("button");
+  button.textContent = i < 0 ? "All" : "H" + (i + 1);
+  button.style.setProperty("--tone", colors[i] || "#d4e3fa");
+  button.setAttribute(
+    "aria-label",
+    i < 0 ? "All heads" : "Isolate head " + (i + 1),
+  );
+  button.onclick = () => selectHead(i === solo ? -1 : i);
+  $("#headbar").append(button);
+}
+function inspect(model, panel, layer, token, head, section, key = -1) {
+  renderInspector(
+    model,
+    panel,
+    layer,
+    token,
+    head,
+    section,
+    key,
+    (l, h, t, k) => {
+      if (l == null) world.selectEdge(bank, solo);
+      else {
+        if (bank >= 0 && bank !== l) {
+          go(4, false, V(-8 + l * 7, 5.43, 0));
+          history.replaceState(null, "", "#flight/4/" + (l + 1));
+        }
+        world.selectEdge(l, h, t, k);
+      }
+    },
+  );
 }
 const shots = [
   null,
   [-7, 8, 6],
   [-7, 3, 8],
   [-7, 4, 10],
-  [-7, 8, 5],
+  [-10, 3.05, 5.65],
   [-2, 1, 7],
   [-3, 4, 9],
   [-5, 7, 9],
@@ -175,6 +243,19 @@ const shots = [
 function go(i, instant = false, position = null, offset = null) {
   finishRide();
   selected = i;
+  const elevated = i === 4 && !current && (position?.z ?? 0) > -4;
+  const layer = Math.max(
+    0,
+    Math.min(2, Math.floor(((position?.x ?? -8) + 10) / 7)),
+  );
+  bank = elevated ? layer : -1;
+  $("#headbar").hidden = bank < 0;
+  selectHead(-1);
+  world.expand(bank, instant);
+  if (elevated) {
+    if (position) position.y = 5.43;
+    if (start === null) $("#readout").hidden = true;
+  }
   if (!i && model.encoder && !position) {
     position = V(-1, innerWidth < 700 ? 1.3 : -0.65, -5.2);
     offset =
@@ -188,23 +269,12 @@ function go(i, instant = false, position = null, offset = null) {
     districts[i] + " · " + entries.filter((e) => e.stage === i).length + " ↗";
   const [name, x] = stages[i];
   document.body.classList.toggle("detail-view", !!i);
-  $("#crumb").textContent = i ? name : "Decoder stack";
-  $("#meta").textContent = i
-    ? "Decoder / " + name + " · " + model.tokens.length + " tokens"
-    : "3 layers · 4 heads · " +
-      model.tokens.length +
-      " tokens · " +
-      entries.length +
-      " entries";
-  if (!i && model.encoder) {
-    $("#crumb").textContent = "Encoder–decoder";
-    $("#meta").textContent =
-      "3 + 3 blocks · " +
-      model.encoder.tokens.length +
-      " source · " +
-      model.tokens.length +
-      " target";
-  }
+  $("#crumb").textContent = i
+    ? name
+    : model.encoder
+      ? "Encoder–decoder"
+      : "Decoder stack";
+  updateMeta();
   $("#map")
     .querySelectorAll("button")
     .forEach((b, j) => b.classList.toggle("active", i === j));
@@ -212,7 +282,7 @@ function go(i, instant = false, position = null, offset = null) {
     position ??
       V(
         x,
-        i === 5 ? -2 : i >= 9 ? -3.6 : i === 4 ? 2.25 : i === 8 ? 1 : -0.25,
+        i === 5 ? -2 : i >= 9 ? -3.6 : i === 4 ? 5.43 : i === 8 ? 1 : -0.25,
         i >= 9 ? 4 : i === 5 || i === 6 ? 3.55 : 0,
       ),
     offset ??
@@ -237,6 +307,7 @@ function zoom(f) {
   world.controls.update();
 }
 function panel(title, html) {
+  world.selectEdge(bank, solo);
   finishRide();
   tour.end();
   $("aside").hidden = false;
@@ -245,6 +316,7 @@ function panel(title, html) {
   $("aside").scrollTop = 0;
 }
 function close() {
+  world.selectEdge(bank, solo);
   tour.end();
   $("aside").hidden = true;
   if (current) {
@@ -446,7 +518,11 @@ window.onresize = () => {
     ["#flight/encoder", "#flight/cross"].includes(location.hash)
   )
     showBank(location.hash.split("/")[1]);
-  else go(selected);
+  else if (bank >= 0) {
+    const head = solo;
+    go(4, false, V(-8 + bank * 7, 5.43, 0));
+    selectHead(head);
+  } else go(selected);
 };
 let lastCheck = 0,
   last = performance.now(),
@@ -807,6 +883,7 @@ canvas.addEventListener("pointerup", (e) => {
       Math.min(model.tokens.length - 1, hit.token),
       hit.head,
       hit.caption === "KV cache" ? "KV cache" : hit.section,
+      hit.key,
     );
     return;
   }
@@ -871,9 +948,14 @@ $("#inspect").onclick = () => {
   inspect(
     model,
     panel,
-    Math.max(0, Math.min(2, Math.floor((world.controls.target.x + 10) / 7))),
+    bank >= 0
+      ? bank
+      : Math.max(
+          0,
+          Math.min(2, Math.floor((world.controls.target.x + 10) / 7)),
+        ),
     model.tokens.length - 1,
-    0,
+    Math.max(0, solo),
     model.encoder && location.hash === "#flight/encoder"
       ? "Encoder"
       : model.encoder && location.hash === "#flight/cross"

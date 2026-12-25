@@ -1,7 +1,7 @@
 import * as T from "three";
 // The machine and lens use a common depth buffer. A stationary camera can
 // reuse both, while token packets keep their own time and depth tests.
-export function optics(renderer, scene, camera, controls) {
+export function optics(renderer, scene, camera, controls, selection, rise) {
   const view = new T.WebGLRenderTarget(1, 1, {
     depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
   });
@@ -9,6 +9,8 @@ export function optics(renderer, scene, camera, controls) {
   const film = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
   const uniforms = {
     source: { value: view.texture },
+    rise: { value: rise },
+    selection: { value: selection },
     depthMap: { value: view.depthTexture },
     bloom: { value: glow.texture },
     focus: { value: 35 },
@@ -31,7 +33,15 @@ export function optics(renderer, scene, camera, controls) {
         depthTest: false,
         vertexShader:
           "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",
-        fragmentShader: `varying vec2 v;uniform sampler2D source,depthMap,bloom,still;uniform float focus,clock,sweep,plane;uniform vec2 pixel;uniform mat4 eye,projectInv;
+        fragmentShader: `varying vec2 v;uniform sampler2D source,depthMap,bloom,still;uniform float focus,clock,sweep,plane;uniform vec3 rise;uniform vec2 pixel;uniform mat4 eye,projectInv;
+float spot(vec3 p){float factor=1.;
+ for(int i=0;i<3;i++){
+   float activeHead=smoothstep(0.,3.12,rise[i]);
+   float center=-7.97+7.*float(i);
+   float selected=(1.-smoothstep(1.31,1.86,abs(p.x-center)))*smoothstep(2.75,3.66,p.y)*(1.-smoothstep(3.,3.5,abs(p.z)));
+   factor*=1.-activeHead*(1.-selected)*.94;
+ }
+return factor;}
  ${code}`,
       }),
     );
@@ -74,6 +84,8 @@ export function optics(renderer, scene, camera, controls) {
  vec3 perp=diff-along*axis;
  c+=vec3(.009,.021,.057)*exp(-.05*dot(perp,perp))*visibility;
  }
+ vec3 p=ray+eye[3].xyz;
+ c*=spot(p);
  c*=1.08-.62*dot(v-.5,v-.5);
  gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(.49)),1.);
  }`);
@@ -92,6 +104,10 @@ export function optics(renderer, scene, camera, controls) {
  vec3 color=texture2D(source,v).rgb;
  color+=texture2D(bloom,v).rgb*.36;
  vec3 c=sqrt(color+vec3(.001,.003,.008));
+ if(dot(rise,rise)>.001){
+   vec4 viewPos=projectInv*vec4(v*2.-1.,texture2D(depthMap,v).r*2.-1.,1.);
+   c*=sqrt(spot((eye*(viewPos/viewPos.w)).xyz));
+ }
  ${illuminate}
  gl_FragColor=vec4(c,1.);
  }`);
@@ -111,17 +127,27 @@ export function optics(renderer, scene, camera, controls) {
     depthWrite: false,
     depthTest: false,
     blending: T.AdditiveBlending,
-    vertexShader: `uniform float clock,sweep,plane;uniform vec2 resolution;attribute vec4 path;attribute vec3 tint;varying vec3 color;
+    vertexShader: `uniform float clock,sweep,plane;uniform vec2 resolution;attribute vec4 path;attribute vec3 tint;attribute vec3 edge;uniform vec3 selection,rise;varying vec3 color;
  void main(){
  vec3 p=position;float phase=fract(clock*path.z+path.w);
+ if(edge.x>0.){
+   int bank=int(floor((edge.x-1.)/4.));
+   bool solo=selection.x>0.&&int(floor((selection.x-1.)/4.))==bank;
+   if(solo&&(selection.x!=edge.x||(path.x==1.&&selection.y>=0.&&selection.y!=edge.y)||(path.x==1.&&selection.z>=0.&&selection.z!=edge.z))){
+     gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;
+   }
+   p.y+=rise[bank];
+ }
  if(path.x==0.){p.x=-14.+phase*28.;p.y+=.08*sin(6.28*phase+path.w);}
- else if(path.x==1.){p.z=mix(position.z,path.y,phase);p.y+=sin(phase*3.14159)*(1.5+abs(path.y-position.z)*.75);}
+ else if(path.x==1.){p.x+=.08*sin(phase*3.14159);p.z=mix(position.z,path.y,phase);p.y+=sin(phase*3.14159)*(1.5+abs(path.y-position.z)*.75);}
  else if(path.x==2.){p.y+=phase*path.y;}
  else if(path.x==4.){p.x=-12.+phase*24.;p.y+=.04+.16*sin(phase*37.699);p.z*=2.6+1.64*pow(abs(sin(phase*18.84956)),2.);}
  else if(path.x==5.){p.z=-7.1+4.4*phase;p.y=3.-2.3*phase+(1.+3.85*path.y)*sin(phase*3.14159);}
- else{p.y+=2.*phase;}
+ else if(path.x==3.){p.y+=2.*phase;}
  float wake=exp(-abs(sweep-p.x))*step(abs(p.z-plane),6.);
  color=tint*(.58+1.8*wake)*(.5+.5*sin(3.14159*phase));
+ if(path.x==6.)color*=1.8;
+ if(edge.x<1.)color*=1.-.8*smoothstep(0.,3.12,max(max(rise.x,rise.y),rise.z));
  vec4 eye=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*eye;
  gl_PointSize=clamp((path.x==3.? .12:.50)*resolution.y/max(.1,-eye.z),1.,85.);
@@ -152,6 +178,7 @@ export function optics(renderer, scene, camera, controls) {
       ["position", 3, 0],
       ["path", 4, 3],
       ["tint", 3, 7],
+      ["edge", 3, 10],
     ]) {
       points.setAttribute(
         key,

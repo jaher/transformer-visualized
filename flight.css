@@ -959,3 +959,63 @@ body.riding #camera {
 #hold:not([hidden]) + #ride {
   margin-left: 0;
 }
+#headbar {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  background: #050c19ef;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 4px;
+}
+#headbar button {
+  min-width: 44px;
+  height: 33px;
+  color: var(--tone);
+  border-color: transparent;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#headbar button:hover,
+#headbar button[aria-pressed="true"] {
+  border-color: var(--tone);
+  background: #18283d;
+}
+#headbar[hidden],
+body:has(aside:not([hidden])) #headbar,
+footer:has(#readout:not([hidden])) #headbar {
+  display: none;
+}
+.heat button.chosen {
+  outline: 2px solid #ffc96c !important;
+  outline-offset: 1px;
+  z-index: 1;
+}
+@media (max-height: 460px) {
+  #headbar {
+    bottom: calc(100% + 5px);
+    padding: 2px;
+  }
+  #headbar button {
+    height: 26px;
+  }
+}
+body:has(aside:not([hidden])) #mini {
+  visibility: hidden;
+}
+@media (min-width: 761px) {
+  body:has(aside:not([hidden])) footer {
+    left: calc(50% - 200px);
+    width: min(590px, 93% - 414px);
+  }
+}
+@media (min-width: 761px) and (max-width: 960px) {
+  body:has(aside:not([hidden])) #ride span {
+    display: none;
+  }
+}

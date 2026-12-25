@@ -75,7 +75,7 @@ export function itinerary(model) {
         " and apply softmax. Head 1’s strongest final-query weight is " +
         (100 * Math.max(...a.weights)).toFixed(1) +
         "%.",
-      [-7, 6, 4],
+      [-10, 3.05, 5.65],
       block,
     );
     step(

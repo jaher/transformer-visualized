@@ -1,0 +1,151 @@
+import * as T from "three";
+
+// One pair of vertices at each sample, shared by both adjoining spans.
+// A central tangent keeps the screen-facing profile continuous at each joint.
+export function ribbons(selection, rise) {
+  const material = new T.ShaderMaterial({
+    side: T.DoubleSide,
+    uniforms: { selection: { value: selection }, rise: { value: rise } },
+    vertexShader: `
+      uniform vec3 selection,rise;
+      attribute vec3 hue, axis;
+      attribute vec4 edge;
+      varying vec3 tint;
+      varying float span;
+      void main(){
+        float side=sign(edge.x);
+        float lateral=abs(edge.x);
+        tint=hue;
+        span=side;
+        vec3 pos=position;
+        if(edge.y!=0.){
+          int bank=int(floor((abs(edge.y)-1.)/4.));
+          pos.y+=rise[bank]*(edge.y<0.?edge.w:1.);
+        }
+        if(selection.x>0. && edge.y!=0.) {
+          bool sameBank=floor((abs(edge.y)-1.)/4.)==floor((selection.x-1.)/4.);
+          if(sameBank && (abs(edge.y)!=selection.x || (edge.y>0. && selection.y>=0. && selection.y!=edge.z))) {
+            gl_Position=vec4(2.,2.,2.,1.);
+            return;
+          }
+          if(edge.y==selection.x){
+            bool chosen=selection.z<0.||selection.z==edge.w;
+            lateral*=chosen?1.8:.75;
+            tint*=chosen?1.85:.46;
+          }
+        }
+        vec4 p=modelViewMatrix*vec4(pos,1.);
+        vec3 normal=cross(mat3(modelViewMatrix)*axis,p.xyz);
+        p.xyz+=normal*inversesqrt(max(1.e-9,dot(normal,normal)))*side*max(.5*lateral,-p.z*.00056);
+        gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader: `
+      varying vec3 tint;
+      varying float span;
+      void main(){
+        float core=1.-abs(span);
+        gl_FragColor=vec4(tint*(.55+.86*core)+.128*core*core*length(tint),1.);
+      }`,
+  });
+  let paths = [],
+    positions = [],
+    axes = [],
+    hues = [],
+    edges = [],
+    indices = [];
+  const tangent = new T.Vector3();
+  function path(sample, count, width, color, data = null) {
+    const points = Array.from({ length: count + 1 }, (_, i) =>
+      sample(i / count),
+    );
+    const c = new T.Color(color);
+    const id = data ? data.l * 4 + data.head + 1 : 0;
+    if (data && !data.stem) paths.push({ data, points, width, id });
+    for (let j = 0; j <= count; j++) {
+      const offset = positions.length / 3;
+      const p = points[j];
+      tangent
+        .subVectors(points[Math.min(j + 1, count)], points[Math.max(0, j - 1)])
+        .normalize();
+      for (const s of [-1, 1]) {
+        positions.push(p.x, p.y, p.z);
+        axes.push(tangent.x, tangent.y, tangent.z);
+        edges.push(
+          width * s,
+          data?.stem ? -id : id,
+          data?.token ?? -1,
+          data?.stem ? j / count : (data?.key ?? -1),
+        );
+        hues.push(c.r, c.g, c.b);
+      }
+      if (j)
+        indices.push(
+          offset - 2,
+          offset - 1,
+          offset,
+          offset,
+          offset - 1,
+          offset + 1,
+        );
+    }
+  }
+  function finish() {
+    const geometry = new T.BufferGeometry();
+    for (const [key, array, n] of [
+      ["position", positions, 3],
+      ["axis", axes, 3],
+      ["hue", hues, 3],
+      ["edge", edges, 4],
+    ])
+      geometry.setAttribute(key, new T.Float32BufferAttribute(array, n));
+    geometry.setIndex(indices);
+    geometry.computeBoundingSphere();
+    geometry.boundingSphere.radius += 4;
+    positions = [];
+    axes = [];
+    hues = [];
+    edges = [];
+    indices = [];
+    return new T.Mesh(geometry, material);
+  }
+  const contact = new T.Vector3(),
+    toEye = new T.Vector3();
+  // Test the same line samples as the visible ribbon, including the head/query filter.
+  function intersect(ray, near, far, limit, layer) {
+    let best = null;
+    for (const { points, width, id, data } of paths) {
+      if (data.l !== layer) continue;
+      if (
+        selection.x > 0 &&
+        Math.floor((selection.x - 1) / 4) === layer &&
+        (id !== selection.x || (selection.y >= 0 && selection.y !== data.token))
+      )
+        continue;
+      for (let i = 1; i < points.length; i++) {
+        const d2 = ray.distanceSqToSegment(points[i - 1], points[i], contact);
+        const d = toEye.subVectors(contact, ray.origin).dot(ray.direction);
+        if (
+          d > near &&
+          d < far &&
+          d < limit &&
+          d2 < (width * 0.55 + (d * 3.2) / innerHeight) ** 2
+        ) {
+          best = { ...data, d };
+          limit = d;
+        }
+      }
+    }
+    return best;
+  }
+  return {
+    begin() {
+      paths = [];
+    },
+    path,
+    finish,
+    intersect,
+    line(a, b, width, color) {
+      path((t) => (t === 0 ? a : b), 1, width, color);
+    },
+  };
+}

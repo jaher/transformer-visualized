@@ -2,7 +2,7 @@
 // its output carries the same normalized source to every cross-attention port.
 export function sourceBank(
   model,
-  { V, box, led, glow, line, plaque, zone, seed, colors },
+  { V, box, led, glow, line, path, plaque, zone, seed, colors },
 ) {
   const { encoder } = model,
     n = encoder.tokens.length;
@@ -55,13 +55,7 @@ export function sourceBank(
               Math.sin(Math.PI * t),
           lane(i) * (1 - t) + lane(n - 1) * t,
         ];
-        for (let k = 0; k < 14; k++)
-          beam(
-            point(k / 14),
-            point((k + 1) / 14),
-            0.026 + 0.092 * w,
-            colors[h],
-          );
+        path((t) => V(...point(t)), 20, 0.026 + 0.092 * w, colors[h]);
       });
       glow(px, 3.4, -11, 3.6, colors[h]);
     });
@@ -100,8 +94,7 @@ export function sourceBank(
           3 - 2.3 * t + (1 + 3.85 * w) * Math.sin(t * Math.PI),
           -7.1 + 4.4 * t,
         ];
-        for (let k = 0; k < 18; k++)
-          beam(point(k / 18), point((k + 1) / 18), 0.02 + 0.085 * w, colors[h]);
+        path((t) => V(...point(t)), 24, 0.02 + 0.085 * w, colors[h]);
       });
     });
     label("CROSS", x + 1.65, 2.19, -6.76, 2.3);

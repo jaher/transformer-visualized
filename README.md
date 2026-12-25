@@ -18,6 +18,10 @@ Drag to orbit. Pinch or scroll to zoom. Right-drag or use two fingers to pan. Us
 
 Run plays the forward pass. **Fly through** follows a camera path along the token lanes. Drag in the scene to take back control or scrub the playback bar to hold a stage. Select **Model → Rendering** to override adaptive resolution with Performance or Cinematic mode. The loop button feeds each sample back. Tour captions use the current prompt and weights. Optional narration uses the browser's speech synthesis service when available.
 
+### Read an attention edge
+
+Select **Attention** to raise that block’s four heads. Choose H1 through H4 to follow one head, or All to compare. Wider, brighter ribbons carry more probability. A pulse moves from each contributing value toward its query. Point at a ribbon to see the two tokens and weight, then click it to select the same pair in the inspector. In the matrix, rows are queries and columns are keys. Rose cells have zero probability. Select a cell to inspect its dot product, scaling, mask and weighted value. Changing the block in this view also moves the camera.
+
 ## The demonstration model
 
 Select **Model → Encoder–decoder** or [open both stacks](https://jaher.github.io/transformer-visualized/#flight/dual). Enter a separate source and choose **Encode source**. Three bidirectional encoder blocks feed each decoder block through full four-head cross-attention between self-attention and the MLP. The source and projected memory are reused on prefix extension. The storage readout covers decoder self-attention only. The model draws the final source and target queries in the extra bank. The inspector exposes every source and target position.
@@ -56,6 +60,7 @@ node tests/cache.cjs
 node tests/dual.cjs
 node tests/layout.cjs
 node tests/ride.cjs
+node tests/beams.cjs
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local
 ```
 

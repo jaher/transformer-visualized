@@ -69,3 +69,16 @@ Set `RIDE=1` to include a 3.1 s measurement starting 4.2 s into Fly through. It 
 | Fold overview | 59.9 | 2 | 2 | 10.1 |
 | Fold zoom | 59.3 | 9.9 | 16121 | 5.06 |
 | Fold inside | 58.3 | 15 | 26484 | 5.06 |
+
+## Continuous attention ribbons and head selection
+
+Ribbons now share adjacent vertices and the mask reads all four heads in one separate draw. The extra curvature samples increase the triangle count. Lighting and picking follow the raised head positions. This run used the same default prompt, camera and Auto setting as the previous table.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.2 | 2 | 2 | 28.53 |
+| Desktop zoom | 58.7 | 11.5 | 21155 | 8.49 |
+| Desktop inside | 55.3 | 16 | 31302 | 8.49 |
+| Fold overview | 60 | 2 | 2 | 10.1 |
+| Fold zoom | 58.6 | 10.8 | 19779 | 5.06 |
+| Fold inside | 60 | 16 | 31302 | 5.06 |
