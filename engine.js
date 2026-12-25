@@ -1025,7 +1025,7 @@ export function engine(canvas) {
     } else if (!destination.equals(lift?.destination || rise))
       lift = { start: performance.now(), from: rise.clone(), destination };
   }
-  function frame(time, progress, plane, trace) {
+  function frame(time, progress, plane, trace, receipt) {
     if (lift) {
       const k = T.MathUtils.smoothstep(time - lift.start, 0, 1100);
       rise.lerpVectors(lift.from, lift.destination, k);
@@ -1055,7 +1055,16 @@ export function engine(canvas) {
     gates.animate(time);
     const docked = stations.tick(camera, time);
     marker.visible = !!hover && !docked;
-    lens.render(time, progress, plane, clip, pixelDensity(), software, trace);
+    lens.render(
+      time,
+      progress,
+      plane,
+      clip,
+      pixelDensity(),
+      software,
+      trace,
+      receipt,
+    );
   }
   return {
     interrupt() {

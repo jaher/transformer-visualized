@@ -15,7 +15,7 @@
     </script>
     <title>Transformer Atlas</title>
     <link rel="icon" href="assets/logo.svg" />
-    <link rel="stylesheet" href="flight.css?v=map1" />
+    <link rel="stylesheet" href="flight.css?v=feedback1" />
   </head>
   <body>
     <canvas
@@ -54,7 +54,6 @@
       ></button>
       <div id="meta"></div>
       <button id="browse">Browse district ↗</button>
-      <div id="tip" hidden></div>
     </section>
     <div id="camera">
       <button
@@ -81,6 +80,7 @@
       ><button id="help" aria-label="Controls">?</button>
     </div>
     <div id="labels"></div>
+    <div id="tip" hidden></div>
     <button
       id="mini"
       aria-label="Minimap. Choose a location in the decoder"
@@ -165,7 +165,7 @@
       </div>
       <button type="button" id="readout" disabled hidden></button>
       <div id="status">
-        <span id="phase"></span
+        <button id="phase" disabled></button
         ><button
           hidden
           id="hold"
@@ -214,6 +214,6 @@
         ><button class="primary" id="run"><i data-icon="play"></i>Run</button>
       </form>
     </footer>
-    <script type="module" src="assets/flight.js?v=map1"></script>
+    <script type="module" src="assets/flight.js?v=feedback1"></script>
   </body>
 </html>

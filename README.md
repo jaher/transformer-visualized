@@ -31,6 +31,12 @@ Select **Run** or **Fly through** to launch a packet for each active token. The 
 
 Select a moving packet, or **Values** above the playback bar, to pause and open its current tensor. Select a cell for the full scalar. Use the panel arrows, brackets or gamepad bumpers to step through the operations. **Resume** continues a tracking shot. The panel includes the per-head weighted sums before output projection, each residual sum, and the final 19 logits and temperature-adjusted probabilities. The demo computes the forward pass locally and replays discrete values while the packets move between stages.
 
+### Inspect the sampled word
+
+After the final projection, select **Sampled** above the prompt or the gold packet at the output. The inspector shows the actual random draw, its probability interval and the complete distribution in descending order. Move the slider or select a different row to see what another draw would have produced. **Original draw** restores the recorded one. Exploring does not edit the prompt.
+
+Turn on the loop next to **Run** for autoregression. A gold trail connects the selected output tower to its next input lane. The packet carries the sampled word’s embedding. Opening the sample inspector pauses the trip. Choose **Resume** to continue. Up to the context limit, the next pass reads the stored prefix. As soon as a token falls out of the window the positions shift and the model rebuilds the 16-token context.
+
 ### Rendering and recovery
 
 **Auto** uses a lower resolution during sustained slow movement and restores detail when you stop. The 3D drawing buffer is capped at about 1.61 million pixels on detected software WebGL and 2.7 million on other renderers. **Performance** uses a smaller fixed budget. **Cinematic** allows up to 8.29 million pixels. UI text and picking use the display’s CSS coordinates in all modes. The device ratio is limited to 1.65, with a separate driver limit for the largest texture.
@@ -155,6 +161,8 @@ node tests/displays.cjs
 node tests/packets.cjs
 node tests/source.cjs
 node tests/map.cjs
+node tests/return.cjs
+SAMPLE=1 node tests/profile.cjs http://localhost:8080/ sample
 HD=1 DPR=2 RIDE=1 node tests/profile.cjs http://localhost:8080/ high-density
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local
 MAP=1 DETAIL=flight/4/2 node tests/profile.cjs http://localhost:8080/ map

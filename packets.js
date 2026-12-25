@@ -31,6 +31,7 @@ export function packets(layer, uniforms) {
     uniforms: {
       ...uniforms,
       words: { value: texture },
+      launch: { value: new T.Vector4() },
       fade: { value: 1 },
       burst: { value: 1 },
     },
@@ -39,6 +40,7 @@ export function packets(layer, uniforms) {
     transparent: true,
     vertexShader: `
     uniform float sweep,plane;
+    uniform vec4 launch;
     attribute vec4 lane,first,second,third,fourth;
     varying vec4 a,b,c,d;
     varying vec3 side,dims,coord;
@@ -46,6 +48,7 @@ export function packets(layer, uniforms) {
     void main(){
       float gate=smoothstep(-10.93,-9.57,sweep);
       vec3 origin=vec3(sweep,(plane<0.?3.17:.076)+1.058*(1.-gate),lane.x+plane);
+      if(launch.w>0.)origin=launch.xyz;
       vec4 center=modelViewMatrix*vec4(origin,1.);
       eyeDepth=-center.z;
       dims=vec3(1.66,.46,lane.y);
@@ -124,6 +127,15 @@ export function packets(layer, uniforms) {
   }
   function pick(ray) {
     if (!visible.visible || material.uniforms.fade.value < 0.2) return;
+    if (active.sample) {
+      box.setFromCenterAndSize(active.pose, size.set(1.66, 0.46, 0.641));
+      if (ray.intersectBox(box, point))
+        return {
+          receipt: true,
+          caption: active.step.tokens[0] + " · Inspect sample",
+        };
+      return;
+    }
     const { step, x } = active;
     const { pitch, width } = spacing(step);
     const y =
@@ -198,7 +210,12 @@ export function packets(layer, uniforms) {
       for (const a of attributes) a.needsUpdate = true;
     }
     const state = material.uniforms;
-    state.fade.value = 1 - T.MathUtils.smoothstep(frame.x, 12.38, 13.42);
+    if (frame.sample)
+      state.launch.value.set(frame.pose.x, frame.pose.y, frame.pose.z, 1);
+    else state.launch.value.setScalar(0);
+    state.fade.value = frame.sample
+      ? frame.fade
+      : 1 - T.MathUtils.smoothstep(frame.x, 12.38, 13.42);
     state.burst.value = 1 - frame.phase;
   }
   return { carry, pick };

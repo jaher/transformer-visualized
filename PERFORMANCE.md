@@ -480,3 +480,23 @@ The normal route with the map closed is below. The extra map controls cost scrol
 | Fold overview | 59.9 | 2 | 2 | 10.1 |
 | Fold zoom | 60 | 11.3 | 17281 | 5.06 |
 | Fold inside | 59.3 | 17 | 17573 | 8.06 |
+
+## Sampling and the return to the input
+
+The map section shows the previous run. Below, the standard route uses the same five-word prompt. The sampler retains the actual sorted probabilities and draw until it starts a new pass or the user changes the input or settings.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 2 | 2 | 28.53 |
+| Desktop zoom | 56.4 | 10.1 | 16217 | 7 |
+| Desktop inside | 60 | 16 | 20899 | 10 |
+| Fold overview | 60.3 | 2 | 2 | 10.1 |
+| Fold zoom | 60 | 10.4 | 15740 | 5.06 |
+| Fold inside | 59.3 | 17 | 17572 | 8.06 |
+
+The previous version started the next pass immediately. With `SAMPLE=1` the profile seeks to just before sampling and measures the first 1.55 seconds of the new 2.45-second return arc. The extra draws render a tube, its sparks and the real 16-channel embedding. The frame counter can include an extra frame in a short interval. The display is limited to about 60 Hz. The throughput figure excludes the rebuild on arrival. The fold projects most of the trip onto a narrow strip at the right.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop return | 60.5 | 5 | 1454 | 29.53 |
+| Fold return | 60.5 | 5 | 1454 | 11.1 |

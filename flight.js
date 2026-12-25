@@ -1,3 +1,5 @@
+import { returnTime } from "./feedback.js";
+import { sampleView } from "./sampling.js";
 import { destinationMap } from "./map.js";
 import { link } from "./links.mjs";
 import { signalView } from "./signal.js";
@@ -13,7 +15,7 @@ import { director } from "./tours.js";
 import { inspect as renderInspector } from "./inspector.js";
 import { load, districts } from "./stations.mjs";
 import { engine, V, colors } from "./engine.js";
-import { decode, defaults, sample, distribution } from "./decoder.mjs";
+import { decode, defaults, draw, distribution } from "./decoder.mjs";
 const $ = (q) => document.querySelector(q);
 const paths = {
   search: "M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0",
@@ -143,11 +145,46 @@ function stepSignal(delta) {
   signal(presentFrame, timeline.steps, model);
 }
 $("#readout").onclick = () => inspectSignal();
-function emit() {
-  const next = sample(model);
+let receipt = null,
+  returning = false;
+function clearSample() {
+  receipt = null;
+  returning = false;
+  $("#phase").disabled = true;
+  $("#phase").title = "";
+}
+function showSample() {
+  if (!receipt) return;
+  if (returning && pausedAt === null) hold();
+  sampleView(
+    receipt,
+    panel,
+    returning
+      ? () => {
+          close();
+          if (pausedAt !== null) hold();
+        }
+      : null,
+  );
+}
+$("#phase").onclick = showSample;
+function emit(time = performance.now(), back = false) {
+  const result = draw(model);
+  const next = result.token;
+  receipt = {
+    ...result,
+    started: time,
+    elapsed: 0,
+    count: model.tokenCount,
+    loop: back,
+    temperature: model.cfg.temperature,
+    cfg: { ...model.cfg },
+  };
+  $("#phase").disabled = false;
+  $("#phase").title = "Inspect the random draw";
   prompt.value = (activePrompt ? activePrompt + " " : "") + next;
   prompt.scrollLeft = prompt.scrollWidth;
-  const p = model.ranking.find((r) => r.token === next).p;
+  const p = result.p;
   $("#phase").textContent =
     "Sampled “" + next + "” · " + (100 * p).toFixed(2) + "%";
   $("#readout").textContent = model.ranking
@@ -158,6 +195,7 @@ function emit() {
 }
 let pendingPrompt;
 prompt.addEventListener("input", () => {
+  clearSample();
   if (start !== null) stop();
   if (tour.active()) tour.end();
   clearTimeout(pendingPrompt);
@@ -197,6 +235,12 @@ function leaders() {
 }
 let rescale = 0;
 $("#temperature").oninput = (e) => {
+  if (receipt) {
+    if (returning) stop();
+    clearSample();
+    $("#phase").textContent = "Temperature changed";
+    $("#readout").hidden = true;
+  }
   cfg.temperature = Number(e.target.value);
   model.cfg.temperature = cfg.temperature;
   Object.assign(model, distribution(model, cfg.temperature));
@@ -215,6 +259,7 @@ function build(previous) {
     next !== activePrompt ||
     JSON.stringify(cfg) !== JSON.stringify(model.cfg)
   ) {
+    clearSample();
     activePrompt = next;
     cancelAnimationFrame(rescale);
     rescale = 0;
@@ -469,6 +514,7 @@ function adjustLesson(action) {
   if (start !== null) stop();
   if (prompt.value.trim() !== activePrompt) build();
   const lesson = model.lesson;
+  clearSample();
   tutor.change(model, action);
   world.build(model);
   leaders();
@@ -933,7 +979,8 @@ $("#loop").onclick = () => {
   $("#loop").setAttribute("aria-pressed", String((loop = !loop)));
 };
 function run(previous) {
-  if (signal) close();
+  if (signal || (!$("aside").hidden && $("#sampleDetail"))) close();
+  clearSample();
   presentFrame = null;
   $("#readout").disabled = false;
   $("#readout").title = "Pause and inspect the active tensor";
@@ -950,7 +997,13 @@ function run(previous) {
   $("#run").textContent = "Stop";
 }
 function stop() {
-  if (signal) close();
+  if (signal || (!$("aside").hidden && $("#sampleDetail"))) close();
+  if (returning) {
+    returning = false;
+    receipt.elapsed = returnTime;
+    receipt.started = performance.now() - returnTime;
+    $("#readout").hidden = true;
+  }
   presentFrame = null;
   $("#readout").disabled = true;
   $("#readout").title = "";
@@ -967,6 +1020,8 @@ $("form").onsubmit = (e) => {
   if (start === null) run();
   else {
     stop();
+    clearSample();
+    $("#readout").hidden = true;
     $("#phase").textContent = "Stopped";
   }
 };
@@ -976,6 +1031,7 @@ const tour = director({
     close();
     stop();
     build();
+    clearSample();
     $("#phase").textContent = "●  Ready for input";
   },
   fly(step) {
@@ -1103,13 +1159,18 @@ function tick(time) {
   }
   let p = tour.tick(time),
     encoding = model.encoder && tour.active() && world.controls.target.z < -8;
+  if (returning) {
+    receipt.elapsed = Math.max(0, (pausedAt ?? time) - start);
+    if (!loop) stop();
+    else if (receipt.elapsed >= returnTime) run(model);
+  } else if (receipt) receipt.elapsed = Math.max(0, time - receipt.started);
   if (start !== null) frames();
   const prefill = start === null ? 0 : timeline.prefill;
   const elapsed = Math.max(0, (pausedAt ?? time) - start);
   if (ride.active()) ride.update((elapsed - prefill) / duration);
   else if (document.body.classList.contains("riding")) finishRide();
   let trace = null;
-  if (start !== null) {
+  if (start !== null && !returning) {
     trace = timeline.trace(elapsed);
     encoding = trace.step.source;
     p = (trace.x + 14) / 28;
@@ -1124,17 +1185,29 @@ function tick(time) {
     if (signal) signal(trace, timeline.steps, model);
     if (trace.done) {
       trace = null;
-      emit();
+      emit(time, loop);
       if (ride.active()) {
         finishRide();
-        navigate(8);
+        navigate(loop ? 0 : 8);
       }
-      if (loop) run(model);
-      else stop();
+      if (loop) {
+        returning = true;
+        p = null;
+        start = time;
+        presentFrame = null;
+        $("#scrub").hidden = true;
+        $("#readout").disabled = true;
+        $("#readout").title = "";
+        $("#readout").textContent =
+          "Returning “" + receipt.token + "” to the input";
+      } else stop();
     }
   }
-  const fraction =
-    start !== null ? Math.max(0, elapsed / (duration + prefill)) : p;
+  const fraction = returning
+    ? 1 - receipt.elapsed / returnTime
+    : start !== null
+      ? Math.max(0, elapsed / (duration + prefill))
+      : p;
   const shown = Math.min(1, Math.max(0, fraction ?? 0));
   if (shown !== displayedFraction) {
     displayedFraction = shown;
@@ -1150,9 +1223,10 @@ function tick(time) {
     }
   }
   world.compose(!$("aside").hidden && !current, time);
-  world.frame(time, p, encoding ? -11 : 0, trace);
+  world.frame(time, p, encoding ? -11 : 0, trace, receipt);
   const wantCallouts =
     !current &&
+    (!receipt || receipt.elapsed > 3700) &&
     !tour.active() &&
     start === null &&
     $("aside").hidden &&
@@ -1420,6 +1494,10 @@ canvas.addEventListener("click", () => {
     entry = entries[hit?.entry];
   $("#tip").hidden = true;
   pressedPacket = null;
+  if (hit?.receipt) {
+    showSample();
+    return;
+  }
   if (hit?.packet) {
     inspectSignal(hit.token, hit.packet);
     return;
@@ -1462,15 +1540,17 @@ canvas.addEventListener("pointermove", (e) => {
   canvas.style.cursor = hit ? "pointer" : "";
   $("#tip").hidden = !hit;
   if (hit) {
-    $("#tip").textContent = hit.packet
-      ? hit.caption + " · Freeze"
-      : entry
-        ? entry.raw.name
-        : (hit.caption || hit.section) +
-          " · Inspect " +
-          (hit.section === "Input"
-            ? "token " + (hit.token + 1)
-            : "block " + (hit.l + 1));
+    $("#tip").textContent = hit.receipt
+      ? hit.caption
+      : hit.packet
+        ? hit.caption + " · Freeze"
+        : entry
+          ? entry.raw.name
+          : (hit.caption || hit.section) +
+            " · Inspect " +
+            (hit.section === "Input"
+              ? "token " + (hit.token + 1)
+              : "block " + (hit.l + 1));
     $("#tip").style.left =
       Math.max(4, Math.min(e.clientX + 12, innerWidth - 252)) + "px";
     $("#tip").style.top = Math.max(10, e.clientY - 60) + "px";
@@ -1662,10 +1742,11 @@ function hold() {
   const now = performance.now();
   if (pausedAt === null) {
     pausedAt = now;
-    freezeAt(presentFrame?.elapsed ?? 0);
+    if (returning) start = pausedAt - receipt.elapsed;
+    else freezeAt(presentFrame?.elapsed ?? 0);
     $("#hold").textContent = "▶";
   } else {
-    if (signal) close();
+    if (signal || (!$("aside").hidden && $("#sampleDetail"))) close();
     start += now - pausedAt;
     pausedAt = null;
     $("#hold").textContent = "Ⅱ";
@@ -1673,7 +1754,7 @@ function hold() {
 }
 $("#hold").onclick = hold;
 $("#scrub").oninput = (e) => {
-  if (start === null) return;
+  if (start === null || returning) return;
   const next = e.target.valueAsNumber;
   if (pausedAt === null) hold();
   const prefill = model.encoder && !model.reuse ? 3200 : 0;

@@ -1,3 +1,4 @@
+import { feedback } from "./feedback.js";
 import { packets as transport } from "./packets.js";
 import { motionQuality } from "./resolution.mjs";
 import * as T from "three";
@@ -159,6 +160,7 @@ return factor*(1.-focal.y*(1.-local)*.95);}
   playback.frustumCulled = false;
   const particles = new T.Scene();
   const { carry, pick } = transport(particles, uniforms);
+  const receive = feedback(particles, uniforms);
   const points = new T.BufferGeometry();
   const material = new T.ShaderMaterial({
     uniforms,
@@ -290,8 +292,17 @@ return factor*(1.-focal.y*(1.-local)*.95);}
       }
     }
   }
-  function render(time, progress, plane, clip, density, software, trace) {
-    carry(trace);
+  function render(
+    time,
+    progress,
+    plane,
+    clip,
+    density,
+    software,
+    trace,
+    receipt,
+  ) {
+    carry(receive(receipt) ?? trace);
     const changed =
       !prev.equals(camera.matrixWorld) ||
       !priorProjection.equals(camera.projectionMatrix);

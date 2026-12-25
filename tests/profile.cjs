@@ -128,6 +128,21 @@ const { chromium } = require("playwright"),
       await measure(extra ? "detail" : "overview");
       const prefix = "/tmp/proof/" + (process.argv[3] || "local") + "-" + name;
       await p.screenshot({ path: prefix + ".png" });
+      if (process.env.SAMPLE) {
+        await p.click("#loop");
+        await p.click("#run");
+        await p.fill("#scrub", "995");
+        await p.click("#hold");
+        await p.waitForFunction(() =>
+          document.querySelector("#readout").textContent.includes("Returning"),
+        );
+        await p.evaluate(() => mark());
+        await p.waitForTimeout(1550);
+        console.log(name, "return", await p.evaluate(() => metrics()));
+        await p.screenshot({ path: prefix + "-feedback.png" });
+        await p.click("#run");
+        continue;
+      }
       await p.evaluate(() => {
         const c = document.querySelector("#world");
         window.spin = setInterval(() => {

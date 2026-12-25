@@ -67,6 +67,9 @@ export const defaults = {
   precision: "FP32",
   temperature: 1,
 };
+export function embedding(token) {
+  return project([1], 16, "token/" + token);
+}
 export function decode(prompt, options = {}, previous = null) {
   const cfg = { ...defaults, ...options };
   const terms = prompt.match(/[\p{L}\p{N}]+|[^\s]/gu) || [];
@@ -76,8 +79,7 @@ export function decode(prompt, options = {}, previous = null) {
     "the future is built with light we explore a world of machines learn to see through time and space".split(
       " ",
     );
-  const embedding = (t) => project([1], 16, "token/" + t);
-  const embeddings = tokens.map(embedding);
+  const embeddings = tokens.map((t) => embedding(t, cfg));
   const offsets = tokens.map((t, i) => {
     const theta = angles(16, i);
     return vec(16, (j) =>
@@ -306,9 +308,21 @@ export function distribution({ vocab, logits }, temperature = 1) {
     .sort((a, b) => b.p - a.p);
   return { probabilities, ranking };
 }
+// Inverse CDF sampling over the displayed probability order. Half-open
+// intervals skip zero-mass entries, even for an exact draw of zero.
+export function draw(result, r = Math.random()) {
+  if (!Number.isFinite(r) || r < 0 || r >= 1)
+    throw RangeError("A draw must lie in [0, 1)");
+  const ranking = result.ranking;
+  let low = 0;
+  for (const [rank, item] of ranking.entries()) {
+    const high = rank === ranking.length - 1 ? 1 : Math.min(1, low + item.p);
+    if (r < high) return { rank, ...item, low, high, r, ranking };
+    low = high;
+  }
+}
 export function sample(result, r = Math.random()) {
-  for (const item of result.ranking) if ((r -= item.p) <= 0) return item.token;
-  return result.ranking.at(-1).token;
+  return draw(result, r).token;
 }
 
 // Pick a useful initial path through the feed-forward network.
