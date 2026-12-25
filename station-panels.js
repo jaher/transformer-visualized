@@ -446,5 +446,13 @@ export function stationPanels(entries, stages, scene, lens) {
         return { entry: node.index };
     }
   }
-  return { pick, tick, show, mark };
+  return {
+    pick,
+    tick,
+    show,
+    mark,
+    delay(ms) {
+      if (transition) transition.start += ms;
+    },
+  };
 }

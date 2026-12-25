@@ -241,6 +241,9 @@ export function director({ model, fly, reset, complete }) {
     active: () => plan.length > 0,
     step: (delta) => visit(index + delta),
     refocus: () => fly(plan[index]),
+    delay(ms) {
+      if (plan.length) deadline += ms;
+    },
     tick(time) {
       if (!plan.length) return null;
       if (time > deadline && !paused && (!voice || !talk?.speaking))

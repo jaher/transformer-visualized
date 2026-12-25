@@ -2,7 +2,7 @@
   "private": true,
   "scripts": {
     "build": "esbuild flight.js --bundle --minify --format=esm --outfile=assets/flight.js",
-    "test": "node tests/data.cjs && node tests/math.mjs && node tests/training.mjs && node tests/stations.mjs"
+    "test": "node tests/data.cjs && node tests/math.mjs && node tests/training.mjs && node tests/stations.mjs && node tests/resolution.mjs"
   },
   "devDependencies": {
     "three": "0.180.0",

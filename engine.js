@@ -1,3 +1,4 @@
+import { density } from "./resolution.mjs";
 import { overview } from "./overview.mjs";
 import { portals, mountBanks } from "./hull.js";
 import { anodized, emitter, starlight } from "./metal.js";
@@ -23,6 +24,13 @@ export function engine(canvas) {
     alpha: false,
     powerPreference: "high-performance",
   });
+  const gl = renderer.getContext(),
+    debug = gl.getExtension("WEBGL_debug_renderer_info");
+  const software =
+    debug &&
+    /SwiftShader|llvmpipe/i.test(
+      gl.getParameter(debug.UNMASKED_RENDERER_WEBGL),
+    );
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(42, 1, 0.09, 180);
   scene.background = new T.Color("#040813");
@@ -50,7 +58,7 @@ export function engine(canvas) {
   scene.add(new T.Points(starGeo, starlight()));
   const surface = floor(scene);
   let motion,
-    scale = 1;
+    renderMode = "Auto";
   // Move the optical center into the unobstructed part of the viewport.
   // The orbit target and world-space ray casting remain in scene coordinates.
   let frameMix = 0,
@@ -97,7 +105,14 @@ export function engine(canvas) {
     if (t >= 1) easing = null;
   }
   function pixelDensity() {
-    return Math.min(1.65, devicePixelRatio) * scale;
+    return density(
+      innerWidth,
+      innerHeight,
+      devicePixelRatio,
+      renderMode,
+      software,
+      renderer.capabilities.maxTextureSize,
+    );
   }
   function resize() {
     const w = innerWidth,
@@ -185,13 +200,6 @@ export function engine(canvas) {
     focal,
   );
   const gates = instruments(scene, lens, focal, selection, rise);
-  const gl = renderer.getContext(),
-    debug = gl.getExtension("WEBGL_debug_renderer_info");
-  const software =
-    debug &&
-    /SwiftShader|llvmpipe/i.test(
-      gl.getParameter(debug.UNMASKED_RENDERER_WEBGL),
-    );
   lens.quality(software ? 0.58 : 1);
   let machine;
   const traces = ribbons(selection, rise, rowScope);
@@ -1084,8 +1092,18 @@ export function engine(canvas) {
     camera,
     controls,
     renderer,
+    recover(elapsed) {
+      // A new GL context has no cached scene or depth buffer. Keep the
+      // model, selection and in-flight transforms at the interrupted pose.
+      for (const tween of [motion, lift, easing])
+        if (tween) tween.start += elapsed;
+      gates.delay(elapsed);
+      stations.delay(elapsed);
+      lens.restore();
+      resize();
+    },
     quality(mode) {
-      scale = mode === "Performance" ? 0.8 : 1;
+      renderMode = mode;
       lens.quality(
         mode === "Cinematic"
           ? 1

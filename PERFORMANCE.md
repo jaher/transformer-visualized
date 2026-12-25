@@ -363,3 +363,55 @@ I repeated the desktop motion samples in a single browser in A–B–B–A order
 | Input channels | inside | 58.2 | 15 | 20297 | 7 |
 | Gate frames | zoom | 59.2 | 10 | 15990 | 7 |
 | Gate frames | inside | 58.7 | 15 | 20438 | 7 |
+
+## Dense displays and WebGL recovery
+
+Repeated the standard route with `HD=1 DPR=2 RIDE=1`, first on the previous build. The desktop CSS viewport is 1920 × 1080 and the fold is 344 × 790. The desktop overview previously allocated a 3168 × 1782 drawing buffer. The zoom and flight used 1203 × 677.
+
+### Before the pixel budget
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 26 | 2 | 2 | 69.2 |
+| Desktop zoom | 49.5 | 10.8 | 17584 | 10.3 |
+| Desktop inside | 41.5 | 15 | 20221 | 12.3 |
+| Fold overview | 59.9 | 2 | 2 | 20.55 |
+| Fold zoom | 59.3 | 10.5 | 17203 | 5.92 |
+| Fold inside | 59.7 | 15 | 16968 | 7.92 |
+
+### With the pixel budget
+
+Auto limits software WebGL to 1691 × 951 for this desktop, and zoom and flight used 864 × 486. The fold retained its 567 × 1303 drawing buffer at rest. DPR-aware UI, ray casting and card composition keep their CSS pixel coordinates.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 30.27 |
+| Desktop zoom | 56.7 | 11 | 18048 | 7.25 |
+| Desktop inside | 60.1 | 15 | 20215 | 9.25 |
+| Fold overview | 60 | 2 | 2 | 20.55 |
+| Fold zoom | 57.1 | 10.7 | 17434 | 5.92 |
+| Fold inside | 59.9 | 15 | 16999 | 7.92 |
+
+### Standard route at DPR 1
+
+Motion quality can fall further if several moving frames take longer than 22 ms. It recovers between motions to avoid oscillation. This trades sharpness in transit for frame time. The comparison includes normal host variation and a revision to indexed geometry. The desktop entrance still draws more triangles during zoom than the overview. The context-loss tests use the WebGL extension at a station, in mid-pass and with a paused resize. They do not simulate a physical device running out of memory.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 28.53 |
+| Desktop zoom | 57.3 | 10 | 15944 | 7 |
+| Desktop inside | 60.1 | 15 | 20274 | 9 |
+| Fold overview | 60 | 2 | 2 | 10.1 |
+| Fold zoom | 60 | 10.5 | 15877 | 5.06 |
+| Fold inside | 60 | 16 | 17034 | 7.06 |
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before, 5 | Desktop detail | 60 | 3 | 2 | 30.53 |
+| Before, 5 | Desktop zoom | 43.8 | 14.2 | 21012 | 9 |
+| Before, 5 | Fold detail | 60.2 | 3 | 2 | 12.1 |
+| Before, 5 | Fold zoom | 59.1 | 15.4 | 21794 | 7.06 |
+| After, 5 | Desktop detail | 59.9 | 3 | 2 | 30.53 |
+| After, 5 | Desktop zoom | 58.5 | 15 | 22412 | 9 |
+| After, 5 | Fold detail | 59.9 | 3 | 2 | 12.1 |
+| After, 5 | Fold zoom | 59.3 | 14.4 | 20027 | 7.06 |

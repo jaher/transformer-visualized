@@ -1,0 +1,84 @@
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+(async () => {
+  const { density } = await import("../resolution.mjs");
+  const b = await chromium.launch({
+    executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
+    args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
+  });
+  try {
+    const p = await b.newPage({
+      viewport: { width: 1920, height: 1080 },
+      deviceScaleFactor: 2,
+      reducedMotion: "reduce",
+    });
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    p.on("console", (m) => {
+      if (m.type() === "error") errors.push(m.text().slice(0, 160));
+    });
+    await p.goto(process.argv[2] || "http://localhost:8080/");
+    await p.waitForSelector("#boot", { state: "hidden" });
+    const size = async (mode = "Auto") => {
+      await p.waitForTimeout(680);
+      const r = await p.evaluate(() => {
+        const c = document.querySelector("#world"),
+          gl = c.getContext("webgl2");
+        return {
+          width: innerWidth,
+          height: innerHeight,
+          x: c.width,
+          y: c.height,
+          max: gl.getParameter(gl.MAX_TEXTURE_SIZE),
+          err: gl.getError(),
+          dpr: devicePixelRatio,
+        };
+      });
+      const ratio = density(r.width, r.height, r.dpr, mode, true, r.max);
+      assert.equal(r.x, Math.floor(r.width * ratio));
+      assert.equal(r.y, Math.floor(r.height * ratio));
+      assert.equal(r.err, 0);
+      assert(Math.abs(r.x / r.y - r.width / r.height) < 0.004);
+      console.log(
+        r.width + "×" + r.height,
+        "DPR",
+        r.dpr,
+        mode,
+        r.x + "×" + r.y,
+      );
+      return r.x * r.y;
+    };
+    const full = await size();
+    assert(full <= 1610000);
+    await p.setViewportSize({ width: 344, height: 790 });
+    const fold = await size();
+    assert(fold > 344 * 790);
+    await p.click("#settings");
+    await p.selectOption("#quality", "Performance");
+    await p.click("#close");
+    assert((await size("Performance")) < fold);
+    await p.setViewportSize({ width: 1360, height: 850 });
+    assert((await size("Performance")) <= 1100000);
+    await p.click("#settings");
+    await p.selectOption("#quality", "Auto");
+    await p.click("#close");
+    assert((await size()) >= 1360 * 850);
+    assert.deepEqual(errors, []);
+    for (const [width, height] of [
+      [3840, 2160],
+      [5120, 2880],
+      [12800, 620],
+      [768, 820],
+      [344, 790],
+    ])
+      for (const mode of ["Auto", "Performance", "Cinematic"])
+        for (const cpu of [false, true]) {
+          const s = density(width, height, 3, mode, cpu, 4096);
+          assert(s > 0 && s <= 1.65);
+          assert(Math.ceil(s * 1.55 * Math.max(width, height)) <= 4096);
+          assert(Math.floor(s * width) * Math.floor(s * height) <= 8294400);
+        }
+  } finally {
+    await b.close();
+  }
+})();

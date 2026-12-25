@@ -23,6 +23,7 @@ const v = (...p) => new T.Vector3(...p);
 // Coordinates run across token lanes, above the arch and toward the input.
 function hardware() {
   const meshes = [[], []],
+    indices = [[], []],
     colors = [[], []],
     normals = [[], []],
     zones = [],
@@ -45,12 +46,14 @@ function hardware() {
     const tint = new T.Color(color);
     const attrs = geo.attributes,
       idx = geo.index?.array;
-    for (let k = 0; k < (idx?.length ?? attrs.position.count); k++) {
-      const j = idx ? idx[k] : k;
+    const first = meshes[channel].length / 3;
+    for (let k = 0; k < (idx?.length ?? attrs.position.count); k++)
+      indices[channel].push(first + (idx ? idx[k] : k));
+    for (let j = 0; j < attrs.position.count; j++) {
       vertex.fromBufferAttribute(attrs.position, j).applyMatrix4(matrix);
-      n.fromBufferAttribute(attrs.normal, j).applyNormalMatrix(nm);
+      if (!lit) n.fromBufferAttribute(attrs.normal, j).applyNormalMatrix(nm);
       meshes[channel].push(vertex.x, vertex.y, vertex.z);
-      normals[channel].push(n.x, n.y, n.z);
+      if (!lit) normals[channel].push(n.x, n.y, n.z);
       colors[channel].push(tint.r, tint.g, tint.b);
     }
   }
@@ -144,7 +147,12 @@ function hardware() {
         const geo = new T.BufferGeometry();
         geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
         geo.setAttribute("color", new T.Float32BufferAttribute(colors[j], 3));
-        geo.setAttribute("normal", new T.Float32BufferAttribute(normals[j], 3));
+        geo.setIndex(indices[j]);
+        if (normals[j].length)
+          geo.setAttribute(
+            "normal",
+            new T.Float32BufferAttribute(normals[j], 3),
+          );
         group.add(new T.Mesh(geo, materials[j]));
       });
     },
@@ -483,6 +491,9 @@ export function instruments(scene, lens, focus, selection, rise) {
     set,
     animate,
     pick,
+    delay(ms) {
+      if (transition) transition.start += ms;
+    },
     edge() {
       if (stage === 4) build();
     },

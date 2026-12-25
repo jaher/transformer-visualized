@@ -7,7 +7,9 @@ const { chromium } = require("playwright"),
     args: ["--enable-unsafe-swiftshader"],
   });
   try {
-    const p = await browser.newPage({ deviceScaleFactor: 1 });
+    const p = await browser.newPage({
+      deviceScaleFactor: Number(process.env.DPR) || 1,
+    });
     const errors = [];
     p.on("pageerror", (e) => {
       errors.push(e.message);
@@ -91,7 +93,7 @@ const { chromium } = require("playwright"),
       requestAnimationFrame(count);
     });
     for (const [name, width, height] of [
-      ["desktop", 1360, 850],
+      ["desktop", process.env.HD ? 1920 : 1360, process.env.HD ? 1080 : 850],
       ["fold", 344, 790],
     ]) {
       await p.setViewportSize({ width, height });

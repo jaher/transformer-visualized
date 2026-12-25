@@ -935,8 +935,37 @@ let lastCheck = 0,
 const progressBar = $("#progress div"),
   scrubber = $("#scrub"),
   callouts = $("#labels");
+// Three restores the GL state first. Redraw our cached passes before
+// lifting the banner and leave manual pause and the current route intact.
+let lostAt = null,
+  restoring = false;
+const screenCanvas = $("#world");
+screenCanvas.addEventListener("webglcontextlost", (event) => {
+  event.preventDefault();
+  if (lostAt !== null) return;
+  lostAt = performance.now();
+  $("#boot").firstChild.textContent = "Restoring the 3D view… ";
+  $("#boot").hidden = false;
+  $("#fps").textContent = "";
+});
+screenCanvas.addEventListener("webglcontextrestored", () => {
+  if (lostAt === null) return;
+  const now = performance.now(),
+    elapsed = now - lostAt;
+  if (start !== null && pausedAt === null)
+    start += Math.min(elapsed, now - start);
+  tour.delay(elapsed);
+  world.recover(elapsed);
+  restoring = true;
+  lostAt = null;
+  presented = submitted = false;
+});
 let displayedFraction = -1;
 function tick(time) {
+  if (lostAt !== null) {
+    requestAnimationFrame(tick);
+    return;
+  }
   if (move(time)) {
     manualView = true;
     finishRide();
@@ -1070,8 +1099,12 @@ function tick(time) {
     // Let the browser present the first WebGL frame before clearing the
     // loading status. Cold shader setup is separate from the live counter.
     $("#boot").hidden = true;
-    $("#fps").title =
-      "First frame · " + Math.round(performance.now()) + " ms after navigation";
+    if (!restoring)
+      $("#fps").title =
+        "First frame · " +
+        Math.round(performance.now()) +
+        " ms after navigation";
+    restoring = false;
     presented = true;
     last = time;
     count = 0;

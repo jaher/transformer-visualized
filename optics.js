@@ -1,3 +1,4 @@
+import { motionQuality } from "./resolution.mjs";
 import * as T from "three";
 // The machine and lens use a common depth buffer. A stationary camera can
 // reuse both, while token packets keep their own time and depth tests.
@@ -208,8 +209,8 @@ return factor*(1.-focal.y*(1.-local)*.95);}
     motionBudget = Infinity,
     quality = 1,
     adaptive = true,
-    previous = 0,
-    slow = 0;
+    previous = 0;
+  const adaptiveQuality = motionQuality();
   const prev = new T.Matrix4(),
     priorProjection = new T.Matrix4();
   function fill(points, seeds) {
@@ -285,13 +286,12 @@ return factor*(1.-focal.y*(1.-local)*.95);}
       !priorProjection.equals(camera.projectionMatrix);
     priorProjection.copy(camera.projectionMatrix);
     prev.copy(camera.matrixWorld);
-    if (adaptive && changed && wasMoving && quality > 0.62) {
-      slow = Math.max(0, slow + (time - previous > 24 ? 1 : -1));
-      if (slow > 15) {
-        quality = Math.max(0.62, quality - 0.13);
-        slow = 0;
-      }
-    }
+    if (adaptive)
+      quality = adaptiveQuality.observe(
+        time - previous,
+        changed && wasMoving,
+        software,
+      );
     previous = time;
     if (changed) settle = time + 160;
     const moving = time < settle;
@@ -365,6 +365,14 @@ return factor*(1.-focal.y*(1.-local)*.95);}
     load,
     packets,
     render,
+    restore() {
+      uniforms.held.value = film.texture;
+      uniforms.blend.value = 1;
+      heldMs = settle = previous = 0;
+      wasMoving = false;
+      dirty = true;
+      hold.setSize(1, 1);
+    },
     refresh() {
       dirty = true;
     },
@@ -373,8 +381,7 @@ return factor*(1.-focal.y*(1.-local)*.95);}
     },
     quality(s, auto = true) {
       adaptive = auto;
-      slow = 0;
-      quality = s;
+      quality = adaptiveQuality.reset(s);
       dirty = true;
     },
   };
