@@ -319,6 +319,11 @@ const tour = director({
   },
 });
 function stepStage(delta) {
+  if (current && $(".neighbors")) {
+    const options = $(".neighbors").querySelectorAll("a");
+    options[delta < 0 ? 0 : 1].click();
+    return;
+  }
   if (tour.active()) tour.step(delta);
   else navigate((selected + delta + stages.length) % stages.length);
 }
@@ -349,8 +354,7 @@ const move = navigation(world, {
   jump,
 });
 $("#phase").textContent = "●  Ready for input";
-build();
-route(true);
+
 window.onresize = () => {
   world.resize();
   if (tour.active()) tour.refocus();
@@ -411,6 +415,16 @@ function tick(time) {
   }
   $("#progress div").style.width = Math.min(100, Math.max(0, p * 100)) + "%";
   world.frame(time, p);
+  updateLabels();
+  if (
+    !current &&
+    !tour.active() &&
+    start === null &&
+    $("aside").hidden &&
+    selected === 0
+  )
+    $("#labels").hidden = false;
+  else $("#labels").hidden = true;
   if (
     !current &&
     $("aside").hidden &&
@@ -433,8 +447,6 @@ function tick(time) {
   }
   requestAnimationFrame(tick);
 }
-$("#boot").hidden = true;
-requestAnimationFrame(tick);
 
 function esc(s) {
   return String(s)
@@ -497,6 +509,39 @@ function focusNode(entry, instant = false) {
   world.fly(center, V(-0.7, 0.68, 4.1), instant);
   world.highlight(entry);
 }
+const switches = {
+  "scaled-dot-product-mha": ["attention", "MHA"],
+  gqa: ["attention", "GQA"],
+  mqa: ["attention", "MQA"],
+  mla: ["attention", "MLA"],
+  "sliding-window": ["mask", "Window 4"],
+  rope: ["position", "RoPE"],
+  nope: ["position", "None"],
+  sinusoidal: ["position", "Sinusoidal"],
+  "sinusoidal-position": ["position", "Sinusoidal"],
+  rmsnorm: ["norm", "RMSNorm"],
+  layernorm: ["norm", "LayerNorm"],
+  swiglu: ["mlp", "SwiGLU"],
+  "switch-moe": ["mlp", "MoE"],
+  pagedattention: ["layout", "Paged"],
+};
+function siblings(entry) {
+  const list = entries.filter((x) => x.stage === entry.stage);
+  const idx = list.indexOf(entry);
+  const neighbor = (delta) =>
+    list[(idx + delta + list.length) % list.length].id;
+  return (
+    '<div class="neighbors"><a href="#node/' +
+    neighbor(-1) +
+    '" aria-label="Previous station">←</a><span>' +
+    (idx + 1) +
+    " / " +
+    list.length +
+    '</span><a href="#node/' +
+    neighbor(1) +
+    '" aria-label="Next station">→</a></div>'
+  );
+}
 function openNode(entry, instant = false) {
   current = entry;
   go(entry.stage, instant);
@@ -512,7 +557,8 @@ function openNode(entry, instant = false) {
   );
   panel(
     districts[stage] + " / " + raw.family,
-    "<h2>" +
+    siblings(entry) +
+      "<h2>" +
       esc(raw.name) +
       "</h2><p>" +
       esc(raw.mechanism || raw.tagline) +
@@ -536,6 +582,20 @@ function openNode(entry, instant = false) {
       " ↗</a>",
   );
   $("#nearby").onclick = () => search(stage);
+  const variant = switches[raw.slug || raw.id];
+  if (variant) {
+    const [setting, value] = variant;
+    const tryIt = document.createElement("button");
+    tryIt.className = "primary try";
+    tryIt.textContent = "Try " + value;
+    tryIt.onclick = () => {
+      cfg[setting] = value;
+      build();
+      navigate(stage);
+      $("#phase").textContent = value + " active";
+    };
+    $("#nearby").after(tryIt);
+  }
 }
 function navigate(i) {
   close();
@@ -649,3 +709,62 @@ $("#inspect").onclick = () => {
         : stages[selected][0],
   );
 };
+
+// Keep the overview callouts above the machine. Fade all of them away
+// during a close pass or an orbit into the reverse side.
+const landmarks = [
+  [1, "Tokens", -13, 3, -2.6],
+  [4, "Attention", -8, 6, -3.4],
+  [7, "Feed-forward", 2.25, 5.3, -2.3],
+  [8, "Logits", 13, 5.9, -2.6],
+].map(([stage, label, x, y, z]) => {
+  const b = document.createElement("button");
+  b.textContent = label;
+  b.style.setProperty("--tone", stages[stage][2]);
+  b.onclick = () => navigate(stage);
+  $("#labels").append(b);
+  return { b, anchor: V(x, y, z) };
+});
+let lastPose = "";
+function updateLabels() {
+  if (innerWidth < 940 || innerHeight < 660 || selected || tour.active())
+    return;
+  const p = world.camera.position,
+    pose = p
+      .toArray()
+      .concat(world.controls.target.toArray(), innerWidth, innerHeight)
+      .join("/");
+  if (lastPose === pose) return;
+  lastPose = pose;
+  let previous = 0;
+  for (const { b, anchor } of landmarks) {
+    const a = anchor.clone().project(world.camera);
+    const x = (1 + a.x) * innerWidth * 0.5,
+      y = (1 - a.y) * innerHeight * 0.5;
+    b.hidden =
+      x < previous + 128 ||
+      x < 188 ||
+      x > innerWidth - 115 ||
+      y < 146 ||
+      y > innerHeight * 0.62 ||
+      p.y < 6 ||
+      p.z < 16 ||
+      p.x > 1 ||
+      world.controls.target.length() > 6;
+    if (!b.hidden) {
+      b.style.transform =
+        "translate3d(" +
+        Math.round(x - 58) +
+        "px," +
+        Math.round(y - 57) +
+        "px,0)";
+      previous = x;
+    }
+  }
+}
+
+// Resolve the initial deep link after the station and control tables exist.
+build();
+route(true);
+$("#boot").hidden = true;
+requestAnimationFrame(tick);

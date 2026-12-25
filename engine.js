@@ -671,6 +671,30 @@ export function engine(canvas) {
         for (const [matrix, c] of items) {
           const offset = pos.length / 3;
           nm.getNormalMatrix(matrix);
+          if (mat === light && geo === boxGeo) {
+            // Subpixel indicator strips only need the two largest faces.
+            const lengths = [
+              matrix.elements[0],
+              matrix.elements[5],
+              matrix.elements[10],
+            ];
+            const min = Math.min(...lengths);
+            if (min <= 0.06) {
+              const plane = lengths.indexOf(min) * 8;
+              for (let k = plane; k < plane + 8; k++) {
+                pos.push(
+                  ...vertex
+                    .fromBufferAttribute(geo.attributes.position, k)
+                    .applyMatrix4(matrix)
+                    .toArray(),
+                );
+                rgb.push(c.r, c.g, c.b);
+              }
+              for (let k = 0; k < 12; k++)
+                indices.push(geo.index.array[plane * 1.5 + k] - plane + offset);
+              continue;
+            }
+          }
           for (let j = 0; j < geo.attributes.position.count; j++) {
             vertex.fromBufferAttribute(geo.attributes.position, j);
             if (mat === beam) {
@@ -742,28 +766,70 @@ export function engine(canvas) {
       new T.MeshBasicMaterial(),
       entries.length,
     );
-    entries.forEach(({ point, stage }, i) => {
+    const banks = new Map();
+    entries.forEach(({ point, stage, bank }, i) => {
       const [x, y, z] = point;
       beacons.setMatrixAt(i, new T.Matrix4().makeTranslation(x, y, z));
       beacons.setColorAt(i, new T.Color(stages[stage][2]));
+      const key = [stage, bank, y].join("/");
+      if (!banks.has(key)) banks.set(key, { x, y, z, length: 0 });
+      banks.get(key).length++;
+    });
+    rack.count = banks.size;
+    let i = 0;
+    for (const { x, y, z, length } of banks.values()) {
       rack.setMatrixAt(
         i,
         new T.Matrix4()
-          .makeScale(0.38, 0.048, 0.31)
-          .setPosition(x, y - 0.162, z),
+          .makeScale(0.38 * length, 0.048, 0.31)
+          .setPosition(x + 0.19 * (length - 1), y - 0.162, z),
       );
-      rack.setColorAt(i, new T.Color("#2f4364"));
-    });
-    scene.add(beacons, rack, marker);
+      rack.setColorAt(i++, new T.Color("#2f4364"));
+    }
+    if (software) {
+      // Keep the instanced picking proxy. Merge its display mesh for CPU drivers.
+      const geo = new T.BufferGeometry();
+      const pos = [],
+        normals = [],
+        colors = [];
+      const m = new T.Matrix4(),
+        v = V(),
+        c = new T.Color();
+      const src = beacons.geometry.attributes;
+      for (let j = 0; j < entries.length; j++) {
+        beacons.getMatrixAt(j, m);
+        beacons.getColorAt(j, c);
+        for (let k = 0; k < src.position.count; k++) {
+          pos.push(
+            ...v.fromBufferAttribute(src.position, k).applyMatrix4(m).toArray(),
+          );
+          normals.push(...v.fromBufferAttribute(src.normal, k).toArray());
+          colors.push(c.r, c.g, c.b);
+        }
+      }
+      for (const [id, arr] of [
+        ["position", pos],
+        ["normal", normals],
+        ["color", colors],
+      ])
+        geo.setAttribute(id, new T.Float32BufferAttribute(arr, 3));
+      const mat = beacons.material.clone();
+      mat.vertexColors = true;
+      scene.add(new T.Mesh(geo, mat));
+    } else scene.add(beacons);
+    scene.add(rack, marker);
   }
   function pick(x, y) {
+    camera.updateMatrixWorld();
     pointer.setFromCamera(
       { x: (x / innerWidth) * 2 - 1, y: 1 - (y / innerHeight) * 2 },
       camera,
     );
     const hit = pointer.intersectObject(beacons, false)[0];
-    let closest = hit?.distance ?? Infinity,
-      result = hit ? { entry: hit.instanceId } : null;
+    // The analytical component bounds include empty space between beams.
+    if (hit) return { entry: hit.instanceId };
+    let closest = Infinity,
+      result = null;
     const v = V();
     for (const zone of boxes)
       if (pointer.ray.intersectBox(zone.box, v)) {

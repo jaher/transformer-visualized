@@ -34,3 +34,12 @@ With the paged vault and separate query and KV projections, using the default fi
 | Desktop zoom | 47.2 | 13.1 | 33988 | 8.49 |
 | 344 × 790 | 59.9 | 2 | 2 | 10.10 |
 | Fold zoom | 58.1 | 13.1 | 33956 | 5.06 |
+
+Shared station shelves and two-sided strips reduce the number of faces submitted while navigating.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| 1360 × 850 | 59.9 | 2 | 2 | 28.53 |
+| Desktop zoom | 58.7 | 14.1 | 24738 | 8.49 |
+| 344 × 790 | 59.9 | 2 | 2 | 10.10 |
+| Fold zoom | 58.9 | 12.7 | 21853 | 5.06 |

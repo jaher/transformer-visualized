@@ -681,3 +681,54 @@ body:has(#narrator:not([hidden])) :is(footer, #browse) {
 #phase {
   letter-spacing: 0.3px;
 }
+#labels button {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 116px;
+  height: 29px;
+  padding: 0 6px;
+  color: var(--tone);
+  font-size: 12px;
+  background: #081421ee;
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+  border-radius: 15px;
+  letter-spacing: 0.1px;
+}
+#labels button:after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  height: 28px;
+  width: 1px;
+  background: linear-gradient(var(--tone), transparent);
+}
+#labels button:hover {
+  background: #193145;
+}
+.neighbors {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font: 12px monospace;
+  color: var(--dim);
+}
+.neighbors a {
+  font-size: 18px;
+  display: grid;
+  place-items: center;
+  background: #122334;
+  border-radius: 6px;
+  width: 38px;
+  height: 32px;
+}
+.try {
+  margin: 5px;
+}
+@media (max-width: 939px), (max-height: 659px) {
+  #labels {
+    display: none;
+  }
+}

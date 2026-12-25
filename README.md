@@ -45,6 +45,7 @@ Set CHROMIUM if the browser executable differs from /usr/bin/chromium. With the 
 ```sh
 node tests/browser.cjs
 node tests/coverage.cjs
+node tests/picking.cjs
 node tests/flight.cjs
 node tests/navigation.cjs
 node tests/cache.cjs

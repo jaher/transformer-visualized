@@ -39,7 +39,8 @@ const { chromium } = require("playwright"),
           const panel = document.querySelector("#content");
           if (
             panel.querySelector("h2")?.textContent !== row.name ||
-            panel.querySelector("a")?.getAttribute("href") !== row.sourceUrl
+            panel.querySelector("a[target]")?.getAttribute("href") !==
+              row.sourceUrl
           )
             throw Error("Bad record " + id);
           for (const [key, value] of Object.entries(row))
