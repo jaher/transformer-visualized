@@ -122,3 +122,16 @@ The live FPS counter now begins after the first presented frame. Current desktop
 The 16-token test averaged 42.2 FPS across the approach and interior before the change. Drawing the latest query by default raised this to 52.6. Capping the moving software preview at 304000 pixels at 16 tokens raised the two subsequent tests to 55.8 and 56.5. The cap is 420000 pixels at eight tokens or fewer and scales down linearly between eight and sixteen. The explicit Cinematic mode overrides this preview. Stationary rendering retains supersampling. Selecting All queries renders every connection and can slow the view down again.
 
 A 344 × 790 viewport emulating DPR 3 measured 59.6 FPS across a full ride with no intervals over 50 ms on the five-token prompt. The canvas caps DPR at 1.65.
+
+## Position dials and normalization gates
+
+The two instruments open only at their stations. Their illuminated parts share a batch and the steel assemblies share another. The text atlas adds 1 MiB of base texture storage on first use, outside the standard route below. Opening an inspector offsets the camera projection to leave the selected object visible, preserving the orientation and distance to the target. Automated picking checks include all 256 markers.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 28.53 |
+| Desktop zoom | 57.6 | 12.2 | 18183 | 8.49 |
+| Desktop inside | 55 | 16 | 19898 | 8.49 |
+| Fold overview | 60 | 2 | 2 | 10.1 |
+| Fold zoom | 58.4 | 10.9 | 15908 | 5.06 |
+| Fold inside | 60 | 16 | 17332 | 5.06 |

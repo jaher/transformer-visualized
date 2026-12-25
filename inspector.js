@@ -1,5 +1,5 @@
 import { read } from "./cache.mjs";
-import { dot } from "./decoder.mjs";
+import { dot, angles } from "./decoder.mjs";
 const format = (v) => (v === -Infinity ? "−∞" : v.toFixed(4));
 function vector(title, x) {
   return (
@@ -49,9 +49,11 @@ export function inspect(
   keyIndex = -1,
   trace = () => {},
   outline = () => {},
+  onChannel = () => {},
 ) {
   const sections = [
     "Input",
+    "Position",
     "Normalization",
     "Attention",
     "KV cache",
@@ -62,7 +64,7 @@ export function inspect(
   ];
   panel(
     "Tensor inspector",
-    '<div class="pickers"><select id="layer" aria-label="Block"></select><select id="token" aria-label="Token"></select><select id="head" aria-label="Head"></select></div><select id="section" aria-label="Operation"></select><select id="sourceToken" aria-label="Source token" hidden></select><select id="candidate" aria-label="Predicted token" hidden></select><dl id="data"></dl><small>Untrained decoder · ε = 0.00001 · hover a value for full precision.</small>',
+    '<div class="pickers"><select id="layer" aria-label="Block"></select><select id="token" aria-label="Token"></select><select id="head" aria-label="Head"></select></div><select id="section" aria-label="Operation"></select><select id="sourceToken" aria-label="Source token" hidden></select><select id="candidate" aria-label="Predicted token" hidden></select><select id="channel" hidden aria-label="Residual channel"></select><dl id="data"></dl><small>Untrained decoder · ε = 0.00001 · hover a value for full precision.</small>',
   );
   const select = (id, values, index) => {
     const el = document.getElementById(id);
@@ -94,7 +96,12 @@ export function inspect(
     model.ranking.map((r) => r.token + " · " + (100 * r.p).toFixed(3) + "%"),
     section === "Output" ? Math.max(0, keyIndex) : 0,
   );
-  if (section === "Output") keyIndex = -1;
+  const channel = select(
+    "channel",
+    Array.from({ length: 16 }, (_, i) => "Channel " + (i + 1)),
+    section === "Normalization" ? Math.max(0, keyIndex) : 0,
+  );
+  if (section === "Output" || section === "Normalization") keyIndex = -1;
   function draw() {
     candidate.hidden = s.value !== "Output";
     outline(s.value === "Output" ? candidate.selectedIndex : -1);
@@ -103,6 +110,7 @@ export function inspect(
     t.disabled = s.value === "Encoder" || s.value === "Output";
     h.disabled = ![
       "Attention",
+      "Position",
       "KV cache",
       "Cross-attention",
       "Encoder",
@@ -110,6 +118,9 @@ export function inspect(
     const i = t.selectedIndex,
       j = h.selectedIndex,
       k = l.selectedIndex;
+    channel.hidden = s.value !== "Normalization";
+    if (channel.hidden) onChannel();
+    else onChannel(k, i, channel.selectedIndex);
     const { cache, rows } = model.layers[k],
       row = rows[i],
       { pre, Q } = cache[i],
@@ -147,16 +158,59 @@ export function inspect(
           vector("Residual", row.residual);
         break;
       }
+      case "Position": {
+        html = "<dt>" + model.cfg.position + " · position " + i + "</dt>";
+        if (model.cfg.position === "RoPE") {
+          html +=
+            "<dd>Each hand shows the angle of one query and key pair. Mint is the first pair, violet the second. Values use zero-based positions and radians.</dd>" +
+            vector("Pair angles · radians", angles(4, i)) +
+            vector("Q before rotation", cache[i].q0[j]) +
+            vector("Q after rotation", Q[j]) +
+            vector("K before rotation", cache[i].k0[a.group]) +
+            vector("K after storage", cache[i].K[a.group]);
+        } else {
+          html +=
+            "<dd>" +
+            (model.cfg.position === "None"
+              ? "No sinusoidal offsets or rotations are applied."
+              : "Each spoke shows one of sixteen sine and cosine offsets. Mint is positive and rose is negative.") +
+            "</dd>" +
+            vector("Token embedding", model.embeddings[i]) +
+            vector("Position offset", model.offsets[i]) +
+            vector("Embedding + offset", model.input[i]);
+        }
+        break;
+      }
       case "Input":
         html =
           vector("Embedding input · " + model.cfg.position, model.input[i]) +
           vector("Block input", x);
         break;
-      case "Normalization":
+      case "Normalization": {
+        const d = channel.selectedIndex,
+          center = norm === "LayerNorm" ? pre.mean : 0,
+          den = Math.sqrt(
+            (norm === "LayerNorm" ? pre.variance : pre.rms * pre.rms) + 1e-5,
+          );
         html =
+          "<dt>" +
+          norm +
+          " · channel " +
+          (d + 1) +
+          "</dt><dd id='normEquation'>(" +
+          format(x[d]) +
+          " − " +
+          format(center) +
+          ") / " +
+          format(den) +
+          " = " +
+          format(pre.output[d]) +
+          "</dd><dd>Violet shows the input and mint shows the result. The orange line marks the mean for LayerNorm. Values are rounded for display.</dd>" +
+          vector("Pre-attention input", x) +
           stats("Pre-attention · " + norm, pre) +
           stats("Pre-MLP · " + norm, row.post);
         break;
+      }
       case "KV cache": {
         const store = model.layers[k].store,
           packet = read(store, i);
@@ -208,7 +262,7 @@ export function inspect(
           (model.cfg.position === "RoPE"
             ? vector("Q before RoPE", cache[i].q0[j]) +
               vector("K before RoPE", cache[i].k0[g]) +
-              vector("Rotation angles · radians", [i, i / 100])
+              vector("Rotation angles · radians", angles(4, i))
             : "") +
           vector("Q · query", Q[j]) +
           vector("K · this token", cache[i].K[g]) +

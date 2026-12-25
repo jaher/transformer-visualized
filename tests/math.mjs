@@ -146,3 +146,37 @@ assert.throws(() => distribution(base, NaN), RangeError);
 console.log(
   "19 unembedding dot products, probabilities and sampling boundaries at five temperatures passed",
 );
+
+import { angles, norm } from "../decoder.mjs";
+for (let i = 0; i < 16; i++) assert.deepEqual(angles(4, i), [i, i / 100]);
+for (const position of ["Sinusoidal", "RoPE", "None"]) {
+  const view = decode("one two three four five six seven", { position });
+  view.tokens.forEach((_, i) =>
+    view.input[i].forEach((v, j) => {
+      const phi = i / 10000 ** ((2 * Math.floor(j / 2)) / 16);
+      const wave =
+        position === "Sinusoidal" ? (j % 2 ? Math.cos(phi) : Math.sin(phi)) : 0;
+      close(view.offsets[i][j], wave);
+      close(view.embeddings[i][j] + wave, v);
+    }),
+  );
+}
+for (const kind of ["LayerNorm", "RMSNorm"]) {
+  for (const x of [
+    [-0.25, 0.01, 0.94, 1.1],
+    [3, 3, 3, 3],
+    [0, 0, 0, 0],
+  ]) {
+    const stats = norm(x, kind);
+    const center =
+      kind === "LayerNorm" ? x.reduce((a, b) => a + b, 0) / x.length : 0;
+    const variance =
+      x.reduce((sum, v) => sum + (v - center) ** 2, 0) / x.length;
+    x.forEach((v, i) =>
+      close(stats.output[i], (v - center) / Math.sqrt(variance + 0.00001)),
+    );
+  }
+}
+console.log(
+  "Position rings, all sinusoidal offsets and normalized channels passed",
+);

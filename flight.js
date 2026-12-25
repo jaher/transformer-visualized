@@ -81,6 +81,8 @@ function beginRide() {
   duration = 16500;
   bank = -1;
   $("#headbar").hidden = true;
+  world.gates(0);
+  $("#gatebar").hidden = true;
   world.expand();
   world.selectEdge();
   ride.begin();
@@ -199,6 +201,7 @@ function build(previous) {
   leaders();
   $("#sourceNav").hidden = !model.encoder;
   memory();
+  switchesForStage();
   if (!$("aside").hidden && $("#layer"))
     inspect(
       model,
@@ -302,7 +305,46 @@ function inspect(model, panel, layer, token, head, section, key = -1) {
       }
     },
     world.outline,
+    (l, i, d) => {
+      if (l != null && selected === 3 && gateLayer !== l) {
+        go(3, false, V(-9.6 + l * 7, 0, 0));
+        history.replaceState(null, "", "#flight/3/" + (l + 1));
+      }
+      world.selectChannel(i, d);
+    },
   );
+}
+let gateLayer = 0;
+function switchesForStage() {
+  const choices = {
+    2: ["position", "RoPE", "Sinusoidal", "None"],
+    3: ["norm", "RMSNorm", "LayerNorm"],
+  };
+  const bar = $("#gatebar");
+  const choice = choices[selected];
+  bar.hidden = !choice || !!current;
+  if (bar.hidden) return;
+  bar.replaceChildren();
+  const [key, ...modes] = choice;
+  for (const mode of modes) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = mode;
+    button.setAttribute("aria-pressed", String(model.cfg[key] === mode));
+    button.onclick = () => {
+      cfg[key] = mode;
+      build();
+      $("#readout").hidden = true;
+      $("#phase").textContent =
+        mode === "None" ? "Position disabled" : mode + " active";
+      bar
+        .querySelectorAll("button")
+        .forEach((b) =>
+          b.setAttribute("aria-pressed", String(b.textContent === mode)),
+        );
+    };
+    bar.append(button);
+  }
 }
 const shots = [
   null,
@@ -332,6 +374,19 @@ function go(i, instant = false, position = null, offset = null) {
   $("#headbar").hidden = bank < 0;
   selectHead(-1);
   world.expand(bank, instant);
+  gateLayer = layer;
+  const instrument = !current && [2, 3].includes(i);
+  world.gates(instrument ? i : 0, layer, instant);
+  if (instrument) {
+    const x = i === 2 ? -10.75 : -9.6 + layer * 7;
+    const wide = innerWidth / innerHeight;
+    position = V(x, i === 3 ? 4.78 : model.tokens.length > 6 ? 4.74 : 4.02, 0);
+    offset =
+      wide < 0.8
+        ? V(-10, 1.5, 0.9).multiplyScalar(1.15 / wide)
+        : V(-9.65, 2.27, 3.48).multiplyScalar(Math.max(1, 0.99 / wide));
+  }
+  switchesForStage();
   if (elevated) {
     const n = model.tokens.length;
     const span = (n - 1) * Math.min(0.94, 6 / n);
@@ -399,6 +454,7 @@ function zoom(f) {
   world.controls.update();
 }
 function panel(title, html) {
+  world.selectChannel();
   world.outline();
   world.selectEdge(bank, solo);
   finishRide();
@@ -409,6 +465,7 @@ function panel(title, html) {
   $("aside").scrollTop = 0;
 }
 function close() {
+  world.selectChannel();
   world.outline();
   world.selectEdge(bank, solo);
   tour.end();
@@ -719,6 +776,7 @@ function tick(time) {
     Math.min(100, Math.max(0, fraction * 100)) + "%";
   if (start !== null)
     $("#scrub").value = Math.min(999, Math.round(fraction * 1000));
+  world.compose(!$("aside").hidden && !current, time);
   world.frame(time, p, encoding ? -11 : 0);
   updateLabels();
   if (
@@ -863,6 +921,7 @@ function siblings(entry) {
   );
 }
 function openNode(entry, instant = false) {
+  world.compose(false, performance.now(), instant);
   current = entry;
   go(entry.stage, instant);
   focusNode(entry, instant);
@@ -1063,12 +1122,14 @@ $("#inspect").onclick = () => {
   inspect(
     model,
     panel,
-    bank >= 0
-      ? bank
-      : Math.max(
-          0,
-          Math.min(2, Math.floor((world.controls.target.x + 10) / 7)),
-        ),
+    selected === 3
+      ? gateLayer
+      : bank >= 0
+        ? bank
+        : Math.max(
+            0,
+            Math.min(2, Math.floor((world.controls.target.x + 10) / 7)),
+          ),
     model.tokens.length - 1,
     Math.max(0, solo),
     model.encoder && location.hash === "#flight/encoder"
@@ -1077,7 +1138,7 @@ $("#inspect").onclick = () => {
         ? "Cross-attention"
         : selected === 5 || selected === 10
           ? "KV cache"
-          : !selected || selected === 2
+          : !selected
             ? "Attention"
             : stages[selected][0],
   );

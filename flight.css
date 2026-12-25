@@ -1186,3 +1186,43 @@ body.riding #prediction {
 footer:has(#headbar:not([hidden])):has(#scrub[hidden]) #readout {
   display: none;
 }
+#gatebar {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #061326ee;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 4px;
+  display: flex;
+  gap: 4px;
+}
+#gatebar button {
+  height: 34px;
+  font-size: 13px;
+  white-space: nowrap;
+  background: transparent;
+  border: none;
+}
+#gatebar button[aria-pressed="true"],
+#gatebar button:hover {
+  background: #1c3942;
+  color: var(--mint);
+}
+body:has(aside:not([hidden])) #gatebar,
+footer:has(#scrub:not([hidden])) #gatebar {
+  display: none;
+}
+footer:has(#gatebar:not([hidden])):has(#scrub[hidden]) #readout {
+  display: none;
+}
+#channel {
+  width: 100%;
+  margin-bottom: 8px;
+}
+@media (max-width: 1209px) {
+  body:has(aside:not([hidden])) nav {
+    visibility: hidden;
+  }
+}

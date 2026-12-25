@@ -18,6 +18,10 @@ Drag to orbit. Pinch or scroll to zoom. Right-drag or use two fingers to pan. Us
 
 After you pause typing for 220 ms, the model updates the scene and inspector. Run plays the forward pass. **Fly through** follows a camera path along the token lanes. Drag in the scene to take back control or scrub the playback bar to hold a stage. Select **Model → Rendering** to override adaptive resolution with Performance or Cinematic mode. The loop button feeds each sample back. Tour captions use the current prompt and weights. Optional narration uses the browser's speech synthesis service when available.
 
+### Position and normalization
+
+Select **Position** to compare the RoPE dials, sinusoidal offsets and no positional encoding. Click a dial to inspect the token and angle. At **Normalization**, switch between RMSNorm and LayerNorm. Pick any of the 16 channels to follow the raw input through centering, scaling and the normalized output. The channel and block selectors update both the readout and the 3D view.
+
 ### Read an attention edge
 
 Select **Attention** to raise that block’s four heads. Choose H1 through H4 to follow one head, or All to compare. Wider, brighter ribbons carry more probability. A pulse moves from each contributing value toward its query. Point at a ribbon to see the two tokens and weight, then click it to select the same pair in the inspector. In the matrix, rows are queries and columns are keys. Rose cells have zero probability. Select a cell to inspect its dot product, scaling, mask and weighted value. Changing the block in this view also moves the camera.
@@ -69,6 +73,7 @@ node tests/ride.cjs
 node tests/beams.cjs
 node tests/output.cjs
 node tests/dense.cjs
+node tests/gates.cjs
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local
 FULL=1 TRIALS=3 node tests/timing.cjs
 ```

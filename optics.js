@@ -9,6 +9,7 @@ export function optics(
   selection,
   rise,
   rowScope,
+  focal,
 ) {
   const view = new T.WebGLRenderTarget(1, 1, {
     depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
@@ -18,6 +19,7 @@ export function optics(
   const uniforms = {
     source: { value: view.texture },
     rowScope,
+    focal: { value: focal },
     rise: { value: rise },
     selection: { value: selection },
     depthMap: { value: view.depthTexture },
@@ -42,7 +44,7 @@ export function optics(
         depthTest: false,
         vertexShader:
           "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",
-        fragmentShader: `varying vec2 v;uniform sampler2D source,depthMap,bloom,still;uniform float focus,clock,sweep,plane;uniform vec3 rise;uniform vec2 pixel;uniform mat4 eye,projectInv;
+        fragmentShader: `varying vec2 v;uniform sampler2D source,depthMap,bloom,still;uniform float focus,clock,sweep,plane;uniform vec3 rise,focal;uniform vec2 pixel;uniform mat4 eye,projectInv;
 float spot(vec3 p){float factor=1.;
  for(int i=0;i<3;i++){
    float activeHead=smoothstep(0.,3.12,rise[i]);
@@ -50,7 +52,8 @@ float spot(vec3 p){float factor=1.;
    float selected=(1.-smoothstep(1.31,1.86,abs(p.x-center)))*smoothstep(2.75,3.66,p.y)*(1.-smoothstep(3.,3.5,abs(p.z)));
    factor*=1.-activeHead*(1.-selected)*.94;
  }
-return factor;}
+float local=(1.-smoothstep(.34,.65,abs(p.x-focal.x)))*smoothstep(2.84,3.1,p.y)*(1.-smoothstep(3.7,4.,abs(p.z)));
+return factor*(1.-focal.y*(1.-local)*.95);}
  ${code}`,
       }),
     );
@@ -113,7 +116,7 @@ return factor;}
  vec3 color=texture2D(source,v).rgb;
  color+=texture2D(bloom,v).rgb*.36;
  vec3 c=sqrt(color+vec3(.001,.003,.008));
- if(dot(rise,rise)>.001){
+ if(dot(rise,rise)>.001||focal.y>0.){
    vec4 viewPos=projectInv*vec4(v*2.-1.,texture2D(depthMap,v).r*2.-1.,1.);
    c*=sqrt(spot((eye*(viewPos/viewPos.w)).xyz));
  }
@@ -136,7 +139,7 @@ return factor;}
     depthWrite: false,
     depthTest: false,
     blending: T.AdditiveBlending,
-    vertexShader: `uniform float clock,sweep,plane;uniform vec2 resolution;attribute vec4 path;attribute vec3 tint;attribute vec3 edge;uniform vec3 selection,rise;uniform float rowScope;varying vec3 color;
+    vertexShader: `uniform float clock,sweep,plane;uniform vec2 resolution;attribute vec4 path;attribute vec3 tint;attribute vec3 edge;uniform vec3 selection,rise,focal;uniform float rowScope;varying vec3 color;
  void main(){
  vec3 p=position;float phase=fract(clock*path.z+path.w);
  if(edge.x>0.){
@@ -158,6 +161,7 @@ return factor;}
  else if(path.x==3.){p.y+=2.*phase;}
  float wake=exp(-abs(sweep-p.x))*step(abs(p.z-plane),6.);
  color=tint*(.58+1.8*wake)*(.5+.5*sin(3.14159*phase));
+ color*=1.-.92*focal.y;
  if(path.x==6.)color*=1.8;
  if(edge.x<1.)color*=1.-.8*smoothstep(0.,3.12,max(max(rise.x,rise.y),rise.z));
  vec4 eye=modelViewMatrix*vec4(p,1.);
@@ -184,7 +188,8 @@ return factor;}
     adaptive = true,
     previous = 0,
     slow = 0;
-  const prev = new T.Matrix4();
+  const prev = new T.Matrix4(),
+    priorProjection = new T.Matrix4();
   function load(seeds, tokens) {
     // Extra token geometry reduces the fill budget on software WebGL only.
     motionBudget = 420000 - Math.max(0, tokens - 8) * 14500;
@@ -206,7 +211,10 @@ return factor;}
     dirty = true;
   }
   function render(time, progress, plane, clip) {
-    const changed = !prev.equals(camera.matrixWorld);
+    const changed =
+      !prev.equals(camera.matrixWorld) ||
+      !priorProjection.equals(camera.projectionMatrix);
+    priorProjection.copy(camera.projectionMatrix);
     prev.copy(camera.matrixWorld);
     if (adaptive && changed && wasMoving && quality > 0.62) {
       slow = Math.max(0, slow + (time - previous > 24 ? 1 : -1));

@@ -1,10 +1,10 @@
 import * as T from "three";
 // Model-space plaques use equal texel density on both axes. Each cell has
 // a dark gutter so adjacent glyphs never touch even in the smaller mip levels.
-export function lettering() {
+export function lettering(height = 1024) {
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
-  canvas.height = 1024;
+  canvas.height = height;
   const ctx = canvas.getContext("2d");
   const texture = new T.CanvasTexture(canvas);
   texture.colorSpace = T.SRGBColorSpace;
@@ -18,7 +18,7 @@ export function lettering() {
     vertices = [];
     uv = [];
     ctx.fillStyle = "#081422";
-    ctx.fillRect(0, 0, 1024, 1024);
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
   }
@@ -50,7 +50,10 @@ export function lettering() {
       if (face === "up") vertices.push(x + a, y, z - b);
       else if (face === "left") vertices.push(x, y + b, z + a);
       else vertices.push(x + a, y + b, z);
-      uv.push((cx + (u * w) / 2) / 1024, 1 - (cy - (v * h) / 2) / 1024);
+      uv.push(
+        (cx + (u * w) / 2) / 1024,
+        1 - (cy - (v * h) / 2) / canvas.height,
+      );
     }
   }
   function finish() {

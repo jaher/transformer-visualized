@@ -45,9 +45,13 @@ export function norm(x, kind) {
     ),
   };
 }
+export function angles(width, p) {
+  return vec(width / 2, (j) => p / 10000 ** ((2 * j) / width));
+}
 export function rotate(x, p) {
+  const theta = angles(x.length, p);
   return x.map((v, i) => {
-    const a = p / 10000 ** ((2 * Math.floor(i / 2)) / x.length);
+    const a = theta[Math.floor(i / 2)];
     return v * Math.cos(a) + (i % 2 ? 1 : -1) * x[i ^ 1] * Math.sin(a);
   });
 }
@@ -71,18 +75,16 @@ export function decode(prompt, options = {}, previous = null) {
       " ",
     );
   const embedding = (t) => project([1], 16, "token/" + t);
-  const input = tokens.map((t, i) =>
-    embedding(t).map(
-      (v, j) =>
-        v +
-        (cfg.position === "Sinusoidal"
-          ? Math.sin(
-              i / 10000 ** ((2 * Math.floor(j / 2)) / 16) +
-                ((j % 2) * Math.PI) / 2,
-            )
-          : 0),
-    ),
-  );
+  const embeddings = tokens.map(embedding);
+  const offsets = tokens.map((t, i) => {
+    const theta = angles(16, i);
+    return vec(16, (j) =>
+      cfg.position === "Sinusoidal"
+        ? Math.sin(theta[Math.floor(j / 2)] + ((j % 2) * Math.PI) / 2)
+        : 0,
+    );
+  });
+  const input = embeddings.map((x, i) => add(x, offsets[i]));
   let states = input;
   const mla = cfg.attention === "MLA",
     groups = { GQA: 2, MQA: 1 }[cfg.attention] || 4;
@@ -270,6 +272,8 @@ export function decode(prompt, options = {}, previous = null) {
   return {
     tokens,
     encoder,
+    embeddings,
+    offsets,
     vocab,
     cfg,
     input,

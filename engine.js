@@ -1,3 +1,4 @@
+import { instruments } from "./instruments.js";
 import { clippedBoxes } from "./visibility.js";
 import { skyline, tower } from "./skyline.js";
 import { masks } from "./matrix.js";
@@ -59,11 +60,56 @@ export function engine(canvas) {
   scene.add(grid);
   let motion,
     scale = 1;
+  // Move the optical center into the unobstructed part of the viewport.
+  // The orbit target and world-space ray casting remain in scene coordinates.
+  let frameMix = 0,
+    desired = 0,
+    easing;
+  function recompose() {
+    const w = innerWidth,
+      h = innerHeight;
+    if (frameMix === 0) {
+      camera.clearViewOffset();
+      return;
+    }
+    const fold = w <= 760;
+    const nav = w >= 1210 ? 172 : 0;
+    const covered = 400 + w * 0.02;
+    const open = w - covered - nav;
+    const magnification = fold
+      ? 0.82
+      : Math.max(0.4, Math.min(0.92, open / (w * 0.63)));
+    const ratio = T.MathUtils.lerp(1, magnification, frameMix);
+    const dx = fold ? 0 : (covered - nav) * 0.5;
+    const dy = fold ? 0.25 * h : 0;
+    camera.setViewOffset(
+      w * ratio,
+      h * ratio,
+      ((ratio - 1) * w) / 2 + dx * frameMix,
+      ((ratio - 1) * h) / 2 + dy * frameMix,
+      w,
+      h,
+    );
+  }
+  function compose(open, time, instant = false) {
+    if (+open !== desired) {
+      desired = +open;
+      easing = { from: frameMix, start: time };
+    }
+    if (!easing) return;
+    const t =
+      instant || matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 1
+        : T.MathUtils.smoothstep(time - easing.start, 0, 550);
+    frameMix = T.MathUtils.lerp(easing.from, desired, t);
+    recompose();
+    if (t >= 1) easing = null;
+  }
   function resize() {
     const w = innerWidth,
       h = innerHeight;
     camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    recompose();
     renderer.setPixelRatio(Math.min(1.65, devicePixelRatio) * scale);
     renderer.setSize(w, h, false);
   }
@@ -138,6 +184,7 @@ export function engine(canvas) {
   const rise = new T.Vector3();
   const selection = new T.Vector3(0, -1, -1);
   const rowScope = { value: -1 };
+  const focal = new T.Vector3();
   const lens = optics(
     renderer,
     scene,
@@ -146,7 +193,9 @@ export function engine(canvas) {
     selection,
     rise,
     rowScope,
+    focal,
   );
+  const gates = instruments(scene, lens, focal);
   const gl = renderer.getContext(),
     debug = gl.getExtension("WEBGL_debug_renderer_info");
   const software =
@@ -788,6 +837,7 @@ export function engine(canvas) {
       mask.build(model),
     );
     lens.load(seeds, model.tokens.length);
+    gates.load(model);
   }
   const pointer = new T.Raycaster();
   const beacons = new T.InstancedMesh(
@@ -867,6 +917,8 @@ export function engine(canvas) {
       { x: (x / innerWidth) * 2 - 1, y: 1 - (y / innerHeight) * 2 },
       camera,
     );
+    const dial = gates.pick(pointer.ray);
+    if (dial) return dial;
     const hit = pointer.intersectObject(beacons, false)[0];
     // The analytical component bounds include empty space between beams.
     if (hit) return { entry: hit.instanceId };
@@ -952,6 +1004,7 @@ export function engine(canvas) {
     camera.updateMatrixWorld();
     const distance = Math.hypot(camera.position.y, camera.position.z);
     glass.opacity = 0.025 + 0.095 * T.MathUtils.smoothstep(distance, 1, 9);
+    gates.animate(time);
     lens.render(time, progress, plane, clip);
   }
   return {
@@ -963,6 +1016,8 @@ export function engine(canvas) {
       rowScope.value = index;
       lens.refresh();
     },
+    gates: gates.set,
+    selectChannel: gates.channel,
     expand,
     selectEdge(layer = -1, head = -1, token = -1, key = -1) {
       const id = layer < 0 || head < 0 ? 0 : layer * 4 + head + 1;
@@ -971,6 +1026,7 @@ export function engine(canvas) {
       selection.set(id, token, key);
       lens.refresh();
     },
+    compose,
     outline,
     install,
     pick,

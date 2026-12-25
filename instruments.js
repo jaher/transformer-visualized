@@ -1,0 +1,392 @@
+import * as T from "three";
+import { lettering } from "./lettering.js";
+import { angles } from "./decoder.mjs";
+
+const steel = "#25395b",
+  dark = "#101d34",
+  stripe = "#456180",
+  mint = "#57f5cf",
+  lilac = "#ca9efe",
+  cyan = "#5edaff",
+  blush = "#ff8cba";
+const turn = Math.PI * 2;
+const v = (...p) => new T.Vector3(...p);
+
+// The moving assembly uses one shaded mesh and one batch of luminous inlays.
+// Coordinates run across token lanes, above the arch and toward the input.
+function hardware() {
+  const meshes = [[], []],
+    colors = [[], []],
+    normals = [[], []],
+    zones = [];
+  const matrix = new T.Matrix4(),
+    rot = new T.Quaternion(),
+    vertex = v(),
+    n = v(),
+    nm = new T.Matrix3(),
+    zAxis = v(0, 0, 1);
+  const boxGeo = new T.BoxGeometry();
+  function stamp(geo, x, y, z, w, h, d, color, lit = false, a = 0) {
+    const channel = Number(lit);
+    matrix.compose(v(x, y, z), rot.setFromAxisAngle(zAxis, a), v(w, h, d));
+    nm.getNormalMatrix(matrix);
+    const tint = new T.Color(color);
+    const attrs = geo.attributes,
+      idx = geo.index?.array;
+    for (let k = 0; k < (idx?.length ?? attrs.position.count); k++) {
+      const j = idx ? idx[k] : k;
+      vertex.fromBufferAttribute(attrs.position, j).applyMatrix4(matrix);
+      n.fromBufferAttribute(attrs.normal, j).applyNormalMatrix(nm);
+      meshes[channel].push(vertex.x, vertex.y, vertex.z);
+      normals[channel].push(n.x, n.y, n.z);
+      colors[channel].push(tint.r, tint.g, tint.b);
+    }
+  }
+  const box = (...args) => stamp(boxGeo, ...args);
+  const ring = (x, y, z, r, width, c, lit = false, start = 0, end = turn) => {
+    const segments = Math.max(4, Math.ceil((84 * (end - start)) / turn));
+    const shape = new T.RingGeometry(
+      r - width,
+      r,
+      segments,
+      1,
+      start,
+      end - start,
+    );
+    stamp(shape, x, y, z, 1, 1, 1, c, lit);
+    shape.dispose();
+  };
+  const dial = (x, y, z, r, h, color) => {
+    const geo = new T.CylinderGeometry(r * 0.96, r, h, 64);
+    geo.rotateX(Math.PI * 0.5);
+    stamp(geo, x, y, z, 1, 1, 1, color);
+    geo.dispose();
+  };
+  const hit = (x, y, w, h, data) =>
+    zones.push({
+      box: new T.Box3().setFromCenterAndSize(v(x, y, 0), v(w, h, 0.7)),
+      data,
+    });
+  return {
+    box,
+    dial,
+    ring,
+    hit,
+    zones,
+    finish(group, materials) {
+      boxGeo.dispose();
+      meshes.forEach((pos, j) => {
+        const geo = new T.BufferGeometry();
+        geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+        geo.setAttribute("color", new T.Float32BufferAttribute(colors[j], 3));
+        geo.setAttribute("normal", new T.Float32BufferAttribute(normals[j], 3));
+        group.add(new T.Mesh(geo, materials[j]));
+      });
+    },
+  };
+}
+function positionFace(model, { box, dial, ring, hit }, plaque) {
+  const n = model.tokens.length,
+    cols = n > 6 ? Math.ceil(n / 2) : n;
+  const pitch = Math.min(2.01, 6.96 / cols),
+    r = pitch * 0.44;
+  model.tokens.forEach((token, i) => {
+    const row = Math.floor(i / cols);
+    const x = pitch * ((i % cols) - (Math.min(cols, n - row * cols) - 1) / 2);
+    const y = 0.51 + r + row * (pitch + 0.28);
+    const c =
+      model.cfg.position === "RoPE"
+        ? mint
+        : model.cfg.position === "None"
+          ? stripe
+          : cyan;
+    box(x, y * 0.5, -0.07, 0.094, y, 0.13, steel);
+    box(x + 0.03, y * 0.5, 0.008, 0.025, y, 0.022, c, true);
+    dial(x, y, 0.01, r, 0.18, dark);
+    ring(x, y, 0.105, r * 0.96, r * 0.095, steel);
+    ring(x, y, 0.115, r * 0.932, 0.019, c, true);
+    ring(x, y, 0.119, r * 0.825, 0.016, stripe, true);
+    for (let j = 0; j < 24; j++) {
+      const a = (j * turn) / 24;
+      const rad = r * 0.777;
+      box(
+        x + rad * Math.cos(a),
+        y + rad * Math.sin(a),
+        0.123,
+        r * (j % 6 ? 0.043 : 0.128),
+        0.012,
+        0.012,
+        j % 6 ? stripe : cyan,
+        true,
+        a,
+      );
+    }
+    const polar = model.cfg.position !== "Sinusoidal";
+    if (polar) {
+      const rotated = model.cfg.position === "RoPE";
+      const phases = angles(4, i);
+      phases.forEach((p, b) => {
+        const phase = rotated ? p : 0;
+        const color = rotated ? (b ? lilac : mint) : stripe;
+        const arm = r * (b ? 0.39 : 0.71);
+        ring(x, y, 0.133 + b * 0.04, arm, 0.016, stripe);
+        if (phase !== 0)
+          ring(x, y, 0.14 + b * 0.04, arm, 0.025, color, true, 0, phase % turn);
+        const sx = arm * Math.cos(phase),
+          sy = arm * Math.sin(phase);
+        box(
+          x + sx / 2,
+          y + sy / 2,
+          0.157 + b * 0.04,
+          arm,
+          0.021,
+          0.018,
+          color,
+          true,
+          phase,
+        );
+        ring(x + sx, y + sy, 0.173 + b * 0.04, 0.048, 0.047, color, true);
+      });
+    } else {
+      model.offsets[i].forEach((value, j) => {
+        const phase = (j * turn) / 16,
+          extent = r * (0.43 + 0.25 * value);
+        box(
+          x + (Math.cos(phase) * extent) / 2,
+          y + (Math.sin(phase) * extent) / 2,
+          0.16,
+          extent,
+          0.032,
+          0.02,
+          value < 0 ? blush : mint,
+          true,
+          phase,
+        );
+      });
+    }
+    dial(x, y, 0.22, 0.037, 0.07, steel);
+    const name = Array.from(token).slice(0, 14).join("");
+    plaque(
+      i + 1 + " / " + name,
+      c,
+      x,
+      y - r - 0.123,
+      0.129,
+      pitch * 0.94,
+      0.21,
+    );
+    const angleInfo =
+      model.cfg.position === "RoPE"
+        ? " · " + angles(4, i).join(" / ") + " rad"
+        : " · " + model.cfg.position;
+    hit(x, y - 0.07, r * 2, r * 2 + 0.25, {
+      section: "Position",
+      l: 0,
+      token: i,
+      head: 0,
+      caption: token + angleInfo,
+    });
+  });
+}
+
+function normFace(model, layer, { box, hit }, plaque, i, index) {
+  const raw = layer ? model.layers[layer - 1].rows[i].output : model.input[i];
+  const { pre } = model.layers[layer].cache[i];
+  const limit = Math.max(1, ...raw.map(Math.abs), ...pre.output.map(Math.abs));
+  const scale = 1.44 / limit;
+  box(0, 1.88, -0.095, 6.9, 3.72, 0.25, dark);
+  for (let j = 0; j < 9; j++)
+    box(
+      0,
+      1.87 + 0.36 * (j - 4),
+      0.04,
+      6.57,
+      0.01,
+      0.012,
+      j === 4 ? "#929aba" : "#26314d",
+      true,
+    );
+  for (let j = 0; j < 16; j++) {
+    const x = (j - 7.5) * 0.403;
+    if (j === index) {
+      box(x, 1.87, 0.061, 0.39, 3.07, 0.018, "#283148", true);
+      box(x, 0.29, 0.129, 0.39, 0.045, 0.03, "#ffcc80", true);
+    }
+    for (const [which, val] of [raw[j], pre.output[j]].entries()) {
+      const h = scale * val;
+      const o = x + (which ? 0.077 : -0.077);
+      const tone = which ? mint : lilac;
+      box(
+        o,
+        1.87 + h / 2,
+        0.112,
+        0.127,
+        Math.max(0.016, Math.abs(h)),
+        0.127,
+        steel,
+      );
+      box(
+        o,
+        1.87 + h / 2,
+        0.185,
+        0.092,
+        Math.max(0.015, Math.abs(h)),
+        0.013,
+        new T.Color(tone).multiplyScalar(0.61),
+        true,
+      );
+      box(o, 1.87 + h, 0.16, 0.14, 0.026, 0.135, tone, true);
+    }
+    hit(x, 1.87, 0.395, 3.45, {
+      section: "Normalization",
+      l: layer,
+      token: i,
+      head: 0,
+      key: j,
+      caption:
+        "Channel " +
+        (j + 1) +
+        " · " +
+        raw[j].toFixed(3) +
+        " → " +
+        pre.output[j].toFixed(3),
+    });
+  }
+  for (const s of [-1, 1]) {
+    box(s * 3.44, 1.87, 0, 0.12, 3.88, 0.41, steel);
+    box(s * 3.44, 1.87, 0.211, 0.034, 3.84, 0.022, mint, true);
+    box(0, 1.87 + s * 1.86, 0, 6.88, 0.117, 0.44, steel);
+  }
+  const layerNorm = model.cfg.norm === "LayerNorm";
+  if (layerNorm)
+    box(0, 1.87 + pre.mean * scale, 0.27, 6.4, 0.023, 0.03, "#ffbd60", true);
+  plaque("IN", lilac, -2.18, 3.52, 0.17, 0.89, 0.23);
+  plaque(model.cfg.norm, mint, -0.75, 3.52, 0.17, 1.76, 0.23);
+  plaque(
+    layerNorm ? "MEAN " + pre.mean.toFixed(3) : "RMS " + pre.rms.toFixed(3),
+    "#ffcc79",
+    1.85,
+    3.52,
+    0.17,
+    2.34,
+    0.23,
+  );
+}
+
+export function instruments(scene, lens, focus) {
+  const materials = [
+    new T.MeshStandardMaterial({
+      metalness: 0.56,
+      roughness: 0.32,
+      vertexColors: true,
+    }),
+    new T.MeshBasicMaterial({ vertexColors: true }),
+  ];
+  let atlas,
+    object,
+    zones = [],
+    model,
+    stage = 0,
+    layer = 0,
+    amount = 0,
+    transition;
+  let row = -1,
+    index = -1;
+  const base = 2.99;
+  function clear() {
+    if (!object) return;
+    scene.remove(object);
+    object.traverse((child) => child.geometry?.dispose());
+    object = null;
+    zones = [];
+  }
+  function draw(t) {
+    amount = t;
+    object.scale.setScalar(Math.max(0.0001, t));
+    focus.set(object.position.x, t, 0);
+    lens.refresh();
+  }
+  function build() {
+    clear();
+    if (![2, 3].includes(stage)) return;
+    object = new T.Group();
+    object.rotation.y = -Math.PI / 2;
+    object.position.set(stage === 2 ? -10.75 : -9.6 + layer * 7, base, 0);
+    const tool = hardware();
+    atlas ??= lettering(256);
+    atlas.begin();
+    if (stage === 2) positionFace(model, tool, atlas.plaque);
+    if (stage === 3)
+      normFace(
+        model,
+        layer,
+        tool,
+        atlas.plaque,
+        model.tokens[row] ? row : model.tokens.length - 1,
+        index,
+      );
+    tool.finish(object, materials);
+    object.add(atlas.finish());
+    scene.add(object);
+    zones = tool.zones;
+    draw(amount);
+  }
+  function set(next, bank = 0, instant = false) {
+    if (![2, 3].includes(next)) next = 0;
+    const change = stage !== next || layer !== bank;
+    if (!next && !object) return;
+    stage = next;
+    layer = bank;
+    if (next && change) {
+      amount = 0;
+      build();
+    }
+    const end = next ? 1 : 0;
+    if (instant || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      transition = null;
+      draw(end);
+      if (!next) clear();
+    } else transition = { from: amount, to: end, start: performance.now() };
+  }
+  function animate(time) {
+    if (!transition) return;
+    const t = T.MathUtils.smoothstep(time - transition.start, 0, 860);
+    draw(T.MathUtils.lerp(transition.from, transition.to, t));
+    if (t >= 1) {
+      transition = null;
+      if (!stage) clear();
+    }
+  }
+  function pick(ray) {
+    if (!stage || !object || amount < 0.25) return;
+    object.updateMatrixWorld();
+    const local = ray.clone().applyMatrix4(object.matrixWorld.clone().invert());
+    const sample = v();
+    let best = null,
+      dist = Infinity;
+    for (const zone of zones)
+      if (local.intersectBox(zone.box, sample)) {
+        const t = sample.distanceTo(local.origin);
+        if (t < dist) {
+          best = zone.data;
+          dist = t;
+        }
+      }
+    return best;
+  }
+  return {
+    set,
+    animate,
+    pick,
+    channel(nextRow = -1, nextIndex = -1) {
+      if (row === nextRow && index === nextIndex) return;
+      row = nextRow;
+      index = nextIndex;
+      if (stage === 3) build();
+    },
+    load(next) {
+      model = next;
+      if (stage) build();
+    },
+  };
+}
