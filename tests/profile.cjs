@@ -1,0 +1,132 @@
+require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
+const { chromium } = require("playwright"),
+  assert = require("node:assert/strict");
+(async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
+    args: ["--enable-unsafe-swiftshader"],
+  });
+  try {
+    const p = await browser.newPage({ deviceScaleFactor: 1 });
+    const errors = [];
+    p.on("pageerror", (e) => {
+      errors.push(e.message);
+      console.error(e.message);
+    });
+    p.on("console", (m) => {
+      if (m.type() === "error") {
+        errors.push(m.text());
+        console.error(m.text());
+      }
+    });
+    await p.addInitScript(() => {
+      const proto = WebGL2RenderingContext.prototype,
+        textures = new Map();
+      let draws = 0,
+        tris = 0;
+      for (const fn of [
+        "drawArrays",
+        "drawElements",
+        "drawArraysInstanced",
+        "drawElementsInstanced",
+      ]) {
+        const draw = proto[fn];
+        proto[fn] = function (...args) {
+          draws++;
+          if (args[0] === 4)
+            tris +=
+              (args[fn.includes("Arrays") ? 2 : 1] *
+                (fn.includes("Instanced") ? args.at(-1) : 1)) /
+              3;
+          return draw.apply(this, args);
+        };
+      }
+      for (const fn of ["texStorage2D", "texImage2D", "deleteTexture"]) {
+        const call = proto[fn];
+        proto[fn] = function (...a) {
+          if (fn === "deleteTexture") textures.delete(a[0]);
+          else if (
+            a[0] === this.TEXTURE_2D &&
+            (fn === "texStorage2D" || !a[1])
+          ) {
+            const bytes =
+              {
+                [this.RGBA16F]: 8,
+                [this.RGBA32F]: 16,
+                [this.DEPTH_COMPONENT16]: 2,
+                [this.R8]: 1,
+              }[a[2]] || 4;
+            const dims =
+              a.length === 6 ? a[5]?.width * a[5]?.height : a[3] * a[4];
+            textures.set(
+              this.getParameter(this.TEXTURE_BINDING_2D),
+              bytes * (dims || 0),
+            );
+          }
+          return call.apply(this, a);
+        };
+      }
+      window.metrics = () => {
+        const c = document.querySelector("#world");
+        return {
+          fps: +((1000 * framesCount) / (performance.now() - begun)).toFixed(1),
+          draws: +(draws / framesCount).toFixed(1),
+          tris: Math.round(tris / framesCount),
+          textureMiB: +(
+            [...textures.values()].reduce((a, b) => a + b, 0) / 1048576
+          ).toFixed(2),
+          resolution: [c.width, c.height],
+        };
+      };
+      let framesCount = 0;
+      window.mark = () => {
+        draws = tris = 0;
+        window.begun = performance.now();
+        framesCount = 0;
+      };
+      function count() {
+        framesCount++;
+        requestAnimationFrame(count);
+      }
+      requestAnimationFrame(count);
+    });
+    for (const [name, width, height] of [
+      ["desktop", 1360, 850],
+      ["fold", 344, 790],
+    ]) {
+      await p.setViewportSize({ width, height });
+      await p.goto(process.argv[2] || "http://localhost:8080/");
+      await p.waitForSelector("#boot", { state: "hidden", timeout: 15000 });
+      await p.waitForTimeout(3000);
+      const measure = async (mode) => {
+        await p.evaluate(() => mark());
+        await p.waitForTimeout(3100);
+        console.log(name, mode, await p.evaluate(() => metrics()));
+      };
+      await measure("overview");
+      const prefix = "/tmp/proof/" + (process.argv[3] || "local") + "-" + name;
+      await p.screenshot({ path: prefix + ".png" });
+      await p.evaluate(() => {
+        const c = document.querySelector("#world");
+        window.spin = setInterval(() => {
+          c.dispatchEvent(
+            new WheelEvent("wheel", {
+              deltaY: Math.sin(performance.now() * 0.003) * 5,
+              clientX: innerWidth / 2,
+              clientY: innerHeight / 2,
+              cancelable: true,
+            }),
+          );
+        }, 32);
+      });
+      await measure("zoom");
+      await p.evaluate(() => clearInterval(spin));
+      await p.click('[title="Attention"]');
+      await p.waitForTimeout(1800);
+      await p.screenshot({ path: prefix + "-attention.png" });
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+})();

@@ -1,0 +1,18 @@
+# WebGL measurements
+
+Run `node tests/profile.cjs http://localhost:8080/ label` after starting the static server. The test saves native-scale screenshots in /tmp/proof and counts WebGL draws and submitted triangles per frame. It estimates base-level 2D texture allocations, including depth, excluding the browser framebuffer, driver overhead and geometry buffers. The zoom test sends wheel input every 32 ms. The moving results average all frames during that interaction. The separate overview measurement starts after 3 seconds of warmup.
+
+These measurements used headless Chromium with SwiftShader at device pixel ratio 1. They do not measure a physical foldable or a desktop GPU.
+
+| Revision | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| 2eff4ab | 1360 × 850 | 11.2 | 10 | 71076 | 0 |
+| 2eff4ab | Desktop zoom | 11.3 | 10 | 71076 | 0 |
+| 2eff4ab | 344 × 790 | 12.1 | 10 | 71076 | 0 |
+| 2eff4ab | Fold zoom | 12.2 | 10 | 71076 | 0 |
+| Optics | 1360 × 850 | 59.9 | 2 | 2 | 24.53 |
+| Optics | Desktop zoom | 44.2 | 12.9 | 36753 | 4.49 |
+| Optics | 344 × 790 | 59.9 | 2 | 2 | 6.10 |
+| Optics | Fold zoom | 59.8 | 10.8 | 29691 | 1.06 |
+
+Stationary views reuse the lit scene and its depth texture. The two draws composite that buffer and animate a depth-tested point cloud. The scene is rendered again on camera, selection, model or size changes. The software path merges small meshes and previews at reduced resolution while moving. Long prompts generate more arcs. Dense close-ups, cold shader compilation and continuous movement can fall below the 60 FPS target.

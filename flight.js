@@ -1,3 +1,4 @@
+import { inspect } from "./inspector.js";
 import { load, districts } from "./stations.mjs";
 import { engine, V } from "./engine.js";
 import { decode, defaults, sample } from "./decoder.mjs";
@@ -50,6 +51,15 @@ world.install(entries, stages);
 function build(previous) {
   model = decode(prompt.value, cfg, previous);
   world.build(model);
+  if (!$("aside").hidden && $("#layer"))
+    inspect(
+      model,
+      panel,
+      $("#layer").selectedIndex,
+      Math.min(model.tokens.length - 1, $("#token").selectedIndex),
+      $("#head").selectedIndex,
+      $("#section").value,
+    );
   $("#meta").textContent =
     "3 layers · 4 heads · " +
     model.tokens.length +
@@ -343,19 +353,32 @@ const canvas = $("#world");
 canvas.addEventListener("pointerdown", (e) => (down = [e.clientX, e.clientY]));
 canvas.addEventListener("pointerup", (e) => {
   if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
-  const entry = entries[world.pick(e.clientX, e.clientY)];
+  const hit = world.pick(e.clientX, e.clientY),
+    entry = entries[hit?.entry];
+  if (hit && !entry) {
+    close();
+    inspect(model, panel, hit.l, hit.token, hit.head, hit.section);
+    return;
+  }
   if (entry) {
     if (location.hash === "#node/" + entry.id) openNode(entry);
     else location.hash = "node/" + entry.id;
   }
 });
 canvas.addEventListener("pointermove", (e) => {
-  const entry = !e.buttons && entries[world.pick(e.clientX, e.clientY)];
+  const hit = !e.buttons && world.pick(e.clientX, e.clientY),
+    entry = entries[hit?.entry];
   world.highlight(entry || current);
-  canvas.style.cursor = entry ? "pointer" : "";
-  $("#tip").hidden = !entry;
-  if (entry) {
-    $("#tip").textContent = entry.raw.name;
+  canvas.style.cursor = hit ? "pointer" : "";
+  $("#tip").hidden = !hit;
+  if (hit) {
+    $("#tip").textContent = entry
+      ? entry.raw.name
+      : (hit.caption || hit.section) +
+        " · Inspect " +
+        (hit.section === "Input"
+          ? "token " + (hit.token + 1)
+          : "block " + (hit.l + 1));
     $("#tip").style.left =
       Math.max(4, Math.min(e.clientX + 12, innerWidth - 252)) + "px";
     $("#tip").style.top = Math.max(10, e.clientY - 60) + "px";
@@ -376,3 +399,15 @@ window.addEventListener("keydown", (e) => {
     search();
   }
 });
+
+$("#inspect").onclick = () => {
+  close();
+  inspect(
+    model,
+    panel,
+    selected === 7 || selected === 6 ? 1 : 0,
+    model.tokens.length - 1,
+    0,
+    selected === 5 || !selected ? "Attention" : stages[selected][0],
+  );
+};

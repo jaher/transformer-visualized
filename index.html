@@ -15,7 +15,7 @@
     </script>
     <title>Transformer Atlas</title>
     <link rel="icon" href="assets/logo.svg" />
-    <link rel="stylesheet" href="flight.css" />
+    <link rel="stylesheet" href="flight.css?v=optics" />
   </head>
   <body>
     <canvas
@@ -52,6 +52,15 @@
       <div id="tip" hidden></div>
     </section>
     <div id="camera">
+      <button
+        id="inspect"
+        aria-label="Tensor inspector"
+        title="Tensor inspector"
+      >
+        <svg viewBox="0 0 24 24">
+          <path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18" />
+        </svg>
+      </button>
       <button id="home" aria-label="Reset view" title="Reset view">
         <i data-icon="home"></i></button
       ><button id="plus" aria-label="Zoom in">+</button
@@ -87,6 +96,6 @@
         ><button class="primary" id="run"><i data-icon="play"></i>Run</button>
       </form>
     </footer>
-    <script type="module" src="assets/flight.js"></script>
+    <script type="module" src="assets/flight.js?v=optics"></script>
   </body>
 </html>

@@ -461,3 +461,33 @@ body:has(aside:not([hidden])) #camera {
     visibility: hidden;
   }
 }
+.pickers {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.pickers select {
+  min-width: 0;
+  flex: 1;
+  padding: 0 4px;
+  font-size: 12px;
+}
+.tensor {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  font: 12px monospace;
+}
+.tensor span {
+  text-align: center;
+  padding: 6px 0;
+  border-radius: 3px;
+}
+.prob {
+  margin-top: 5px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  background: linear-gradient(to right, #205652 var(--p), #172134 var(--p));
+  padding: 5px;
+  font: 13px monospace;
+}

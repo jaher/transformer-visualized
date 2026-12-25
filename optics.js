@@ -1,0 +1,210 @@
+import * as T from "three";
+// The machine and lens use a common depth buffer. A stationary camera can
+// reuse both, while token packets keep their own time and depth tests.
+export function optics(renderer, scene, camera, controls) {
+  const view = new T.WebGLRenderTarget(1, 1, {
+    depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
+  });
+  const glow = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
+  const film = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
+  const uniforms = {
+    source: { value: view.texture },
+    depthMap: { value: view.depthTexture },
+    bloom: { value: glow.texture },
+    focus: { value: 35 },
+    pixel: { value: new T.Vector2() },
+    clock: { value: 0 },
+    sweep: { value: -60 },
+    eye: { value: camera.matrixWorld },
+    projectInv: { value: camera.projectionMatrixInverse },
+    still: { value: film.texture },
+    resolution: { value: new T.Vector2() },
+  };
+  const quad = new T.PlaneGeometry(2, 2);
+  function pass(code) {
+    return new T.Mesh(
+      quad,
+      new T.ShaderMaterial({
+        uniforms,
+        depthWrite: false,
+        depthTest: false,
+        vertexShader:
+          "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",
+        fragmentShader: `varying vec2 v;uniform sampler2D source,depthMap,bloom,still;uniform float focus,clock,sweep;uniform vec2 pixel;uniform mat4 eye,projectInv;
+ ${code}`,
+      }),
+    );
+  }
+  const bright = pass(`
+ void main(){
+ vec3 c=vec3(0.);
+ for(int i=0;i<12;i++){
+ float a=float(i)*2.4;
+ vec3 s=texture2D(source,v+vec2(sin(a),cos(a))*pixel*(float(i)+1.)*1.15).rgb;
+ c+=s*smoothstep(.32,.97,max(max(s.r,s.g),s.b));
+ }
+ gl_FragColor=vec4(c/12.,1.);
+ }`);
+  const lens = pass(`
+ void main(){
+ float d=texture2D(depthMap,v).r;
+ float z=.09*180./(180.-d*(180.-.09));
+ float blur=smoothstep(.26,1.6,abs(z-focus)/focus)*step(d,.99999);
+ vec2 r=pixel*(.58+blur*1.1);
+ vec3 center=texture2D(source,v).rgb;
+ vec3 c=(texture2D(source,v+r).rgb+texture2D(source,v-r).rgb+texture2D(source,v+vec2(r.x,-r.y)).rgb+texture2D(source,v+vec2(-r.x,r.y)).rgb)*.25;
+ c=mix(center,c,.29+.6*blur);
+ vec3 haze=texture2D(bloom,v).rgb*.2;
+ for(int i=0;i<8;i++){
+ float angle=.785398*float(i);
+ haze+=texture2D(bloom,v+vec2(cos(angle),sin(angle))*pixel*8.).rgb*.1;
+ }
+ c+=haze*.49;
+ float density=1.-exp(-min(z,60.)*.011);
+ c+=vec3(.003,.009,.032)*density*(.1+.9*pow(1.-abs(v.y-.52),6.));
+ // Integrate a Gaussian volume along the visible segment of each view ray.
+ vec4 endPoint=projectInv*vec4(v*2.-1.,d*2.-1.,1.);
+ vec3 ray=(eye*vec4(endPoint.xyz/endPoint.w,0.)).xyz;
+ vec3 axis=normalize(ray);
+ for(int i=0;i<3;i++){
+ vec3 diff=vec3(float(i)*7.-8.,1.,0.)-eye[3].xyz;
+ float along=dot(diff,axis);
+ float visibility=smoothstep(-4.,4.,length(ray)-along)*step(0.,along);
+ vec3 perp=diff-along*axis;
+ c+=vec3(.009,.021,.057)*exp(-.05*dot(perp,perp))*visibility;
+ }
+ c*=1.08-.62*dot(v-.5,v-.5);
+ gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(.49)),1.);
+ }`);
+  const preview = pass(`
+ void main(){
+ vec3 color=texture2D(source,v).rgb;
+ color+=texture2D(bloom,v).rgb*.36;
+ gl_FragColor=vec4(sqrt(color+vec3(.001,.003,.008)),1.);
+ }`);
+  preview.frustumCulled = bright.frustumCulled = lens.frustumCulled = false;
+  const playback = pass(`
+ void main(){
+ vec3 c=texture2D(still,v).rgb;
+ if(sweep>-40.){
+ float z=texture2D(depthMap,v).r;
+ vec4 local=projectInv*vec4(v*2.-1.,z*2.-1.,1.);
+ vec3 p=(eye*(local/local.w)).xyz;
+ float energy=exp(-2.25*abs(sweep-p.x))*step(abs(p.z),4.);
+ c+=energy*(.34*c+vec3(.08,.2,.22));
+ }
+ gl_FragColor=vec4(c,1.);
+ }`);
+  playback.frustumCulled = false;
+  const particles = new T.Scene();
+  const points = new T.BufferGeometry();
+  const material = new T.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    blending: T.AdditiveBlending,
+    vertexShader: `uniform float clock,sweep;uniform vec2 resolution;attribute vec4 path;attribute vec3 tint;varying vec3 color;
+ void main(){
+ vec3 p=position;float phase=fract(clock*path.z+path.w);
+ if(path.x==0.){p.x=-14.+phase*28.;p.y+=.08*sin(6.28*phase+path.w);}
+ else if(path.x==1.){p.z=mix(position.z,path.y,phase);p.y+=sin(phase*3.14159)*(1.5+abs(path.y-position.z)*.75);}
+ else if(path.x==2.){p.y+=phase*path.y;}
+ else if(path.x==4.){p.x=-12.+phase*24.;p.y+=.04+.16*sin(phase*37.699);p.z*=2.6+1.64*pow(abs(sin(phase*18.84956)),2.);}
+ else{p.y+=2.*phase;}
+ float wake=exp(-abs(sweep-p.x));
+ color=tint*(.58+1.8*wake)*(.5+.5*sin(3.14159*phase));
+ vec4 eye=modelViewMatrix*vec4(p,1.);
+ gl_Position=projectionMatrix*eye;
+ gl_PointSize=clamp((path.x==3.? .12:.50)*resolution.y/max(.1,-eye.z),1.,85.);
+ }`,
+    fragmentShader: `uniform sampler2D depthMap;uniform vec2 resolution;varying vec3 color;
+ void main(){
+ float depth=texture2D(depthMap,gl_FragCoord.xy/resolution).r;
+ float visibility=gl_FragCoord.z<depth+.000012?1.:.075;
+ float d=length(gl_PointCoord-.5);
+ float core=exp(-d*d*190.)+.25*exp(-d*d*17.);
+ gl_FragColor=vec4(color,core*visibility);
+ }`,
+  });
+  const cloud = new T.Points(points, material);
+  cloud.frustumCulled = false;
+  particles.add(cloud);
+  let dirty = true,
+    settle = 0,
+    wasMoving = false,
+    quality = 1,
+    previous = 0,
+    slow = 0;
+  const prev = new T.Matrix4();
+  function load(seeds) {
+    points.dispose();
+    for (const [key, size, offset] of [
+      ["position", 3, 0],
+      ["path", 4, 3],
+      ["tint", 3, 7],
+    ]) {
+      points.setAttribute(
+        key,
+        new T.Float32BufferAttribute(
+          seeds.flatMap((v) => v.slice(offset, offset + size)),
+          size,
+        ),
+      );
+    }
+    dirty = true;
+  }
+  function render(time, progress) {
+    const changed = !prev.equals(camera.matrixWorld);
+    prev.copy(camera.matrixWorld);
+    if (changed && wasMoving && quality > 0.62) {
+      slow = Math.max(0, slow + (time - previous > 24 ? 1 : -1));
+      if (slow > 15) {
+        quality = Math.max(0.62, quality - 0.13);
+        slow = 0;
+      }
+    }
+    previous = time;
+    if (changed) settle = time + 160;
+    const moving = time < settle;
+    const res = renderer.getDrawingBufferSize(uniforms.resolution.value);
+    if (changed || dirty || moving !== wasMoving) {
+      const factor = moving
+        ? quality
+        : Math.max(1, Math.min(1.55, Math.sqrt(2600000 / (res.x * res.y))));
+      const w = Math.ceil(res.x * factor),
+        h = Math.ceil(res.y * factor);
+      view.setSize(w, h);
+      film.setSize(Math.min(w, res.x), Math.min(h, res.y));
+      glow.setSize(Math.ceil(w / 6), Math.ceil(h / 6));
+      uniforms.pixel.value.set(1 / w, 1 / h);
+      uniforms.focus.value = camera.position.distanceTo(controls.target);
+      renderer.setRenderTarget(view);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(glow);
+      renderer.render(bright, camera);
+      renderer.setRenderTarget(film);
+      renderer.render(moving && quality < 0.8 ? preview : lens, camera);
+      renderer.setRenderTarget(null);
+      dirty = false;
+      wasMoving = moving;
+    }
+    uniforms.sweep.value = progress == null ? -50 : -14 + progress * 28;
+    uniforms.clock.value = time * 0.001;
+    renderer.render(playback, camera);
+    renderer.autoClear = false;
+    renderer.render(particles, camera);
+    renderer.autoClear = true;
+  }
+  return {
+    load,
+    render,
+    refresh() {
+      dirty = true;
+    },
+    quality(s) {
+      quality = s;
+      dirty = true;
+    },
+  };
+}

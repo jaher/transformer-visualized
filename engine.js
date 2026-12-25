@@ -1,3 +1,4 @@
+import { optics } from "./optics.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 export const V = (...v) => new T.Vector3(...v);
@@ -6,7 +7,7 @@ const { sin, cos, PI } = Math;
 export function engine(canvas) {
   const renderer = new T.WebGLRenderer({
     canvas,
-    antialias: true,
+    antialias: false,
     alpha: false,
     powerPreference: "high-performance",
   });
@@ -20,9 +21,9 @@ export function engine(canvas) {
   controls.minDistance = 0.65;
   controls.maxDistance = 72;
   controls.zoomToCursor = true;
-  const sun = new T.DirectionalLight(0xc6eaff, 3.5);
+  const sun = new T.DirectionalLight(0xc6eaff, 2.15);
   sun.position.set(-6, 14, 5);
-  const rim = new T.DirectionalLight(0x957aff, 4);
+  const rim = new T.DirectionalLight(0x957aff, 2.6);
   rim.position.set(4, 2, -7);
   scene.add(sun, rim, new T.HemisphereLight(0x9abfff, 0x452676, 1.65));
   const starGeo = new T.BufferGeometry(),
@@ -87,12 +88,15 @@ export function engine(canvas) {
   controls.addEventListener("start", () => (motion = null));
   fly(V(-1, -0.25, 0), null, true);
   const boxGeo = new T.BoxGeometry(),
-    orbGeo = new T.IcosahedronGeometry(1, 1);
+    orbGeo = new T.IcosahedronGeometry(1, 0);
   const solid = new T.MeshStandardMaterial({
-    metalness: 0.38,
+    metalness: 0.52,
     roughness: 0.36,
   });
   const light = new T.MeshBasicMaterial();
+  const flatLight = new T.MeshBasicMaterial({ vertexColors: true });
+  const flatSolid = solid.clone();
+  flatSolid.vertexColors = true;
   const glass = new T.MeshBasicMaterial({
     transparent: true,
     opacity: 0.12,
@@ -107,23 +111,87 @@ export function engine(canvas) {
     vertexShader: `varying vec2 v;varying vec3 tint;void main(){v=uv-.5;tint=instanceColor;vec4 p=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);p.xy+=position.xy*instanceMatrix[0][0];gl_Position=projectionMatrix*p;}`,
     fragmentShader: `varying vec2 v;varying vec3 tint;void main(){float d=length(v);gl_FragColor=vec4(tint,pow(max(0.,1.-2.*d),3.)*.36);}`,
   });
-  const river = new T.Group();
-  scene.add(river);
-  const packets = [];
-  const sparks = new T.InstancedMesh(orbGeo, light, 130);
-  sparks.frustumCulled = false;
-  river.add(sparks);
-  for (let j = 0; j < 130; j++) {
-    const p = new T.Object3D();
-    p.scale.set(0.14, 0.032, 0.032);
-    packets.push(p);
-  }
-  let machine, pulse, rails;
+  const lens = optics(renderer, scene, camera, controls);
+  const gl = renderer.getContext(),
+    debug = gl.getExtension("WEBGL_debug_renderer_info");
+  const software =
+    debug &&
+    /SwiftShader|llvmpipe/i.test(
+      gl.getParameter(debug.UNMASKED_RENDERER_WEBGL),
+    );
+  lens.quality(software ? 0.58 : 1);
+  let machine;
+  const strip = new T.PlaneGeometry();
+  const beam = new T.ShaderMaterial({
+    side: T.DoubleSide,
+    vertexShader: `attribute vec3 hue;attribute vec3 axis;attribute float radius;attribute float side;
+   varying vec3 tint; void main(){
+   tint=hue;
+   vec4 p=modelViewMatrix*vec4(position,1.);
+   vec3 tangent=mat3(modelViewMatrix)*axis;
+   vec3 across=normalize(cross(tangent,p.xyz));
+   p.xyz+=across*side*max(radius,-p.z*.00094);
+   gl_Position=projectionMatrix*p;
+   }`,
+    fragmentShader:
+      "varying vec3 tint;void main(){gl_FragColor=vec4(tint,1.);}",
+  });
+  let boxes = [];
   function build(model) {
+    boxes = [];
+    const seeds = [];
+    function seed(x, y, z, type, target, speed, c) {
+      seeds.push([
+        x,
+        y,
+        z,
+        type,
+        target,
+        speed,
+        Math.random(),
+        ...new T.Color(c).toArray(),
+      ]);
+    }
+    for (let i = 0; i < 580; i++)
+      seed(
+        Math.random() * 38 - 19,
+        Math.random() * 10 - 5,
+        Math.random() * 12 - 6,
+        3,
+        0,
+        0.08,
+        colors[i % 4],
+      );
+    const zone = (
+      section,
+      l,
+      x,
+      y,
+      z,
+      width,
+      height,
+      depth,
+      head = 0,
+      token = model.tokens.length - 1,
+      caption = "",
+    ) => {
+      boxes.push({
+        box: new T.Box3().setFromCenterAndSize(
+          V(x, y, z),
+          V(width, height, depth),
+        ),
+        section,
+        l,
+        head,
+        token,
+        caption,
+      });
+    };
     if (machine) {
       scene.remove(machine);
       machine.traverse((m) => {
         if (m.isInstancedMesh) m.dispose();
+        else if (m.isMesh) m.geometry.dispose();
       });
     }
     machine = new T.Group();
@@ -151,8 +219,8 @@ export function engine(canvas) {
         len = dir.length();
       const center = a.clone().lerp(b, 0.5);
       put(
-        boxGeo,
-        light,
+        strip,
+        beam,
         ...center.toArray(),
         r,
         len + r * 0.4,
@@ -169,7 +237,16 @@ export function engine(canvas) {
       gold = "#ffbd62";
     const n = model.tokens.length,
       z = (i) => (i - (n - 1) / 2) * Math.min(0.94, 6 / n);
-    rails = model.tokens.map((_, i) => z(i));
+    for (let j = 0; j < 200; j++)
+      seed(
+        0,
+        0.29 * sin(j),
+        z(j % n),
+        0,
+        0,
+        0.11 + 0.006 * (j % 9),
+        j % 3 ? mint : "#ffffff",
+      );
     function arch(x, c) {
       for (const side of [-1, 1]) {
         box(x, 0, side * 3.45, 0.35, 6, 0.37, steel);
@@ -192,12 +269,36 @@ export function engine(canvas) {
       for (let i = 0; i < 24; i++)
         box(x - w * 0.46 + w * 0.04 * i, -2.89, 0, w * 0.026, 0.07, 7.4, steel);
     }
+    // Two illuminated skip paths wrap each attention and MLP chamber.
+    for (let side of [-1, 1])
+      for (let lane = 0; lane < 4; lane++) {
+        const curve = (t) =>
+          V(
+            -12 + 24 * t,
+            0.04 + lane * 0.11 + 0.16 * sin(t * PI * 12),
+            side * (2.6 + 1.64 * Math.pow(sin(t * PI * 6), 2)),
+          );
+        for (let k = 0; k < 144; k++)
+          line(
+            curve(k / 144),
+            curve((k + 1) / 144),
+            lane === 1 ? 0.052 : 0.023,
+            lane === 1 ? "#bafff5" : mint,
+          );
+        for (let k = 0; k < 15; k++)
+          seed(0, lane * 0.11, side, 4, 0, 0.12 + lane * 0.008, mint);
+      }
     base(-12.6, 4.4, mint);
     arch(-10.75, mint);
     model.input.forEach((row, i) => {
       const depth = Math.min(0.65, 4.8 / n);
+      zone("Input", 0, -13, 0, z(i), 2.8, 1.6, depth, 0, i, model.tokens[i]);
       box(-13, 0, z(i), 2.72, 1.42, depth, dark);
-      led(-13, 0.735, z(i), 2.73, 0.05, depth, mint);
+      led(-13, 0.735, z(i), 2.73, 0.05, depth * 0.36, mint);
+      for (let k = 0; k < 7; k++)
+        led(-14.2 + k * 0.39, 0.73, z(i), 0.051, 0.04, depth * 0.98, mint);
+      for (let k = 0; k < 4; k++)
+        led(-13, k * 0.3 - 0.4, z(i) + depth * 0.51, 2.56, 0.032, 0.022, mint);
       row.forEach((v, j) =>
         led(
           -14.38,
@@ -223,16 +324,91 @@ export function engine(canvas) {
         );
       }
     });
-    for (let j = 0; j < 2; j++)
-      for (let k = 0; k < 60; k++) {
-        const wave = (t) =>
-          V(-12 + t * 1.8, 0.95 + 0.52 * sin(t * PI * 5 + j * PI), 6 * t - 3);
-        line(wave(k / 60), wave((k + 1) / 60), 0.04, j ? mint : blue);
-      }
+    if (model.cfg.position !== "None")
+      for (let j = 0; j < (model.cfg.position === "RoPE" ? 2 : 1); j++)
+        for (let k = 0; k < 60; k++) {
+          const wave = (t) =>
+            V(-12 + t * 1.8, 0.95 + 0.52 * sin(t * PI * 5 + j * PI), 6 * t - 3);
+          line(wave(k / 60), wave((k + 1) / 60), 0.04, j ? mint : blue);
+        }
     model.layers.forEach(({ rows, cache }, l) => {
       const x = -9.6 + l * 7;
       base(x + 2.9, 6.62, blue);
-      arch(x, blue);
+      arch(x, model.cfg.norm === "RMSNorm" ? blue : mint);
+      zone("Normalization", l, x, 0, 0, 0.4, 6.2, 7.1);
+      zone("Normalization", l, x + 3.42, 0, 0, 0.4, 6.2, 7.1);
+      zone(
+        "Feed-forward",
+        l,
+        x + 5,
+        0,
+        0,
+        2.68,
+        6.45,
+        6.6,
+        0,
+        n - 1,
+        model.cfg.mlp === "MoE"
+          ? "Expert " + (rows.at(-1).expert + 1)
+          : "SwiGLU",
+      );
+      zone("Residual", l, x + 1.7, 0, 0, 2.94, 0.82, 6.3);
+      zone("Residual", l, x + 2, 0.15, 3.89, 4, 0.84, 0.55);
+      zone(
+        "Attention",
+        l,
+        x + 1.45,
+        -1.95,
+        3.8,
+        2.7,
+        1.9,
+        0.64,
+        0,
+        n - 1,
+        "KV cache",
+      );
+      zone(
+        "Attention",
+        l,
+        x + 1.7,
+        -2.38,
+        0,
+        2.94,
+        0.88,
+        6.3,
+        0,
+        n - 1,
+        "KV cache",
+      );
+      zone(
+        "Attention",
+        l,
+        x + 1.87,
+        1.98,
+        3.55,
+        1.55,
+        1.55,
+        0.14,
+        0,
+        n - 1,
+        "Mask · head 1",
+      );
+      for (let h = 0; h < 4; h++) {
+        const ax = x + 0.55 + h * 0.72;
+        zone(
+          "Attention",
+          l,
+          ax,
+          3.1,
+          0,
+          0.66,
+          5.25,
+          6.3,
+          h,
+          n - 1,
+          "Head " + (h + 1),
+        );
+      }
       arch(x + 3.42, violet);
       for (let g = 0; g < model.groups; g++) {
         const gx = x + 0.44 + g * 0.61;
@@ -248,20 +424,23 @@ export function engine(canvas) {
             c = colors[h];
           orb(ax, 0.62, z(i), 0.107, c);
           weights.forEach((w, j) => {
-            if (!w || i === j) return;
+            if (!w) return;
             const point = (t) =>
               V(
-                ax + 0.08 * sin(PI * t),
-                0.62 + (1 + Math.abs(z(i) - z(j)) * 0.53) * sin(PI * t),
+                ax + (i === j ? 0.14 * sin(2 * PI * t) : 0.08 * sin(PI * t)),
+                0.62 +
+                  (i === j ? 0.46 : 1.5 + Math.abs(z(i) - z(j)) * 0.75) *
+                    sin(PI * t),
                 z(j) + (z(i) - z(j)) * t,
               );
-            const tone = new T.Color(c).multiplyScalar(0.23 + 1.8 * w);
-            const steps = n > 9 ? 9 : 18;
+            const tone = new T.Color(c).multiplyScalar(0.13 + 1.37 * w);
+            if (i !== j) seed(ax, 0.62, z(j), 1, z(i), 0.4 + w * 0.52, c);
+            const steps = i === j ? 8 : n > 9 ? 8 : 14;
             for (let k = 0; k < steps; k++)
               line(
                 point(k / steps),
                 point((k + 1) / steps),
-                0.018 + 0.09 * w,
+                0.016 + 0.065 * w,
                 tone,
               );
           });
@@ -274,6 +453,21 @@ export function engine(canvas) {
         ) {
           const v = cache[i].latent || cache[i].K[g];
           const ax = x + 0.57 + 0.64 * g;
+          const port = 3.8 + (i % 2) * 0.07;
+          const level = -2.68 + (i / n) * 1.62;
+          box(ax, level, port, 0.51, 1.36 / n, 0.44, steel);
+          led(
+            ax,
+            level,
+            port + 0.23,
+            0.42,
+            1.02 / n,
+            0.026,
+            new T.Color(cache[i].latent ? violet : blue).multiplyScalar(
+              0.36 + 0.27 * Math.tanh(v[0]),
+            ),
+          );
+          led(ax - 0.26, level, port, 0.025, 1.03 / n, 0.37, mint);
           box(ax, -2.38, z(i), 0.53, 0.69, 4.9 / n, dark);
           v.forEach((a, j) =>
             led(
@@ -289,13 +483,13 @@ export function engine(canvas) {
         }
       });
       // Mask tiles on the front face.
-      const size = 2.25 / n;
+      const size = 1.47 / n;
       rows.forEach(({ heads }, i) =>
         heads[0].weights.forEach((w, j) =>
           led(
-            x + 0.45 + size * j,
-            -0.47 - i * size,
-            3.39,
+            x + 1.21 + size * j,
+            2.65 - i * size,
+            3.55,
             size * 0.8,
             size * 0.8,
             0.035,
@@ -316,10 +510,12 @@ export function engine(canvas) {
           const height =
             0.44 + Math.abs(Math.tanh(value)) * (b === 2 ? 1.6 : 2.9);
           const yy = side * (0.48 + height / 2);
-          const c = active ? [violet, "#a58bff", colors[3]][b] : "#393960";
+          const c = active ? [violet, "#985cff", colors[3]][b] : "#393960";
           box(xx, yy, zz, 0.46, height, 0.29, steel);
           led(xx - 0.24, yy, zz, 0.035, height, 0.095, c);
           led(xx, side * (0.48 + height), zz, 0.46, 0.07, 0.29, c);
+          if (b === 0)
+            seed(xx - 0.25, side * 0.48, zz, 2, height * side, 0.42, c);
           if (j % 4 === 0) glow(xx, side * 1.5, zz, 3, c);
         }
       }
@@ -327,15 +523,97 @@ export function engine(canvas) {
     base(13.8, 4, gold);
     arch(11.98, gold);
     model.ranking.forEach(({ p }, i) => {
-      const h = 0.35 + (5 * p) / model.ranking[0].p,
+      const h = 0.68 + (7.6 * p) / model.ranking[0].p,
         zz = ((i % 6) - 2.5) * 1.04,
         xx = 12.7 + Math.floor(i / 6) * 0.98;
+      zone(
+        "Output",
+        2,
+        xx,
+        h / 2 - 2.84,
+        zz,
+        0.77,
+        h + 0.12,
+        0.86,
+        0,
+        n - 1,
+        model.ranking[i].token + " · " + (p * 100).toFixed(2) + "%",
+      );
       box(xx, h / 2 - 2.84, zz, 0.73, h, 0.81, steel);
-      led(xx - 0.38, h / 2 - 2.84, zz, 0.03, h, 0.49, gold);
+      led(xx - 0.38, h / 2 - 2.84, zz, 0.03, h, 0.17, gold);
+      led(
+        xx,
+        h / 2 - 2.84,
+        zz + 0.408,
+        0.46,
+        h,
+        0.02,
+        new T.Color(gold).multiplyScalar(0.44),
+      );
+      for (let k = 0; k < h - 0.16; k += 0.38)
+        led(xx - 0.39, k - 2.74, zz, 0.025, 0.043, 0.68, gold);
+      seed(xx - 0.43, -2.84, zz, 2, h, 0.47, gold);
       led(xx, h - 2.8, zz, 0.75, 0.105, 0.83, "#ffe2a6");
       glow(xx, h - 2.77, zz, 2.6, gold);
     });
     for (const { geo, mat, items } of batches.values()) {
+      // On CPU rasterizers a separate tiny instance per LED or beam
+      // costs more than drawing a single contiguous, indexed buffer.
+      if (mat === beam || (software && (mat === solid || mat === light))) {
+        const merged = new T.BufferGeometry();
+        const pos = [],
+          normal = [],
+          rgb = [],
+          indices = [],
+          axis = [],
+          side = [],
+          radius = [];
+        const vertex = V(),
+          dir = V(),
+          nm = new T.Matrix3();
+        for (const [matrix, c] of items) {
+          const offset = pos.length / 3;
+          nm.getNormalMatrix(matrix);
+          for (let j = 0; j < geo.attributes.position.count; j++) {
+            vertex.fromBufferAttribute(geo.attributes.position, j);
+            if (mat === beam) {
+              axis.push(...dir.setFromMatrixColumn(matrix, 1).toArray());
+              side.push(vertex.x);
+              vertex.x = 0;
+              radius.push(dir.setFromMatrixColumn(matrix, 0).length());
+            }
+            pos.push(...vertex.applyMatrix4(matrix).toArray());
+            rgb.push(c.r, c.g, c.b);
+            if (mat === solid)
+              normal.push(
+                ...dir
+                  .fromBufferAttribute(geo.attributes.normal, j)
+                  .applyNormalMatrix(nm)
+                  .toArray(),
+              );
+          }
+          if (geo.index)
+            for (const j of geo.index.array) indices.push(j + offset);
+        }
+        if (indices.length) merged.setIndex(indices);
+        for (const [name, arr, width] of [
+          ["position", pos, 3],
+          ["normal", normal, 3],
+          [mat === beam ? "hue" : "color", rgb, 3],
+          ["axis", axis, 3],
+          ["side", side, 1],
+          ["radius", radius, 1],
+        ])
+          if (arr.length)
+            merged.setAttribute(name, new T.Float32BufferAttribute(arr, width));
+        machine.add(
+          new T.Mesh(
+            merged,
+            mat === beam ? beam : mat === light ? flatLight : flatSolid,
+          ),
+        );
+        continue;
+      }
       const m = new T.InstancedMesh(geo, mat, items.length);
       items.forEach(([matrix, c], i) => {
         m.setMatrixAt(i, matrix);
@@ -343,14 +621,16 @@ export function engine(canvas) {
       });
       machine.add(m);
     }
-    pulse = new T.Mesh(boxGeo, glass);
-    pulse.scale.set(0.52, 6.2, 7.3);
-    machine.add(pulse);
+    lens.load(seeds);
   }
   const pointer = new T.Raycaster();
   const beacons = new T.InstancedMesh(
     new T.OctahedronGeometry(0.122),
-    new T.MeshPhongMaterial({ emissive: 0x10192d, shininess: 70 }),
+    new T.MeshPhongMaterial({
+      emissive: 0x081229,
+      shininess: 16,
+      specular: 0x141722,
+    }),
     256,
   );
   const marker = new T.Mesh(
@@ -359,7 +639,11 @@ export function engine(canvas) {
   );
   marker.visible = false;
   function install(entries, stages) {
-    const rack = new T.InstancedMesh(boxGeo, solid, entries.length);
+    const rack = new T.InstancedMesh(
+      boxGeo,
+      new T.MeshBasicMaterial(),
+      entries.length,
+    );
     entries.forEach(({ point, stage }, i) => {
       const [x, y, z] = point;
       beacons.setMatrixAt(i, new T.Matrix4().makeTranslation(x, y, z));
@@ -370,7 +654,7 @@ export function engine(canvas) {
           .makeScale(0.38, 0.048, 0.31)
           .setPosition(x, y - 0.162, z),
       );
-      rack.setColorAt(i, new T.Color("#395074"));
+      rack.setColorAt(i, new T.Color("#2f4364"));
     });
     scene.add(beacons, rack, marker);
   }
@@ -379,9 +663,26 @@ export function engine(canvas) {
       { x: (x / innerWidth) * 2 - 1, y: 1 - (y / innerHeight) * 2 },
       camera,
     );
-    return pointer.intersectObject(beacons, false)[0]?.instanceId;
+    const hit = pointer.intersectObject(beacons, false)[0];
+    let closest = hit?.distance ?? Infinity,
+      result = hit ? { entry: hit.instanceId } : null;
+    const v = V();
+    for (const zone of boxes)
+      if (pointer.ray.intersectBox(zone.box, v)) {
+        const d = v.distanceTo(camera.position);
+        if (d < closest) {
+          result = zone;
+          closest = d;
+        }
+      }
+    return result;
   }
   function highlight(entry) {
+    if (
+      marker.visible !== !!entry ||
+      (entry && !marker.position.equals(V(...entry.point)))
+    )
+      lens.refresh();
     marker.visible = !!entry;
     if (entry) marker.position.set(...entry.point);
   }
@@ -398,19 +699,7 @@ export function engine(canvas) {
       if (t === 1) motion = null;
     }
     controls.update();
-    packets.forEach((m, i) => {
-      m.position.set(
-        -14 + ((time * 0.004 + i * 1.618) % 28),
-        0.32 * sin(i * 1.7),
-        rails[i % rails.length],
-      );
-      m.updateMatrix();
-      sparks.setMatrixAt(i, m.matrix);
-    });
-    sparks.instanceMatrix.needsUpdate = true;
-    pulse.visible = progress != null;
-    pulse.position.x = -14 + progress * 28;
-    renderer.render(scene, camera);
+    lens.render(time, progress);
   }
   return {
     install,
@@ -419,12 +708,15 @@ export function engine(canvas) {
     frame,
     build,
     fly,
-    resize,
+    resize() {
+      resize();
+      lens.refresh();
+    },
     camera,
     controls,
     renderer,
     quality(s) {
-      scale = s;
+      lens.quality(s);
       resize();
     },
   };
