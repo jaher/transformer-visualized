@@ -48,6 +48,7 @@ export function inspect(
   section = "Attention",
   keyIndex = -1,
   trace = () => {},
+  outline = () => {},
 ) {
   const sections = [
     "Input",
@@ -61,7 +62,7 @@ export function inspect(
   ];
   panel(
     "Tensor inspector",
-    '<div class="pickers"><select id="layer" aria-label="Block"></select><select id="token" aria-label="Token"></select><select id="head" aria-label="Head"></select></div><select id="section" aria-label="Operation"></select><select id="sourceToken" aria-label="Source token" hidden></select><dl id="data"></dl><small>Untrained decoder · ε = 0.00001 · hover a value for full precision.</small>',
+    '<div class="pickers"><select id="layer" aria-label="Block"></select><select id="token" aria-label="Token"></select><select id="head" aria-label="Head"></select></div><select id="section" aria-label="Operation"></select><select id="sourceToken" aria-label="Source token" hidden></select><select id="candidate" aria-label="Predicted token" hidden></select><dl id="data"></dl><small>Untrained decoder · ε = 0.00001 · hover a value for full precision.</small>',
   );
   const select = (id, values, index) => {
     const el = document.getElementById(id);
@@ -88,7 +89,16 @@ export function inspect(
     ),
     model.encoder ? model.encoder.tokens.length - 1 : 0,
   );
+  const candidate = select(
+    "candidate",
+    model.ranking.map((r) => r.token + " · " + (100 * r.p).toFixed(3) + "%"),
+    section === "Output" ? Math.max(0, keyIndex) : 0,
+  );
+  if (section === "Output") keyIndex = -1;
   function draw() {
+    candidate.hidden = s.value !== "Output";
+    outline(s.value === "Output" ? candidate.selectedIndex : -1);
+    l.disabled = s.value === "Output";
     source.hidden = !["Encoder", "Cross-attention"].includes(s.value);
     t.disabled = s.value === "Encoder" || s.value === "Output";
     h.disabled = ![
@@ -236,14 +246,33 @@ export function inspect(
           vector("SiLU(gate) ⊙ up", row.product) +
           vector("Down · weighted output", row.down);
         break;
-      case "Output":
+      case "Output": {
+        const item = model.ranking[candidate.selectedIndex],
+          channel = model.vocab.indexOf(item.token);
+        const terms = model.unembedding[channel].map(
+          (w, d) => w * model.final.output[d],
+        );
         html =
+          "<dt>Unembedding · " +
+          item.token +
+          "</dt><dd id='logit'>Logit " +
+          format(item.logit) +
+          " · T " +
+          model.cfg.temperature.toFixed(2) +
+          " · softmax(logits / T) → " +
+          (100 * item.p).toFixed(3) +
+          "%</dd>" +
+          vector("W × final state · 16 terms", terms) +
+          "<dd>Sum the 16 terms to get this logit. Each column of the projection wall represents one token, ranked left to right from the input side.</dd>" +
           stats("Final token · " + norm, model.final) +
+          vector("Unembedding row", model.unembedding[channel]) +
           "<dt>Vocabulary · logit · probability</dt>" +
           model.ranking
             .map(
-              (r) =>
-                '<div class="prob" style="--p:' +
+              (r, index) =>
+                '<button class="prob" aria-pressed="' +
+                (index === candidate.selectedIndex) +
+                '" style="--p:' +
                 (r.p * 100) / model.ranking[0].p +
                 '%"><b>' +
                 r.token +
@@ -251,15 +280,26 @@ export function inspect(
                 format(r.logit) +
                 "</span><span>" +
                 (100 * r.p).toFixed(3) +
-                "%</span></div>",
+                "%</span></button>",
             )
             .join("");
         break;
+      }
     }
     if (s.value === "Attention") trace(k, j, i, keyIndex);
     else trace();
     const output = document.getElementById("data");
     output.innerHTML = html;
+    if (s.value === "Output") {
+      output.querySelectorAll(".prob").forEach(
+        (node, index) =>
+          (node.onclick = () => {
+            candidate.selectedIndex = index;
+            draw();
+            candidate.closest("aside").scrollTop = 0;
+          }),
+      );
+    }
     if (s.value === "Attention") {
       const heat = document.createElement("div");
       heat.className = "heat";

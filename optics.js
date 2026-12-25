@@ -190,7 +190,7 @@ return factor;}
     }
     dirty = true;
   }
-  function render(time, progress, plane) {
+  function render(time, progress, plane, clip) {
     const changed = !prev.equals(camera.matrixWorld);
     prev.copy(camera.matrixWorld);
     if (adaptive && changed && wasMoving && quality > 0.62) {
@@ -224,6 +224,7 @@ return factor;}
       glow.setSize(Math.ceil(w / 6), Math.ceil(h / 6));
       uniforms.pixel.value.set(1 / w, 1 / h);
       uniforms.focus.value = camera.position.distanceTo(controls.target);
+      clip();
       renderer.setRenderTarget(view);
       renderer.render(scene, camera);
       renderer.setRenderTarget(glow);

@@ -148,7 +148,7 @@ export function itinerary(model) {
       "” leads at " +
       (ranking[0].p * 100).toFixed(2) +
       "%. Sampling can choose any token. Run with looping enabled to feed each sample back.",
-    [5, 5, 12],
+    [13.75, 6.2, 10.5],
   );
   return stops;
 }

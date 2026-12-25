@@ -4,7 +4,7 @@ import { director } from "./tours.js";
 import { inspect as renderInspector } from "./inspector.js";
 import { load, districts } from "./stations.mjs";
 import { engine, V, colors } from "./engine.js";
-import { decode, defaults, sample } from "./decoder.mjs";
+import { decode, defaults, sample, distribution } from "./decoder.mjs";
 const $ = (q) => document.querySelector(q);
 const paths = {
   search: "M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0",
@@ -141,10 +141,37 @@ function memory() {
     store.stride +
     " bytes per token per block. Includes padding and scales. Inspector copies excluded.";
 }
+function leaders() {
+  const row = $("#leaders");
+  row.replaceChildren();
+  model.ranking.slice(0, 3).forEach(({ token, p }, rank) => {
+    const button = document.createElement("button");
+    button.textContent = token + " " + (100 * p).toFixed(1) + "%";
+    button.onmouseenter = () => world.outline(rank);
+    button.onmouseleave = () => {
+      if ($("aside").hidden) world.outline();
+    };
+    button.onclick = () =>
+      inspect(model, panel, 2, model.tokens.length - 1, 0, "Output", rank);
+    row.append(button);
+  });
+  $("#degree").textContent = cfg.temperature.toFixed(2);
+}
+let rescale = 0;
+$("#temperature").oninput = (e) => {
+  cfg.temperature = Number(e.target.value);
+  model.cfg.temperature = cfg.temperature;
+  Object.assign(model, distribution(model, cfg.temperature));
+  leaders();
+  cancelAnimationFrame(rescale);
+  rescale = requestAnimationFrame(() => world.build(model));
+};
 function build(previous) {
   activePrompt = prompt.value.trim();
+  cancelAnimationFrame(rescale);
   model = decode(activePrompt, cfg, previous);
   world.build(model);
+  leaders();
   $("#sourceNav").hidden = !model.encoder;
   memory();
   if (!$("aside").hidden && $("#layer"))
@@ -155,6 +182,7 @@ function build(previous) {
       Math.min(model.tokens.length - 1, $("#token").selectedIndex),
       $("#head").selectedIndex,
       $("#section").value,
+      $("#section").value === "Output" ? $("#candidate")?.selectedIndex : -1,
     );
   updateMeta();
 }
@@ -225,6 +253,7 @@ function inspect(model, panel, layer, token, head, section, key = -1) {
         world.selectEdge(l, h, t, k);
       }
     },
+    world.outline,
   );
 }
 const shots = [
@@ -236,13 +265,15 @@ const shots = [
   [-2, 1, 7],
   [-3, 4, 9],
   [-5, 7, 9],
-  [7, 6, 12],
+  [13.75, 6.2, 10.5],
   [-2, 1, 8],
   [-2, 1, 6],
 ];
 function go(i, instant = false, position = null, offset = null) {
   finishRide();
   selected = i;
+  world.outline();
+  $("#prediction").hidden = i !== 8 || !!current;
   const elevated = i === 4 && !current && (position?.z ?? 0) > -4;
   const layer = Math.max(
     0,
@@ -307,6 +338,7 @@ function zoom(f) {
   world.controls.update();
 }
 function panel(title, html) {
+  world.outline();
   world.selectEdge(bank, solo);
   finishRide();
   tour.end();
@@ -316,6 +348,7 @@ function panel(title, html) {
   $("aside").scrollTop = 0;
 }
 function close() {
+  world.outline();
   world.selectEdge(bank, solo);
   tour.end();
   $("aside").hidden = true;
@@ -883,7 +916,7 @@ canvas.addEventListener("pointerup", (e) => {
       Math.min(model.tokens.length - 1, hit.token),
       hit.head,
       hit.caption === "KV cache" ? "KV cache" : hit.section,
-      hit.key,
+      hit.section === "Output" ? hit.rank : hit.key,
     );
     return;
   }
@@ -896,6 +929,7 @@ canvas.addEventListener("pointermove", (e) => {
   const hit = !e.buttons && world.pick(e.clientX, e.clientY),
     entry = entries[hit?.entry];
   world.highlight(entry || current);
+  if ($("aside").hidden) world.outline(hit?.rank);
   canvas.style.cursor = hit ? "pointer" : "";
   $("#tip").hidden = !hit;
   if (hit) {
@@ -912,6 +946,7 @@ canvas.addEventListener("pointermove", (e) => {
   }
 });
 canvas.onpointerleave = () => {
+  if ($("aside").hidden) world.outline();
   $("#tip").hidden = true;
   world.highlight(current);
 };

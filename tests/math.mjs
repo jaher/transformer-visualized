@@ -119,3 +119,30 @@ for (const { rows, memory } of seq.layers)
 console.log(
   "Bidirectional source, cross-attention and fixed source reuse passed",
 );
+
+import { distribution } from "../decoder.mjs";
+const base = decode("The future of intelligence is");
+for (const T of [0.25, 0.5, 1, 1.25, 2.5]) {
+  const updated = decode("The future of intelligence is", { temperature: T });
+  assert.deepEqual(updated.logits, base.logits);
+  assert.deepEqual(updated.ranking, distribution(base, T).ranking);
+  updated.logits.forEach((value, j) => {
+    close(value, dot(updated.unembedding[j], updated.final.output));
+    close(
+      updated.probabilities[j],
+      Math.exp(value / T) /
+        updated.logits.reduce((sum, v) => sum + Math.exp(v / T), 0),
+    );
+  });
+  let left = 0;
+  for (const { p, token } of updated.ranking) {
+    assert.equal(sample(updated, left + p / 2), token);
+    left += p;
+  }
+  close(left, 1);
+}
+assert.throws(() => distribution(base, 0), RangeError);
+assert.throws(() => distribution(base, NaN), RangeError);
+console.log(
+  "19 unembedding dot products, probabilities and sampling boundaries at five temperatures passed",
+);

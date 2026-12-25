@@ -1,3 +1,5 @@
+import { clippedBoxes } from "./visibility.js";
+import { skyline, tower } from "./skyline.js";
 import { masks } from "./matrix.js";
 import { ribbons } from "./ribbons.js";
 import { sourceBank } from "./source.js";
@@ -150,12 +152,52 @@ export function engine(canvas) {
   const { path, line } = traces;
   const labels = lettering(),
     plaque = labels.plaque;
-  let boxes = [];
+  let boxes = [],
+    predictions = [],
+    activeRank = -1;
+  const frustum = new T.Frustum(),
+    pov = new T.Matrix4();
+  let clippers = [];
+  function clip() {
+    if (!clippers.length) return;
+    frustum.setFromProjectionMatrix(
+      pov.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    );
+    for (const cull of clippers) cull(frustum, camera.position);
+  }
+  const crown = new T.LineSegments(
+    new T.EdgesGeometry(new T.BoxGeometry(1, 1, 1)),
+    new T.LineBasicMaterial({ color: "#fffdee" }),
+  );
+  crown.visible = false;
+  scene.add(crown);
+  function outline(rank = -1) {
+    const has = !!predictions[rank];
+    rank = has ? rank : -1;
+    if (rank === activeRank) return;
+    activeRank = rank;
+    if (has) {
+      const { x, z, height } = tower(rank, predictions);
+      crown.position.set(x, -2.4 + height * 0.5, z);
+      crown.scale.set(0.93, height + 0.25, 1.13);
+    }
+    if (has || crown.visible) lens.refresh();
+    crown.visible = has;
+  }
   function build(model) {
     boxes = [];
+    clippers = [];
+    predictions = model.ranking;
+    outline();
     labels.begin();
     traces.begin();
     const seeds = [];
+    // Preserve packet phase and background position across prompt/config changes.
+    let stream = 0x325842;
+    function jitter() {
+      stream = (Math.imul(stream, 1664525) + 1013904223) >>> 0;
+      return stream / 4294967296;
+    }
     function seed(x, y, z, type, target, speed, c, id = 0, q = -1, k = -1) {
       seeds.push([
         x,
@@ -164,7 +206,7 @@ export function engine(canvas) {
         type,
         target,
         speed,
-        Math.random(),
+        jitter(),
         ...new T.Color(c).toArray(),
         id,
         q,
@@ -173,9 +215,9 @@ export function engine(canvas) {
     }
     for (let i = 0; i < 580; i++)
       seed(
-        Math.random() * 38 - 19,
-        Math.random() * 10 - 5,
-        Math.random() * 12 - 6,
+        jitter() * 38 - 19,
+        jitter() * 10 - 5,
+        jitter() * 12 - 6,
         3,
         0,
         0.08,
@@ -193,6 +235,7 @@ export function engine(canvas) {
       head = 0,
       token = model.tokens.length - 1,
       caption = "",
+      rank = -1,
     ) => {
       boxes.push({
         box: new T.Box3().setFromCenterAndSize(
@@ -204,6 +247,7 @@ export function engine(canvas) {
         head,
         token,
         caption,
+        rank,
       });
     };
     if (machine) {
@@ -632,43 +676,7 @@ export function engine(canvas) {
         }
       }
     });
-    base(13.8, 4, gold);
-    arch(11.98, gold);
-    model.ranking.forEach(({ p }, i) => {
-      const h = 0.68 + (7.6 * p) / model.ranking[0].p,
-        zz = ((i % 6) - 2.5) * 1.04,
-        xx = 12.7 + Math.floor(i / 6) * 0.98;
-      zone(
-        "Output",
-        2,
-        xx,
-        h / 2 - 2.84,
-        zz,
-        0.77,
-        h + 0.12,
-        0.86,
-        0,
-        n - 1,
-        model.ranking[i].token + " · " + (p * 100).toFixed(2) + "%",
-      );
-      plaque(model.ranking[i].token, gold, xx, h - 2.716, zz, 0.74, 0.26, "up");
-      box(xx, h / 2 - 2.84, zz, 0.73, h, 0.81, steel);
-      led(xx - 0.38, h / 2 - 2.84, zz, 0.03, h, 0.17, gold);
-      led(
-        xx,
-        h / 2 - 2.84,
-        zz + 0.408,
-        0.46,
-        h,
-        0.02,
-        new T.Color(gold).multiplyScalar(0.44),
-      );
-      for (let k = 0; k < h - 0.16; k += 0.38)
-        led(xx - 0.39, k - 2.74, zz, 0.025, 0.043, 0.68, gold);
-      seed(xx - 0.43, -2.84, zz, 2, h, 0.47, gold);
-      led(xx, h - 2.8, zz, 0.75, 0.105, 0.83, "#ffe2a6");
-      glow(xx, h - 2.77, zz, 2.6, gold);
-    });
+    skyline(model, { V, box, led, base, arch, glow, path, plaque, seed, zone });
     if (model.encoder)
       sourceBank(model, {
         V,
@@ -687,6 +695,7 @@ export function engine(canvas) {
       // costs more than drawing a single contiguous, indexed buffer.
       if (software && (mat === solid || mat === light)) {
         const merged = new T.BufferGeometry();
+        const parts = [];
         const pos = [],
           normal = [],
           rgb = [],
@@ -697,6 +706,14 @@ export function engine(canvas) {
         for (const [matrix, c] of items) {
           const offset = pos.length / 3;
           nm.getNormalMatrix(matrix);
+          if (geo === boxGeo) {
+            const el = matrix.elements;
+            const bounds = new T.Box3().setFromCenterAndSize(
+              V(el[12], el[13], el[14]),
+              V(el[0], el[5], el[10]),
+            );
+            parts.push({ bounds, offset: indices.length, plane: -1 });
+          }
           if (mat === light && geo === boxGeo) {
             // Subpixel indicator strips only need the two largest faces.
             const lengths = [
@@ -707,6 +724,7 @@ export function engine(canvas) {
             const min = Math.min(...lengths);
             if (min <= 0.06) {
               const plane = lengths.indexOf(min) * 8;
+              parts.at(-1).plane = plane / 8;
               for (let k = plane; k < plane + 8; k++) {
                 pos.push(
                   ...vertex
@@ -744,6 +762,7 @@ export function engine(canvas) {
         ])
           if (arr.length)
             merged.setAttribute(name, new T.Float32BufferAttribute(arr, width));
+        if (parts.length) clippers.push(clippedBoxes(merged, parts));
         machine.add(new T.Mesh(merged, mat === light ? flatLight : flatSolid));
         continue;
       }
@@ -754,7 +773,11 @@ export function engine(canvas) {
       });
       machine.add(m);
     }
-    machine.add(labels.finish(), traces.finish(), mask.build(model));
+    machine.add(
+      labels.finish(),
+      traces.finish(software ? clippers : null),
+      mask.build(model),
+    );
     lens.load(seeds);
   }
   const pointer = new T.Raycaster();
@@ -922,7 +945,7 @@ export function engine(canvas) {
     camera.updateMatrixWorld();
     const distance = Math.hypot(camera.position.y, camera.position.z);
     glass.opacity = 0.025 + 0.095 * T.MathUtils.smoothstep(distance, 1, 9);
-    lens.render(time, progress, plane);
+    lens.render(time, progress, plane, clip);
   }
   return {
     interrupt() {
@@ -936,6 +959,7 @@ export function engine(canvas) {
       selection.set(id, token, key);
       lens.refresh();
     },
+    outline,
     install,
     pick,
     highlight,

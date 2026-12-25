@@ -15,7 +15,7 @@
     </script>
     <title>Transformer Atlas</title>
     <link rel="icon" href="assets/logo.svg" />
-    <link rel="stylesheet" href="flight.css?v=beams2" />
+    <link rel="stylesheet" href="flight.css?v=sky2" />
   </head>
   <body>
     <canvas
@@ -119,6 +119,20 @@
         ><button class="primary" id="next">Next →</button>
       </div>
     </section>
+    <section id="prediction" hidden aria-label="Next-token distribution">
+      <label for="temperature"
+        >Temperature
+        <input
+          id="temperature"
+          type="range"
+          min="0.25"
+          max="2.5"
+          step="0.05"
+          value="1"
+        /><output id="degree">1.00</output></label
+      >
+      <div id="leaders"></div>
+    </section>
     <aside hidden>
       <div class="row">
         <strong id="heading"></strong
@@ -179,6 +193,6 @@
         ><button class="primary" id="run"><i data-icon="play"></i>Run</button>
       </form>
     </footer>
-    <script type="module" src="assets/flight.js?v=beams2"></script>
+    <script type="module" src="assets/flight.js?v=sky2"></script>
   </body>
 </html>

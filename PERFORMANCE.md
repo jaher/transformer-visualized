@@ -82,3 +82,26 @@ Ribbons now share adjacent vertices and the mask reads all four heads in one sep
 | Fold overview | 60 | 2 | 2 | 10.1 |
 | Fold zoom | 58.6 | 10.8 | 19779 | 5.06 |
 | Fold inside | 60 | 16 | 31302 | 5.06 |
+
+## Projection wall, skyline and visibility
+
+The unembedding wall and skyscrapers initially took the interior to 33594 triangles in 16 draws. The desktop measured 54.7 FPS and the fold 59.9 FPS. The software path now tests boxes and parametric curves against the camera frustum and uploads a compact visible index list. Faces within 0.085 scene units of edge-on are retained to avoid winding differences after rasterization. A controlled comparison at 1360 × 850 with fixed particle times and the same star seed produced identical canvas pixels across all 11 districts and 16 flight frames.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.1 | 2 | 2 | 28.53 |
+| Desktop zoom | 59.9 | 11.6 | 17230 | 8.49 |
+| Desktop inside | 38.2 | 16 | 20095 | 8.49 |
+| Fold overview | 59.9 | 2 | 2 | 10.1 |
+| Fold zoom | 59.9 | 10.7 | 15480 | 5.06 |
+| Fold inside | 59.9 | 16 | 17198 | 5.06 |
+
+The 38.2 FPS interior reading was low enough to warrant repeating the full ride. The three consecutive desktop runs below include both the descent and exit as well as the narrow passage. These use the browser animation clock and include missed frames. Each approach had one interval above 50 ms. In this run the first frame callback occurred 139 ms after navigation and the next at 1150 ms with a cold WebGL pipeline. Warm motion and startup have different costs.
+
+| Run | Approach FPS | Interior FPS | Exit FPS | Full ride FPS | Frame p95 ms | Maximum ms |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 55.7 | 56.7 | 59.0 | 57.8 | 16.8 | 66.6 |
+| 2 | 56.4 | 57.1 | 60.0 | 58.5 | 16.8 | 66.7 |
+| 3 | 56.4 | 57.7 | 60.0 | 58.7 | 16.8 | 66.7 |
+
+Run `FULL=1 TRIALS=3 node tests/timing.cjs` for a repeat. Optional flags include `LONG=1` for 16 tokens, `FOLD=1` for 344 × 790, `DPR=3` for a high density screen and `MODE=Performance` to override automatic quality.

@@ -1,3 +1,4 @@
+import { clippedCurves } from "./visibility.js";
 import * as T from "three";
 
 // One pair of vertices at each sample, shared by both adjoining spans.
@@ -53,12 +54,19 @@ export function ribbons(selection, rise) {
     hues = [],
     edges = [],
     indices = [];
+  let ranges = [];
   const tangent = new T.Vector3();
   function path(sample, count, width, color, data = null) {
     const points = Array.from({ length: count + 1 }, (_, i) =>
       sample(i / count),
     );
     const c = new T.Color(color);
+    ranges.push({
+      bounds: new T.Box3().setFromPoints(points).expandByScalar(0.18),
+      bank: data?.l ?? -1,
+      offset: indices.length,
+      count: count * 6,
+    });
     const id = data ? data.l * 4 + data.head + 1 : 0;
     if (data && !data.stem) paths.push({ data, points, width, id });
     for (let j = 0; j <= count; j++) {
@@ -89,7 +97,7 @@ export function ribbons(selection, rise) {
         );
     }
   }
-  function finish() {
+  function finish(clippers) {
     const geometry = new T.BufferGeometry();
     for (const [key, array, n] of [
       ["position", positions, 3],
@@ -99,6 +107,12 @@ export function ribbons(selection, rise) {
     ])
       geometry.setAttribute(key, new T.Float32BufferAttribute(array, n));
     geometry.setIndex(indices);
+    if (clippers) {
+      for (const r of ranges)
+        r.range = geometry.index.array.subarray(r.offset, r.offset + r.count);
+      clippers.push(clippedCurves(geometry, ranges, rise));
+    }
+    ranges = [];
     geometry.computeBoundingSphere();
     geometry.boundingSphere.radius += 4;
     positions = [];

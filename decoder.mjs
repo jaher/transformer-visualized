@@ -14,7 +14,7 @@ function random(seed) {
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
 const weights = new Map();
-function project(x, n, id) {
+function basis(x, n, id) {
   const key = [id, x.length, n].join("/");
   if (!weights.has(key)) {
     const rng = random(
@@ -25,7 +25,10 @@ function project(x, n, id) {
       vec(n, () => x.map(() => (rng() - 0.5) * Math.sqrt(12 / x.length))),
     );
   }
-  return weights.get(key).map((row) => dot(row, x));
+  return weights.get(key);
+}
+function project(x, n, id) {
+  return basis(x, n, id).map((row) => dot(row, x));
 }
 export function norm(x, kind) {
   const mean = x.reduce((a, b) => a + b) / x.length,
@@ -58,6 +61,7 @@ export const defaults = {
   mask: "Causal",
   layout: "Dense",
   precision: "FP32",
+  temperature: 1,
 };
 export function decode(prompt, options = {}, previous = null) {
   const cfg = { ...defaults, ...options };
@@ -100,6 +104,7 @@ export function decode(prompt, options = {}, previous = null) {
             architecture: "Encoder",
             mask: "Full",
             precision: "FP32",
+            temperature: 1,
             layout: "Dense",
           })
       : null;
@@ -256,11 +261,12 @@ export function decode(prompt, options = {}, previous = null) {
       context: states.map((x) => norm(x, cfg.norm).output),
     };
   const final = norm(states.at(-1), cfg.norm),
-    logits = linearOut(final.output, vocab.length);
-  const probabilities = softmax(logits);
-  const ranking = vocab
-    .map((token, i) => ({ token, p: probabilities[i], logit: logits[i] }))
-    .sort((a, b) => b.p - a.p);
+    unembedding = basis(final.output, vocab.length, "unembed"),
+    logits = unembedding.map((row) => dot(row, final.output));
+  const { ranking, probabilities } = distribution(
+    { vocab, logits },
+    cfg.temperature,
+  );
   return {
     tokens,
     encoder,
@@ -269,6 +275,7 @@ export function decode(prompt, options = {}, previous = null) {
     input,
     layers,
     final,
+    unembedding,
     logits,
     probabilities,
     ranking,
@@ -276,8 +283,14 @@ export function decode(prompt, options = {}, previous = null) {
     reuse,
   };
 }
-function linearOut(x, n) {
-  return project(x, n, "unembed");
+export function distribution({ vocab, logits }, temperature = 1) {
+  if (!(temperature > 0 && Number.isFinite(temperature)))
+    throw RangeError("Invalid temperature");
+  const probabilities = softmax(logits.map((x) => x / temperature));
+  const ranking = vocab
+    .map((token, i) => ({ token, p: probabilities[i], logit: logits[i] }))
+    .sort((a, b) => b.p - a.p);
+  return { probabilities, ranking };
 }
 export function sample(result, r = Math.random()) {
   for (const item of result.ranking) if ((r -= item.p) <= 0) return item.token;
