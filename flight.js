@@ -1,3 +1,4 @@
+import { tracking } from "./ride.js";
 import { navigation } from "./navigation.js";
 import { director } from "./tours.js";
 import { inspect } from "./inspector.js";
@@ -58,6 +59,30 @@ let current;
 const cfg = { ...defaults },
   world = createWorld(),
   prompt = $("#prompt");
+const ride = tracking(world);
+let duration = 8000,
+  pausedAt = null,
+  quality = "Auto";
+function finishRide() {
+  ride.end();
+  document.body.classList.remove("riding");
+  $("#ride").setAttribute("aria-pressed", "false");
+}
+function beginRide() {
+  $("#tip").hidden = true;
+  if (ride.active()) {
+    finishRide();
+    go(0);
+    return;
+  }
+  close();
+  run();
+  duration = 16500;
+  ride.begin();
+  document.body.classList.add("riding");
+  $("#ride").setAttribute("aria-pressed", "true");
+}
+$("#ride").onclick = beginRide;
 let model,
   start = null,
   selected = 0,
@@ -148,6 +173,7 @@ const shots = [
   [-2, 1, 6],
 ];
 function go(i, instant = false, position = null, offset = null) {
+  finishRide();
   selected = i;
   if (!i && model.encoder && !position) {
     position = V(-1, innerWidth < 700 ? 1.3 : -0.65, -5.2);
@@ -204,12 +230,14 @@ stages.forEach(([name, x, c], i) => {
   $("#map").append(b);
 });
 function zoom(f) {
+  finishRide();
   world.interrupt();
   const t = world.controls.target;
   world.camera.position.sub(t).multiplyScalar(f).add(t);
   world.controls.update();
 }
 function panel(title, html) {
+  finishRide();
   tour.end();
   $("aside").hidden = false;
   $("#heading").textContent = title;
@@ -234,7 +262,7 @@ $("#minus").onclick = () => zoom(1.3);
 $("#help").onclick = () =>
   panel(
     "Flight controls",
-    "Drag to orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Fixed untrained demo weights · 16 channels · 16-token context · word and punctuation tokens.</p>",
+    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the timeline to inspect a stage. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Fixed untrained demo weights · 16 channels · 16-token context · word and punctuation tokens.</p>",
   );
 $("#settings").onclick = () => {
   const choices = {
@@ -274,8 +302,10 @@ $("#settings").onclick = () => {
           "</select></label>",
       )
       .join("") +
-      '<div id="sourceForm" hidden><label>Source<input id="sourceText" maxlength="180" aria-label="Source sequence"></label><button id="applySource">Encode source</button><button id="bridge">Cross-attention</button></div><p id="bytes"></p><button id="vault">View KV cache ↗</button><p>Fixed untrained weights. The last 16 tokens are used. MLA demonstrates low-rank KV projection. MoE uses top-1 routing.</p>',
+      '<label>RENDERING<select id="quality"><option>Auto</option><option>Performance</option><option>Cinematic</option></select></label><div id="sourceForm" hidden><label>Source<input id="sourceText" maxlength="180" aria-label="Source sequence"></label><button id="applySource">Encode source</button><button id="bridge">Cross-attention</button></div><p id="bytes"></p><button id="vault">View KV cache ↗</button><p>Fixed untrained weights. The last 16 tokens are used. MLA demonstrates low-rank KV projection. MoE uses top-1 routing.</p>',
   );
+  $("#quality").value = quality;
+  $("#quality").onchange = (e) => world.quality((quality = e.target.value));
   $("#sourceForm").hidden = !model.encoder;
   $("#sourceText").value = cfg.source;
   $("#applySource").onclick = () => {
@@ -286,7 +316,7 @@ $("#settings").onclick = () => {
   $("#bridge").onclick = () => showBank("cross");
   $("#vault").onclick = () => navigate(5);
   memory();
-  document.querySelectorAll("#content select").forEach(
+  document.querySelectorAll("#content select:not(#quality)").forEach(
     (s) =>
       (s.onchange = () => {
         cfg[s.id] = s.value;
@@ -315,14 +345,24 @@ $("#loop").onclick = () => {
   $("#loop").setAttribute("aria-pressed", String((loop = !loop)));
 };
 function run(previous) {
+  tour.end();
+  duration = 8000;
+  pausedAt = null;
   build(previous || model);
   $("#readout").hidden = false;
   $("#readout").textContent = model.tokens.join("  ·  ");
   start = performance.now();
+  $("#scrub").hidden = false;
+  $("#hold").hidden = false;
+  $("#hold").textContent = "Ⅱ";
   $("#run").textContent = "Stop";
 }
 function stop() {
+  finishRide();
+  pausedAt = null;
   start = null;
+  $("#scrub").hidden = true;
+  $("#hold").hidden = true;
   $("#run").innerHTML = '<i data-icon="play"></i>Run';
   icons();
 }
@@ -412,11 +452,13 @@ let lastCheck = 0,
   last = performance.now(),
   count = 0;
 function tick(time) {
-  move(time);
+  if (move(time)) finishRide();
   let p = tour.tick(time),
     encoding = model.encoder && tour.active() && world.controls.target.z < -8;
   const prefill = model.encoder && !model.reuse ? 3200 : 0;
-  const elapsed = Math.max(0, time - start);
+  const elapsed = Math.max(0, (pausedAt ?? time) - start);
+  if (ride.active()) ride.update((elapsed - prefill) / duration);
+  else if (document.body.classList.contains("riding")) finishRide();
   if (model.encoder && start !== null && elapsed < prefill) {
     encoding = true;
     p = Math.max(0, elapsed / prefill);
@@ -424,7 +466,9 @@ function tick(time) {
       "Encoder · block " + Math.min(3, 1 + Math.floor(p * 3));
     $("#readout").textContent = model.encoder.tokens.join(" · ");
   } else if (start !== null) {
-    p = Math.max(0, (elapsed - prefill) / 8000);
+    p = Math.max(0, (elapsed - prefill) / duration);
+    // Hold the input as the camera moves to the token lanes.
+    if (duration > 8000) p = Math.max(0, (p - 0.17) / 0.83);
     const cursor = Math.min((timeline.length - 1) * p, timeline.length - 1);
     const i = Math.floor(cursor),
       [ax, stage] = timeline[i],
@@ -441,51 +485,61 @@ function tick(time) {
             row.cross.heads[0].weights
               .map((v) => (100 * v).toFixed(1) + "%")
               .join(" ")
-          : stage.includes("Attention")
-            ? "Head 1 · " +
-              row.heads[0].weights
-                .map((v) => (v * 100).toFixed(1) + "%")
-                .join("  ")
-            : stage.includes("KV")
-              ? model.cfg.precision +
-                " · " +
-                model.layers[l].store.bytes +
-                " B · " +
-                model.reuse +
-                " reused tokens"
-              : stage.includes("Feed")
-                ? model.cfg.mlp +
-                  " · 16 → 32 → 16" +
-                  (row.routing.length > 1
-                    ? " · Expert " + (row.expert + 1)
-                    : "")
-                : stage.includes("Residual")
-                  ? "Channel 1 · " +
-                    ((i - 2) % 6 === 3 ? row.residual : row.output)[0].toFixed(
-                      4,
-                    )
-                  : stage.includes("Norm")
-                    ? model.cfg.norm +
-                      " · RMS " +
-                      model.layers[l].cache.at(-1).pre.rms.toFixed(4)
-                    : sweep >= 12
-                      ? model.ranking
-                          .slice(0, 3)
-                          .map(
-                            (r) => r.token + " " + (100 * r.p).toFixed(1) + "%",
-                          )
-                          .join(" · ")
-                      : model.tokens.join("  ·  ");
+          : stage === "Final norm"
+            ? model.cfg.norm + " · RMS " + model.final.rms.toFixed(4)
+            : stage.includes("Attention")
+              ? "Head 1 · " +
+                row.heads[0].weights
+                  .map((v) => (v * 100).toFixed(1) + "%")
+                  .join("  ")
+              : stage.includes("KV")
+                ? model.cfg.precision +
+                  " · " +
+                  model.layers[l].store.bytes +
+                  " B · " +
+                  model.reuse +
+                  " reused tokens"
+                : stage.includes("Feed")
+                  ? model.cfg.mlp +
+                    " · 16 → 32 → 16" +
+                    (row.routing.length > 1
+                      ? " · Expert " + (row.expert + 1)
+                      : "")
+                  : stage.includes("Residual")
+                    ? "Channel 1 · " +
+                      ((i - 2) % 6 === 3
+                        ? row.residual
+                        : row.output)[0].toFixed(4)
+                    : stage.includes("Norm")
+                      ? model.cfg.norm +
+                        " · RMS " +
+                        model.layers[l].cache.at(-1).pre.rms.toFixed(4)
+                      : sweep >= 12
+                        ? model.ranking
+                            .slice(0, 3)
+                            .map(
+                              (r) =>
+                                r.token + " " + (100 * r.p).toFixed(1) + "%",
+                            )
+                            .join(" · ")
+                        : model.tokens.join("  ·  ");
     }
     if (cursor >= timeline.length - 1) {
       emit();
+      if (ride.active()) {
+        finishRide();
+        navigate(8);
+      }
       if (loop) run(model);
       else stop();
     }
   }
-  const fraction = start !== null ? Math.max(0, elapsed / (8000 + prefill)) : p;
+  const fraction =
+    start !== null ? Math.max(0, elapsed / (duration + prefill)) : p;
   $("#progress div").style.width =
     Math.min(100, Math.max(0, fraction * 100)) + "%";
+  if (start !== null)
+    $("#scrub").value = Math.min(999, Math.round(fraction * 1000));
   world.frame(time, p, encoding ? -11 : 0);
   updateLabels();
   if (
@@ -500,6 +554,7 @@ function tick(time) {
   else $("#labels").hidden = true;
   if (
     !current &&
+    start === null &&
     $("aside").hidden &&
     !tour.active() &&
     time - lastCheck > 125
@@ -785,10 +840,26 @@ canvas.onpointerleave = () => {
 };
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
+    if (ride.active()) {
+      finishRide();
+      go(0);
+    }
     close();
     return;
   }
   if (e.target.matches("input,select")) return;
+  if (
+    e.key.toLowerCase() === "r" &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey &&
+    !e.repeat
+  )
+    beginRide();
+  if (e.key === " " && start !== null && !e.target.matches("button,a")) {
+    e.preventDefault();
+    hold();
+  }
   if (e.key === "/") {
     e.preventDefault();
     search();
@@ -847,12 +918,20 @@ function updateLabels() {
   );
   for (const { b, anchor } of landmarks) {
     const a = anchor.clone().project(world.camera);
-    const anchorX=(1+a.x)*innerWidth*.5, y=(1-a.y)*innerHeight*.5;
-    let x=anchorX
-    for(const r of obstacles){
-      if(r.right>x-64&&r.left<x+64&&r.top<y-22&&r.bottom>y-63&&r.right+64-x<64)x=r.right+64
+    const anchorX = (1 + a.x) * innerWidth * 0.5,
+      y = (1 - a.y) * innerHeight * 0.5;
+    let x = anchorX;
+    for (const r of obstacles) {
+      if (
+        r.right > x - 64 &&
+        r.left < x + 64 &&
+        r.top < y - 22 &&
+        r.bottom > y - 63 &&
+        r.right + 64 - x < 64
+      )
+        x = r.right + 64;
     }
-    b.style.setProperty("--shift", (anchorX-x)+"px")
+    b.style.setProperty("--shift", anchorX - x + "px");
     b.hidden =
       obstacles.some(
         (r) =>
@@ -887,3 +966,22 @@ build();
 route(true);
 $("#boot").hidden = true;
 requestAnimationFrame(tick);
+
+function hold() {
+  const now = performance.now();
+  if (pausedAt === null) {
+    pausedAt = now;
+    $("#hold").textContent = "▶";
+  } else {
+    start += now - pausedAt;
+    pausedAt = null;
+    $("#hold").textContent = "Ⅱ";
+  }
+}
+$("#hold").onclick = hold;
+$("#scrub").oninput = (e) => {
+  if (start === null) return;
+  if (pausedAt === null) hold();
+  const prefill = model.encoder && !model.reuse ? 3200 : 0;
+  start = pausedAt - ((duration + prefill) * Number(e.target.value)) / 1000;
+};

@@ -12,10 +12,11 @@ Drag to orbit. Pinch or scroll to zoom. Right-drag or use two fingers to pan. Us
 | Arrows | Orbit |
 | [ and ] | Previous and next district or tour stop |
 | Home, Escape | Reset camera, close a panel or tour |
+| R, Space | Start a tracking shot, pause or resume playback |
 | /, I, T | Search, inspect tensors, start or end a tour |
 | Gamepad | Sticks fly and orbit, triggers change elevation, bumpers step, A inspects, B closes, Y tours, Start resets |
 
-Run plays the forward pass. The loop button feeds each sample back. Tour captions use the current prompt and weights. Optional narration uses the browser's speech synthesis service when available.
+Run plays the forward pass. **Fly through** follows a camera path along the token lanes. Drag in the scene to take back control or scrub the playback bar to hold a stage. Select **Model → Rendering** to override adaptive resolution with Performance or Cinematic mode. The loop button feeds each sample back. Tour captions use the current prompt and weights. Optional narration uses the browser's speech synthesis service when available.
 
 ## The demonstration model
 
@@ -54,7 +55,8 @@ node tests/navigation.cjs
 node tests/cache.cjs
 node tests/dual.cjs
 node tests/layout.cjs
-node tests/profile.cjs http://localhost:8080/ local
+node tests/ride.cjs
+RIDE=1 node tests/profile.cjs http://localhost:8080/ local
 ```
 
 The first test covers the reference, including comparison, filters, original visualizations, learning paths and responsive layouts. The scene tests check all 256 records against their original fields, WebGL, sampling, tours, keyboard, simulated gamepad, touch, cache storage and quantization. Screenshots stay under /tmp. See [measurements](PERFORMANCE.md), the [catalog schema](data/SCHEMA.md), the [reference specification](SPEC.md) and the [Three.js license](assets/three-license.txt).

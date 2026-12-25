@@ -56,3 +56,16 @@ With the optional encoder enabled, the default source has three tokens and the d
 | Both desktop zoom | 58.7 | 13.4 | 28178 | 8.49 |
 | Both 344 × 790 | 59.9 | 2 | 2 | 10.10 |
 | Both fold zoom | 60.0 | 13.3 | 28070 | 5.06 |
+
+## Tracking shot and playback controls
+
+Set `RIDE=1` to include a 3.1 s measurement starting 4.2 s into Fly through. It follows the first attention and feed-forward chambers. Auto mode now shades solid surfaces per vertex on CPU rasterizers and fades large glow sprites close to the lens. The desktop interior measured 47.6 FPS with the earlier fragment lighting, 15 draws, 26484 triangles and 8.49 MiB of textures. At the same point the fold viewport measured 60.0 FPS, 15 draws, 26484 triangles and 5.06 MiB. Full-quality Cinematic mode keeps the post-processing pipeline during movement, even on slower systems.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 28.53 |
+| Desktop zoom | 59.3 | 11 | 18424 | 8.49 |
+| Desktop inside | 59.2 | 15 | 26484 | 8.49 |
+| Fold overview | 59.9 | 2 | 2 | 10.1 |
+| Fold zoom | 59.3 | 9.9 | 16121 | 5.06 |
+| Fold inside | 58.3 | 15 | 26484 | 5.06 |

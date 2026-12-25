@@ -97,8 +97,26 @@ export function engine(canvas) {
   });
   const light = new T.MeshBasicMaterial();
   const flatLight = new T.MeshBasicMaterial({ vertexColors: true });
-  const flatSolid = solid.clone();
-  flatSolid.vertexColors = true;
+  // Compute cool key light and grazing reflections per vertex on CPU WebGL.
+  const flatSolid = new T.ShaderMaterial({
+    vertexColors: true,
+    vertexShader: `
+      varying vec3 radiance;
+      void main(){
+        vec3 n=normal;
+        vec3 view=normalize(cameraPosition-position);
+        vec3 key=normalize(vec3(-6.,14.,5.));
+        vec3 edge=normalize(vec3(4.,2.,-7.));
+        vec3 sky=mix(vec3(.08,.045,.17),vec3(.36,.49,.77),.5+.5*n.y);
+        float glint=pow(max(0.,dot(n,normalize(key+view))),32.);
+        float rim=pow(max(0.,1.-abs(dot(n,view))),4.);
+        radiance=color*(sky+vec3(.62,.79,1.)*max(0.,dot(n,key))+vec3(.4,.26,1.)*max(0.,dot(n,edge)));
+        radiance+=vec3(.065,.14,.22)*rim+vec3(.48,.78,1.)*glint*.27;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:
+      "varying vec3 radiance;void main(){gl_FragColor=vec4(radiance,1.);}",
+  });
   const glass = new T.MeshBasicMaterial({
     transparent: true,
     opacity: 0.12,
@@ -110,8 +128,8 @@ export function engine(canvas) {
     transparent: true,
     depthWrite: false,
     blending: T.AdditiveBlending,
-    vertexShader: `varying vec2 v;varying vec3 tint;void main(){v=uv-.5;tint=instanceColor;vec4 p=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);p.xy+=position.xy*instanceMatrix[0][0];gl_Position=projectionMatrix*p;}`,
-    fragmentShader: `varying vec2 v;varying vec3 tint;void main(){float d=length(v);gl_FragColor=vec4(tint,pow(max(0.,1.-2.*d),3.)*.36);}`,
+    vertexShader: `varying vec2 v;varying vec3 tint;void main(){v=uv-.5;tint=instanceColor;vec4 p=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);p.xy+=position.xy*instanceMatrix[0][0]*smoothstep(1.,7.,-p.z);gl_Position=projectionMatrix*p;}`,
+    fragmentShader: `varying vec2 v;varying vec3 tint;void main(){float a=max(0.,1.-2.*length(v));gl_FragColor=vec4(tint,a*a*a*.36);}`,
   });
   const lens = optics(renderer, scene, camera, controls);
   const gl = renderer.getContext(),
@@ -881,6 +899,9 @@ export function engine(canvas) {
       if (t === 1) motion = null;
     }
     controls.update();
+    camera.updateMatrixWorld();
+    const distance = Math.hypot(camera.position.y, camera.position.z);
+    glass.opacity = 0.025 + 0.095 * T.MathUtils.smoothstep(distance, 1, 9);
     lens.render(time, progress, plane);
   }
   return {
@@ -900,8 +921,18 @@ export function engine(canvas) {
     camera,
     controls,
     renderer,
-    quality(s) {
-      lens.quality(s);
+    quality(mode) {
+      scale = mode === "Performance" ? 0.8 : 1;
+      lens.quality(
+        mode === "Cinematic"
+          ? 1
+          : mode === "Performance"
+            ? 0.54
+            : software
+              ? 0.58
+              : 1,
+        mode === "Auto",
+      );
       resize();
     },
   };

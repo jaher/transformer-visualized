@@ -6,10 +6,10 @@ const { chromium } = require("playwright");
     args: ["--enable-unsafe-swiftshader"],
   });
   const p = await b.newPage({ deviceScaleFactor: 1, reducedMotion: "reduce" });
-  p.on("pageerror", (e) => console.log(e.message));
+  const failures = [];
+  p.on("pageerror", (e) => failures.push(e.message));
   await p.goto(process.argv[2] || "http://localhost:8080/");
   await p.waitForSelector("#boot", { state: "hidden" });
-  const failures = [];
   for (const [width, height] of [
     [320, 568],
     [344, 790],

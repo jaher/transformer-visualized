@@ -92,6 +92,7 @@ export function navigation(world, actions) {
       ")";
     if (cursor.getAttribute("transform") !== transform)
       cursor.setAttribute("transform", transform);
+    return !!(x || z || y || yaw || pitch);
   }
   return tick;
 }

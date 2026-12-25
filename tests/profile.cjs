@@ -124,6 +124,15 @@ const { chromium } = require("playwright"),
       await p.click('[title="Attention"]');
       await p.waitForTimeout(1800);
       await p.screenshot({ path: prefix + "-attention.png" });
+      if (process.env.RIDE) {
+        await p.click("#home");
+        await p.waitForTimeout(1600);
+        await p.click("#ride");
+        await p.waitForTimeout(4200);
+        await measure("inside");
+        await p.screenshot({ path: prefix + "-stream.png" });
+        await p.click("#run");
+      }
     }
     assert.deepEqual(errors, []);
   } finally {

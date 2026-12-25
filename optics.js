@@ -77,17 +77,7 @@ export function optics(renderer, scene, camera, controls) {
  c*=1.08-.62*dot(v-.5,v-.5);
  gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(.49)),1.);
  }`);
-  const preview = pass(`
- void main(){
- vec3 color=texture2D(source,v).rgb;
- color+=texture2D(bloom,v).rgb*.36;
- gl_FragColor=vec4(sqrt(color+vec3(.001,.003,.008)),1.);
- }`);
-  preview.frustumCulled = bright.frustumCulled = lens.frustumCulled = false;
-  const playback = pass(`
- void main(){
- vec3 c=texture2D(still,v).rgb;
- if(sweep>-40.){
+  const illuminate = ` if(sweep>-40.){
  float z=texture2D(depthMap,v).r;
  vec4 local=projectInv*vec4(v*2.-1.,z*2.-1.,1.);
  vec3 p=(eye*(local/local.w)).xyz;
@@ -96,6 +86,20 @@ export function optics(renderer, scene, camera, controls) {
  c*=1.-.44*inMachine*smoothstep(.7,2.,p.x-sweep);
  c+=energy*(.5*c+vec3(.085,.19,.21));
  }
+`;
+  const preview = pass(`
+ void main(){
+ vec3 color=texture2D(source,v).rgb;
+ color+=texture2D(bloom,v).rgb*.36;
+ vec3 c=sqrt(color+vec3(.001,.003,.008));
+ ${illuminate}
+ gl_FragColor=vec4(c,1.);
+ }`);
+  preview.frustumCulled = bright.frustumCulled = lens.frustumCulled = false;
+  const playback = pass(`
+ void main(){
+ vec3 c=texture2D(still,v).rgb;
+ ${illuminate}
  gl_FragColor=vec4(c,1.);
  }`);
   playback.frustumCulled = false;
@@ -138,6 +142,7 @@ export function optics(renderer, scene, camera, controls) {
     settle = 0,
     wasMoving = false,
     quality = 1,
+    adaptive = true,
     previous = 0,
     slow = 0;
   const prev = new T.Matrix4();
@@ -161,7 +166,7 @@ export function optics(renderer, scene, camera, controls) {
   function render(time, progress, plane) {
     const changed = !prev.equals(camera.matrixWorld);
     prev.copy(camera.matrixWorld);
-    if (changed && wasMoving && quality > 0.62) {
+    if (adaptive && changed && wasMoving && quality > 0.62) {
       slow = Math.max(0, slow + (time - previous > 24 ? 1 : -1));
       if (slow > 15) {
         quality = Math.max(0.62, quality - 0.13);
@@ -172,7 +177,16 @@ export function optics(renderer, scene, camera, controls) {
     if (changed) settle = time + 160;
     const moving = time < settle;
     const res = renderer.getDrawingBufferSize(uniforms.resolution.value);
-    if (changed || dirty || moving !== wasMoving) {
+    const fast = moving && quality < 0.8;
+    const sweep = progress == null ? -50 : -14 + progress * 28;
+    uniforms.sweep.value = sweep;
+    uniforms.plane.value = plane;
+    if (
+      changed ||
+      dirty ||
+      moving !== wasMoving ||
+      (fast && progress != null)
+    ) {
       const factor = moving
         ? quality
         : Math.max(1, Math.min(1.55, Math.sqrt(2600000 / (res.x * res.y))));
@@ -188,15 +202,15 @@ export function optics(renderer, scene, camera, controls) {
       renderer.setRenderTarget(glow);
       renderer.render(bright, camera);
       renderer.setRenderTarget(film);
-      renderer.render(moving && quality < 0.8 ? preview : lens, camera);
+      renderer.render(fast ? preview : lens, camera);
       renderer.setRenderTarget(null);
       dirty = false;
       wasMoving = moving;
     }
-    uniforms.plane.value = plane;
-    uniforms.sweep.value = progress == null ? -50 : -14 + progress * 28;
+    if (fast) uniforms.sweep.value = -50;
     uniforms.clock.value = time * 0.001;
     renderer.render(playback, camera);
+    uniforms.sweep.value = sweep;
     renderer.autoClear = false;
     renderer.render(particles, camera);
     renderer.autoClear = true;
@@ -207,7 +221,9 @@ export function optics(renderer, scene, camera, controls) {
     refresh() {
       dirty = true;
     },
-    quality(s) {
+    quality(s, auto = true) {
+      adaptive = auto;
+      slow = 0;
       quality = s;
       dirty = true;
     },
