@@ -51,16 +51,28 @@ export function optics(
         uniforms,
         depthWrite: false,
         depthTest: false,
-        vertexShader:
-          "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",
-        fragmentShader: `varying vec2 v;uniform sampler2D source,depthMap,bloom,still;uniform float focus,clock,sweep,plane;uniform vec3 rise,focal,district,districtSize;uniform vec2 pixel,reading;uniform mat4 eye,projectInv;
+        vertexShader: `varying vec2 v;
+          varying vec3 worldRay;
+          uniform mat4 projectInv,eye;
+          void main(){
+            v=uv;
+            // A perspective ray per unit of view depth is affine in NDC.
+            // Interpolate its direction across both screen triangles.
+            vec3 dir=(projectInv*vec4(position.xy,0.,1.)).xyz;
+            worldRay=mat3(eye)*dir;
+            gl_Position=vec4(position.xy,0.,1.);
+          }`,
+        fragmentShader: `varying vec2 v; varying vec3 worldRay; uniform sampler2D source,depthMap,bloom,still;uniform float focus,clock,sweep,plane;uniform vec3 rise,focal,district,districtSize;uniform vec2 pixel,reading;uniform mat4 eye,projectInv;
+float linearDepth(float d){return .09*180./(180.-d*(180.-.09));}
 float spot(vec3 p){
  if(districtSize.x>0.){
   vec3 outside=max(abs(p-district)-districtSize*.5,vec3(0.));
   return 1.22-1.05*smoothstep(.0,.79,length(outside));
  }
+ if(dot(rise,rise)==0. && focal.y==0. && reading.y==0.)return 1.;
  float factor=1.-reading.y*smoothstep(.25,.94,abs(p.z-reading.x))*.855;
  for(int i=0;i<3;i++){
+   if(rise[i]==0.)continue;
    float activeHead=smoothstep(0.,3.12,rise[i]);
    float center=-7.97+7.*float(i);
    float y=p.y-max(0.,rise[i]-3.12);
@@ -70,7 +82,7 @@ float spot(vec3 p){
    selected=max(selected,mix(maskPlate,foldMask,smoothstep(3.12,4.85,rise[i])));
    factor*=1.-activeHead*(1.-selected)*.94;
  }
-if(focal.z==4.)return factor;
+if(focal.z==4.||focal.y==0.)return factor;
 float radius=focal.z==7.?3.52:.34;
 float depth=focal.z==7.?3.19:3.7;
 float local=(1.-smoothstep(radius,radius+.31,abs(p.x-focal.x)))*smoothstep(2.84,3.1,p.y)*(1.-smoothstep(depth,depth+.2,abs(p.z)));
@@ -95,7 +107,7 @@ return factor*(1.-focal.y*(1.-local)*.95);}
   const lens = pass(`
  void main(){
  float d=texture2D(depthMap,v).r;
- float z=.09*180./(180.-d*(180.-.09));
+ float z=linearDepth(d);
  float blur=smoothstep(.26,1.6,abs(z-focus)/focus)*step(d,.99999);
  vec2 r=pixel*(.58+blur*(1.1+reading.y*1.55));
  vec3 center=texture2D(source,v).rgb;
@@ -110,8 +122,7 @@ return factor*(1.-focal.y*(1.-local)*.95);}
  float density=1.-exp(-min(z,60.)*.011);
  c+=vec3(.003,.009,.032)*density*(.1+.9*pow(1.-abs(v.y-.52),6.));
  // Integrate a Gaussian volume along the visible segment of each view ray.
- vec4 endPoint=projectInv*vec4(v*2.-1.,d*2.-1.,1.);
- vec3 ray=(eye*vec4(endPoint.xyz/endPoint.w,0.)).xyz;
+ vec3 ray=worldRay*z;
  vec3 axis=normalize(ray);
  for(int i=0;i<3;i++){
  vec3 diff=vec3(float(i)*7.-8.,1.,0.)-eye[3].xyz;
@@ -127,10 +138,12 @@ return factor*(1.-focal.y*(1.-local)*.95);}
  }`);
   const illuminate = ` if(sweep>-40.){
  float z=texture2D(depthMap,v).r;
- vec4 local=projectInv*vec4(v*2.-1.,z*2.-1.,1.);
- vec3 p=(eye*(local/local.w)).xyz;
- float energy=exp(-1.55*abs(sweep-p.x))*step(abs(p.z-plane),4.5);
- float inMachine=step(abs(p.z-plane),4.5)*step(abs(p.x),16.)*step(abs(p.y),6.);
+ vec3 p=worldRay*linearDepth(z)+eye[3].xyz;
+ // A soft boundary avoids frame-to-frame shimmer on the vault faces
+ // near z = ±4.5, including roundoff in depth reconstruction.
+ float corridor=1.-smoothstep(4.47,4.53,abs(p.z-plane));
+ float energy=exp(-1.55*abs(sweep-p.x))*corridor;
+ float inMachine=corridor*(1.-smoothstep(15.97,16.03,abs(p.x)))*(1.-smoothstep(5.97,6.03,abs(p.y)));
  c*=1.-.44*inMachine*smoothstep(.7,2.,p.x-sweep);
  c+=energy*(.5*c+vec3(.085,.19,.21));
  }
@@ -141,8 +154,7 @@ return factor*(1.-focal.y*(1.-local)*.95);}
  color+=texture2D(bloom,v).rgb*.29;
  vec3 c=sqrt(color+vec3(.001,.003,.008));
  if(dot(rise,rise)>.001||focal.y>0.||reading.y>0.||districtSize.x>0.){
-   vec4 viewPos=projectInv*vec4(v*2.-1.,texture2D(depthMap,v).r*2.-1.,1.);
-   c*=sqrt(spot((eye*(viewPos/viewPos.w)).xyz));
+   c*=sqrt(spot(worldRay*linearDepth(texture2D(depthMap,v).r)+eye[3].xyz));
  }
  ${illuminate}
  gl_FragColor=vec4(c,1.);
@@ -216,6 +228,7 @@ return factor*(1.-focal.y*(1.-local)*.95);}
   cloud.frustumCulled = false;
   particles.add(cloud);
   let dirty = true,
+    cut = false,
     settle = 0,
     wasMoving = false,
     motionBudget = Infinity,
@@ -315,7 +328,12 @@ return factor*(1.-focal.y*(1.-local)*.95);}
         software,
       );
     previous = time;
-    if (changed) settle = time + 160;
+    if (cut) {
+      // An immediate viewport cut has no moving frames to approximate.
+      // Keep the exact surface size already selected by resize().
+      settle = 0;
+      cut = false;
+    } else if (changed) settle = time + 160;
     const moving = time < settle;
     renderer.getSize(viewport);
     const area = viewport.x * viewport.y * density * density;
@@ -396,7 +414,8 @@ return factor*(1.-focal.y*(1.-local)*.95);}
       dirty = true;
       hold.setSize(1, 1);
     },
-    refresh() {
+    refresh(immediate = false) {
+      if (immediate) cut = true;
       dirty = true;
     },
     locate(r) {

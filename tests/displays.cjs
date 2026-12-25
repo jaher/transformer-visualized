@@ -48,17 +48,46 @@ const assert = require("node:assert/strict");
       );
       return r.x * r.y;
     };
+    const rotate = async (width, height) => {
+      await p.evaluate(() => {
+        window.surfaces = [];
+        window.addEventListener(
+          "resize",
+          () => {
+            function read() {
+              const canvas = document.querySelector("#world");
+              surfaces.push([canvas.width, canvas.height]);
+              if (surfaces.length < 12) requestAnimationFrame(read);
+            }
+            requestAnimationFrame(read);
+          },
+          { once: true },
+        );
+      });
+      await p.setViewportSize({ width, height });
+      await p.waitForFunction(() => surfaces.length >= 12);
+      const sizes = await p.evaluate(() => surfaces);
+      assert.equal(
+        new Set(sizes.map(String)).size,
+        1,
+        "Unexpected motion preview after reduced-motion resize " +
+          JSON.stringify(sizes),
+      );
+      return sizes[0][0] * sizes[0][1];
+    };
     const full = await size();
     assert(full <= 1610000);
-    await p.setViewportSize({ width: 344, height: 790 });
+    const initialFold = await rotate(344, 790);
     const fold = await size();
+    assert.equal(initialFold, fold);
     assert(fold > 344 * 790);
     await p.click("#settings");
     await p.selectOption("#quality", "Performance");
     await p.click("#close");
     assert((await size("Performance")) < fold);
-    await p.setViewportSize({ width: 1360, height: 850 });
-    assert((await size("Performance")) <= 1100000);
+    const initialDesktop = await rotate(1360, 850);
+    assert.equal(await size("Performance"), initialDesktop);
+    assert(initialDesktop <= 1100000);
     await p.click("#settings");
     await p.selectOption("#quality", "Auto");
     await p.click("#close");

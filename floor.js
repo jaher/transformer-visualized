@@ -70,6 +70,9 @@ export function floor(scene) {
   const base = new T.Mesh(new T.PlaneGeometry(154, 154), shader);
   base.rotation.x = -Math.PI * 0.5;
   base.position.y = -4.43;
+  // Draw after opaque machinery. Depth rejection avoids evaluating the
+  // reflected strip lights beneath the assembly and behind interior walls.
+  base.renderOrder = 4;
   scene.add(base);
   return (model) => (shader.uniforms.twin.value = Number(!!model.encoder));
 }

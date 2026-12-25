@@ -1152,7 +1152,7 @@ export function engine(canvas) {
     fly,
     resize() {
       resize();
-      lens.refresh();
+      lens.refresh(matchMedia("(prefers-reduced-motion: reduce)").matches);
     },
     camera,
     controls,

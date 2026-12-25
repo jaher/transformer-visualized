@@ -53,7 +53,11 @@ export function clippedCurves(geometry, parts, rise, visible) {
     for (const part of parts) {
       if (!visible(part.data)) continue;
       bounds.copy(part.bounds);
-      if (part.bank >= 0) bounds.max.y += rise.getComponent(part.bank);
+      if (part.bank >= 0) {
+        const travel = rise.getComponent(part.bank);
+        bounds.max.y += travel;
+        if (!part.data?.stem) bounds.min.y += travel;
+      }
       if (!frustum.intersectsBox(bounds)) continue;
       active.set(part.range, length);
       length += part.range.length;

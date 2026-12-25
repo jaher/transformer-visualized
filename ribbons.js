@@ -79,13 +79,22 @@ export function ribbons(selection, rise, rowScope) {
       sample(i / count),
     );
     const c = new T.Color(color);
-    ranges.push({
-      bounds: new T.Box3().setFromPoints(points).expandByScalar(0.18),
-      bank: data?.l ?? -1,
-      data,
-      offset: indices.length,
-      count: count * 6,
-    });
+    // Split the index range for culling only. Long rails and arcing
+    // connections keep the same samples, vertices and tangent normals.
+    const spans = count >= 64 ? 12 : count >= 20 ? 10 : count;
+    const start = indices.length;
+    for (let from = 0; from < count; from += spans) {
+      const to = Math.min(count, from + spans);
+      ranges.push({
+        bounds: new T.Box3()
+          .setFromPoints(points.slice(from, to + 1))
+          .expandByScalar(0.18),
+        bank: data?.l ?? -1,
+        data,
+        offset: start + from * 6,
+        count: (to - from) * 6,
+      });
+    }
     const id = data ? data.l * 4 + data.head + 1 : 0;
     if (data && !data.stem) paths.push({ data, points, width, id });
     for (let j = 0; j <= count; j++) {

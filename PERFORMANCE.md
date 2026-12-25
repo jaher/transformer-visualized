@@ -555,3 +555,20 @@ In the standard route, movement costs one more draw to shade the tower facades. 
 | Fold overview | 60 | 2 | 2 | 10.1 |
 | Fold zoom | 59.9 | 12.6 | 18600 | 5.06 |
 | Fold inside | 59.3 | 18 | 17576 | 8.06 |
+
+## Depth, curve culling and display changes
+
+Subdividing only the index ranges of a curve lets the renderer skip offscreen spans without resampling the centerline or changing any edge normals. The opaque floor now draws after the machine. In a frame comparison with the output tower build, these changes were pixel-identical at 32 fixed poses. Reconstructing world positions from interpolated camera rays exposed a threshold artifact on faces close to the boundary of the passing light. A smooth transition over 0.06 world units fixes the hard boundary. With all changes the largest mean absolute per-channel difference across those poses was 0.033 on a 0 to 255 scale.
+
+On a reduced-motion rotation from desktop to 344 × 790 at DPR 2, Auto could briefly switch from 567 × 1303 to 329 × 756 and back. One live test encountered this while checking the trained model. Resizing with a camera cut now keeps the full buffer. Three local runs reached it on the first frame, after 61, 20 and 32 ms respectively. The regression test checks the first twelve frames as well as the settled size in both directions.
+
+On the standard inside segment the desktop submitted 18,656 triangles, down from 20,459. Fold fell from 17,576 to 14,294. Both kept the same draw counts. This saved geometry, with no consistent improvement in frame rate. Zoom was slower in this sample, especially on desktop, where it went from 58.3 to 56.1 FPS. Desktop inside used a 771 × 481 adaptive surface this time.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 2 | 2 | 28.53 |
+| Desktop zoom | 56.1 | 10.9 | 16648 | 7 |
+| Desktop inside | 59.4 | 17 | 18656 | 9.87 |
+| Fold overview | 60.2 | 2 | 2 | 10.1 |
+| Fold zoom | 58 | 12.1 | 17611 | 5.06 |
+| Fold inside | 58.7 | 18 | 14294 | 7.86 |
