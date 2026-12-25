@@ -1,0 +1,139 @@
+import * as T from "three";
+// The face coordinates are in world units. This keeps the edge fillet the
+// same thickness on an archway, a drawer and a single hidden neuron.
+export function anodized() {
+  return new T.ShaderMaterial({
+    vertexColors: true,
+    vertexShader: `
+  varying vec4 face;
+  varying vec3 surface,highlight;
+  #ifndef USE_INSTANCING
+   attribute vec4 section;
+  #endif
+  void main(){
+   vec3 n=normal;
+   #ifdef USE_INSTANCING
+    vec3 p=(instanceMatrix*vec4(position,1.)).xyz;
+    vec3 paint=instanceColor;
+    vec3 size=vec3(instanceMatrix[0].x,instanceMatrix[1].y,instanceMatrix[2].z);
+    vec3 loc=position*size;
+    if(abs(n.x)>.5)face=vec4(loc.zy,.5*size.zy);
+    else if(abs(n.y)>.5)face=vec4(loc.xz,.5*size.xz);
+    else face=vec4(loc.xy,.5*size.xy);
+   #else
+    vec3 p=position;
+    vec3 paint=color;
+    face=section;
+   #endif
+   vec3 eye=normalize(cameraPosition-p);
+   vec3 sun=normalize(vec3(-6.,14.,5.));
+   vec3 rim=normalize(vec3(4.,2.,-7.));
+   float edge=1.-abs(dot(n,eye));
+   float spec=pow(max(0.,dot(n,normalize(eye+sun))),28.);
+   float reflectivity=edge*edge*edge;
+   vec3 sky=mix(vec3(.035,.05,.13),vec3(.38,.52,.78),.5+.5*n.y);
+   vec3 irradiance=sky+vec3(.55,.76,.98)*max(0.,dot(n,sun))+.83*vec3(.44,.25,1.)*max(0.,dot(n,rim));
+   float slot=.5-.5*cos((p.x+8.)*.8975979);
+   vec3 local=mix(vec3(.10,.59,1.),vec3(.67,.28,.92),slot);
+   local=mix(local,vec3(.04,.93,.74),1.-smoothstep(-12.,-9.,p.x));
+   local=mix(local,vec3(1.,.55,.1),smoothstep(10.,13.5,p.x));
+   float flow=1./(1.+8.*p.y*p.y);
+   vec3 spill=mix(local,vec3(.08,.98,.85),flow)*(.025+.18*flow);
+   vec3 ray=reflect(-eye,n);
+   float sheen=smoothstep(.53,.99,ray.y);
+   surface=paint*irradiance+local*(.005+.044*reflectivity)+vec3(.48,.73,.95)*spec*.17;
+   surface+=sheen*vec3(.02,.045,.066)+spill*(.44+.45*reflectivity);
+   highlight=vec3(.088,.136,.20)+local*.081+spill+vec3(.14,.19,.26)*sheen;
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+  }`,
+    fragmentShader: `
+    varying vec4 face;varying vec3 surface,highlight;
+    void main(){
+     vec2 d=face.zw-abs(face.xy);
+     float a=min(d.x,d.y);
+     float pixel=max(.001,fwidth(a));
+     float radius=min(.024,.17*min(face.z,face.w));
+     float edge=1.-smoothstep(radius*.31,radius+pixel*.5,a);
+     float line=1.-smoothstep(.0015,.006+pixel*.5,abs(a-.045));
+     float big=smoothstep(.068,.13,min(face.z,face.w));
+     vec3 c=surface*(1.-.66*big*line);
+     float corners=.25+.38*smoothstep(-.07,.07,face.y)+.37*smoothstep(-.07,.07,face.x);
+     c+=edge*highlight*min(1.,radius/(pixel*.58))*corners;
+     gl_FragColor=vec4(c,1.);
+    }`,
+  });
+}
+// A ray through the projected tangent disc gives the true sphere surface.
+// The fragment depth, highlight and contact ring all use the same intersection.
+export function emitter() {
+  return new T.ShaderMaterial({
+    vertexShader: `
+  varying vec3 center,ray,tint;
+  varying float radius;
+  void main(){
+    center=(modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
+    tint=instanceColor;
+    radius=length(instanceMatrix[0].xyz);
+    float d=max(.001,length(center));
+    vec3 eye=center/d;
+    vec3 lateral=normalize(cross(eye,abs(eye.y)>.99?vec3(1.,0.,0.):vec3(0.,1.,0.)));
+    vec3 up=cross(lateral,eye);
+    float cone=radius*d*inversesqrt(max(.00001,d*d-radius*radius));
+    ray=center+cone*(lateral*position.x+up*position.y);
+    gl_Position=projectionMatrix*vec4(ray,1.);
+  }`,
+    fragmentShader: `
+  varying vec3 center,ray,tint;
+  varying float radius;
+  uniform mat4 projectionMatrix;
+  void main(){
+    vec3 dir=normalize(ray);
+    float t=dot(dir,center);
+    vec3 perp=t*dir-center;
+    float chord=radius*radius-dot(perp,perp);
+    if(chord<0.)discard;
+    vec3 p=(t-sqrt(chord))*dir;
+    vec3 n=(p-center)/radius;
+    vec4 clip=projectionMatrix*vec4(p,1.);
+    if(clip.z< -clip.w)discard;
+    gl_FragDepth=.5+.5*clip.z/clip.w;
+    vec3 axis=vec3(viewMatrix[1].xyz);
+    float h=abs(dot(n,axis));
+    float f=clamp(-dot(n,dir),0.,1.);
+    float rim=(1.-f)*(1.-f);
+    float detail=smoothstep(.12,.32,1./(1.+fwidth(h)));
+    float ring=(1.-smoothstep(.012,.052,abs(h-.53)))*detail;
+    float line= (1.-smoothstep(.011,.032,abs(h-.43)))*detail;
+    float spec=pow(max(0.,dot(n,normalize(vec3(-.36,.53,.88)))),48.);
+    float bevel=.58+.42*smoothstep(.03,.36,h);
+    vec3 lit=tint*(.18+.17*f+.88*rim+.24*h*h)*bevel;
+    lit+=vec3(.36,.52,.64)*rim+.89*spec;
+    lit=mix(lit,tint+.17,ring);
+    lit*=1.-.8*line;
+    gl_FragColor=vec4(lit,1.);
+  }`,
+  });
+}
+export function starlight() {
+  return new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    vertexShader: `
+  varying vec3 glow;
+  void main(){
+   vec4 p=modelViewMatrix*vec4(position,1.);
+   float size=fract(dot(position,vec3(14.3,37.0,86.1)));
+   float distance=max(.01,-p.z);
+   float light=smoothstep(2.5,17.,distance)*(.26+.74*size);
+   glow=vec3(.23,.48,.92)*light;
+   gl_Position=projectionMatrix*p;
+   gl_PointSize=clamp((48.+size*83.)/distance,1.,7.);
+  }`,
+    fragmentShader: `
+   varying vec3 glow;
+   void main(){vec2 c=gl_PointCoord-.5;float r=dot(c,c);
+   gl_FragColor=vec4(glow,.82*exp(-35.*r)+.08*exp(-10.*r));}
+  `,
+  });
+}

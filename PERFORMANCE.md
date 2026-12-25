@@ -294,3 +294,18 @@ The browsing panel indexes the four source arrays once at startup. Search filter
 | Fold overview | 60 | 2 | 2 | 10.1 |
 | Fold zoom | 60 | 10.7 | 15637 | 5.06 |
 | Fold inside | 58.9 | 16 | 17383 | 7.06 |
+
+## Materials, shadows and spherical emitters
+
+Floor lighting is a procedural approximation of the colored light and reflections under each block. The film pass includes the surface in its depth and bloom samples. The metal shader computes edge widths in world units. Each attention endpoint uses two triangles with an analytic ray–sphere intersection for color and depth. Projected landmarks clear the upper station silhouettes. The lighting adds fragment work while the endpoints reduce geometry compared with the previous mesh.
+
+The test in `tests/paths.cjs` renders the same three frames via both the merged and instanced variants, verifies which code ran, then checks the mean absolute RGB difference at reduced resolution. SwiftShader executes both paths. This checks the shaders and appearance without measuring physical GPU performance. On this run desktop zoom decreased by 2.4 FPS. The triangle totals vary with the timing of wheel input and camera positions.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 28.53 |
+| Desktop zoom | 57.6 | 11.3 | 17157 | 7 |
+| Desktop inside | 58.8 | 15 | 18935 | 9 |
+| Fold overview | 60.2 | 2 | 2 | 10.1 |
+| Fold zoom | 59.9 | 10.5 | 14578 | 5.06 |
+| Fold inside | 59.8 | 16 | 16302 | 7.06 |

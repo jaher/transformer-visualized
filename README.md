@@ -115,6 +115,7 @@ node tests/continuity.cjs
 node tests/ports.cjs
 node tests/faces.cjs
 node tests/reader.cjs
+node tests/paths.cjs
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local
 DETAIL=flight/4/2 DENSE=1 node tests/profile.cjs http://localhost:8080/ dense
 FULL=1 TRIALS=3 node tests/timing.cjs

@@ -1,3 +1,5 @@
+import { anodized, emitter, starlight } from "./metal.js";
+import { floor } from "./floor.js";
 import { stationPanels } from "./station-panels.js";
 import { instruments } from "./instruments.js";
 import { clippedBoxes } from "./visibility.js";
@@ -43,22 +45,8 @@ export function engine(canvas) {
         .toArray(),
     );
   starGeo.setAttribute("position", new T.Float32BufferAttribute(stars, 3));
-  scene.add(
-    new T.Points(
-      starGeo,
-      new T.PointsMaterial({
-        color: 0x96baff,
-        size: 0.067,
-        transparent: true,
-        opacity: 0.8,
-      }),
-    ),
-  );
-  const grid = new T.GridHelper(125, 125, 0x274460, 0x182943);
-  grid.position.y = -4.4;
-  grid.material.transparent = true;
-  grid.material.opacity = 0.38;
-  scene.add(grid);
+  scene.add(new T.Points(starGeo, starlight()));
+  const surface = floor(scene);
   let motion,
     scale = 1;
   // Move the optical center into the unobstructed part of the viewport.
@@ -144,11 +132,9 @@ export function engine(canvas) {
   controls.addEventListener("start", () => (motion = null));
   fly(V(-1, -0.25, 0), null, true);
   const boxGeo = new T.BoxGeometry(),
-    orbGeo = new T.IcosahedronGeometry(1, 0);
-  const solid = new T.MeshStandardMaterial({
-    metalness: 0.52,
-    roughness: 0.36,
-  });
+    orbGeo = new T.PlaneGeometry(2, 2);
+  const solid = anodized();
+  const orbMat = emitter();
   const light = new T.MeshBasicMaterial();
   const flatLight = new T.MeshBasicMaterial({ vertexColors: true });
   // Compute cool key light and grazing reflections per vertex on CPU WebGL.
@@ -247,6 +233,7 @@ export function engine(canvas) {
     crown.visible = has;
   }
   function build(model) {
+    surface(model);
     boxes = [];
     clippers = [];
     predictions = model.ranking;
@@ -338,7 +325,7 @@ export function engine(canvas) {
       put(boxGeo, m, x, y, z, w, h, d, c);
     const led = (...v) => box(...v, light);
     const glow = (x, y, z, r, c) => put(glowGeo, glowMat, x, y, z, r, r, r, c);
-    const orb = (x, y, z, r, c) => put(orbGeo, light, x, y, z, r, r, r, c);
+    const orb = (x, y, z, r, c) => put(orbGeo, orbMat, x, y, z, r, r, r, c);
     const steel = "#233653",
       dark = "#0d192f",
       mint = colors[0],
@@ -760,6 +747,7 @@ export function engine(canvas) {
         const parts = [];
         const pos = [],
           normal = [],
+          sections = [],
           rgb = [],
           indices = [];
         const vertex = V(),
@@ -803,6 +791,17 @@ export function engine(canvas) {
           }
           for (let j = 0; j < geo.attributes.position.count; j++) {
             vertex.fromBufferAttribute(geo.attributes.position, j);
+            if (mat === solid) {
+              const m = matrix.elements;
+              const w = m[0],
+                h = m[5],
+                d = m[10];
+              if (j < 8)
+                sections.push(vertex.z * d, vertex.y * h, d * 0.5, h * 0.5);
+              else if (j < 16)
+                sections.push(vertex.x * w, vertex.z * d, w * 0.5, d * 0.5);
+              else sections.push(vertex.x * w, vertex.y * h, w * 0.5, h * 0.5);
+            }
             pos.push(...vertex.applyMatrix4(matrix).toArray());
             rgb.push(c.r, c.g, c.b);
             if (mat === solid)
@@ -820,12 +819,13 @@ export function engine(canvas) {
         for (const [name, arr, width] of [
           ["position", pos, 3],
           ["normal", normal, 3],
+          ["section", sections, 4],
           ["color", rgb, 3],
         ])
           if (arr.length)
             merged.setAttribute(name, new T.Float32BufferAttribute(arr, width));
         if (parts.length) clippers.push(clippedBoxes(merged, parts));
-        machine.add(new T.Mesh(merged, mat === light ? flatLight : flatSolid));
+        machine.add(new T.Mesh(merged, mat === light ? flatLight : solid));
         continue;
       }
       const m = new T.InstancedMesh(geo, mat, items.length);

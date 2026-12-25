@@ -94,7 +94,7 @@ return factor*(1.-focal.y*(1.-local)*.95);}
  float angle=.785398*float(i);
  haze+=texture2D(bloom,v+vec2(cos(angle),sin(angle))*pixel*8.).rgb*.1;
  }
- c+=haze*.49;
+ c+=haze*.375;
  float density=1.-exp(-min(z,60.)*.011);
  c+=vec3(.003,.009,.032)*density*(.1+.9*pow(1.-abs(v.y-.52),6.));
  // Integrate a Gaussian volume along the visible segment of each view ray.
@@ -126,7 +126,7 @@ return factor*(1.-focal.y*(1.-local)*.95);}
   const preview = pass(`
  void main(){
  vec3 color=texture2D(source,v).rgb;
- color+=texture2D(bloom,v).rgb*.36;
+ color+=texture2D(bloom,v).rgb*.29;
  vec3 c=sqrt(color+vec3(.001,.003,.008));
  if(dot(rise,rise)>.001||focal.y>0.||reading.y>0.){
    vec4 viewPos=projectInv*vec4(v*2.-1.,texture2D(depthMap,v).r*2.-1.,1.);

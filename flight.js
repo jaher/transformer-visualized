@@ -1263,6 +1263,11 @@ const landmarks = [
   $("#labels").append(b);
   return { b, anchor: V(x, y, z) };
 });
+// Project a sparse silhouette of the highest surfaces. The soft margin
+// prevents label jumps as a rack or a gate moves under an anchor.
+const profile = entries.filter((e) => e.point[1] > 1).map((e) => V(...e.point));
+for (let x = -10.75; x < 12; x += 0.6) profile.push(V(x, 3.24, -3.6));
+for (let x = 12; x <= 16; x += 0.5) profile.push(V(x, 4.98, -2.46));
 let lastPose = "";
 function updateLabels() {
   if (innerWidth < 940 || innerHeight < 660 || selected || tour.active())
@@ -1278,10 +1283,19 @@ function updateLabels() {
   const obstacles = ["#map", "#hud", "#camera", "#mini"].map((q) =>
     $(q).getBoundingClientRect(),
   );
+  const projected = profile.map((v) => v.clone().project(world.camera));
   for (const { b, anchor } of landmarks) {
     const a = anchor.clone().project(world.camera);
-    const anchorX = (1 + a.x) * innerWidth * 0.5,
-      y = (1 - a.y) * innerHeight * 0.5;
+    const anchorX = (1 + a.x) * innerWidth * 0.5;
+    let y = (1 - a.y) * innerHeight * 0.5;
+    for (const top of projected) {
+      const distance = Math.abs(anchorX - (1 + top.x) * innerWidth * 0.5);
+      const margin = Math.max(0, distance - 72);
+      y = Math.min(
+        y,
+        (1 - top.y) * innerHeight * 0.5 + 4 + 0.043 * margin * margin,
+      );
+    }
     let x = anchorX;
     for (const r of obstacles) {
       if (

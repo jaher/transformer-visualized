@@ -99,7 +99,10 @@ const { chromium } = require("playwright-core"),
     await goto("paths");
     await p.click(".lesson");
     await p.waitForSelector(".heading.panel .link");
+    assert.equal(await p.innerText("h1"), "BPE — byte-pair encoding");
     await p.click(".heading.panel .link");
+    // Both lessons have the same control. Wait for the new page to render.
+    await p.waitForFunction(() => document.querySelector("h1")?.textContent === "Tied input/output embeddings");
     await p.waitForSelector(".heading.panel .link");
     assert.equal(await p.innerText("h1"), "Tied input/output embeddings");
     // lab
