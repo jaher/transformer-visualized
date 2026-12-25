@@ -836,3 +836,48 @@ The renderer now releases the existing scene resources on loss, then uploads fro
 | After, 3 + 5 | Desktop zoom | 59.9 | 9.7 | 14929 | 7.04 |
 | After, 3 + 5 | Fold detail | 59.9 | 2 | 2 | 10.17 |
 | After, 3 + 5 | Fold zoom | 59.9 | 10.3 | 13739 | 5.07 |
+
+## Floor reflections from the visible machine
+
+The floor samples a vertically mirrored view rendered at one fifth the scene width and one eighth the height. The blur and grazing-angle response share the low-resolution atmosphere pass. Quick movement reuses the last image at its world coordinates, fading it as the viewing direction changes. Close instrument views suppress the reflection.
+
+The camera check compares 2,160 projections, including off-axis reading views and roll. At a fixed clock the reflected light brightened 143,480 desktop pixels and 13,360 fold pixels in the test scene. A full scene draw used 12 additional draw calls. The fast preview used no additional calls.
+
+The texture estimate below includes the smaller levels of mipmapped textures for both revisions. Earlier tables count the largest level alone. Neither method counts driver overhead, the depth renderbuffers, or the browser compositor.
+
+### Earlier floor with the revised texture accounting
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.2 | 2 | 2 | 30.14 |
+| Desktop zoom | 57 | 9.6 | 10156 | 8.37 |
+| Desktop inside | 57.5 | 18 | 17646 | 12.37 |
+| Fold overview | 59.9 | 2 | 2 | 11.5 |
+| Fold zoom | 57.7 | 10.2 | 9630 | 6.4 |
+| Fold inside | 58.3 | 19 | 13524 | 10.4 |
+
+### Reflected floor
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 30.39 |
+| Desktop zoom | 57 | 9.7 | 10282 | 8.62 |
+| Desktop inside | 58.1 | 18 | 17360 | 12.05 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 57.7 | 10.2 | 9611 | 6.47 |
+| Fold inside | 59.6 | 19 | 13580 | 10.47 |
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Earlier floor, 3 + 5 | Desktop detail | 59.9 | 2 | 2 | 30.14 |
+| Earlier floor, 3 + 5 | Desktop zoom | 59.9 | 9.7 | 14924 | 8.37 |
+| Earlier floor, 3 + 5 | Fold detail | 60 | 2 | 2 | 11.5 |
+| Earlier floor, 3 + 5 | Fold zoom | 59.3 | 10.3 | 13738 | 6.4 |
+| Reflected floor, 3 + 5 | Desktop detail | 60.2 | 2 | 2 | 30.39 |
+| Reflected floor, 3 + 5 | Desktop zoom | 59 | 9.8 | 15016 | 8.62 |
+| Reflected floor, 3 + 5 | Fold detail | 60 | 2 | 2 | 11.56 |
+| Reflected floor, 3 + 5 | Fold zoom | 59.7 | 10.3 | 13771 | 6.47 |
+
+In three paired browser launches, the median time to the first synchronized frame rose from 1.78 to 2.30 seconds at desktop size and from 1.64 to 2.27 seconds on the fold. A full redraw after movement went from 52.1 to 55.8 ms and 19.4 to 25.5 ms respectively. These were local software WebGL runs with a cold browser, including shader startup. Full redraws are costlier than sustained camera motion or reusing the settled image.
+
+In five trials at identical drawing buffer sizes the median time per frame went from 10.77 to 11.09 ms during zoom and 12.89 to 13.24 ms in the decoder aisle. On the heaviest two-stack test with 16 source and 16 target tokens the median went from 16.83 to 16.76 ms.

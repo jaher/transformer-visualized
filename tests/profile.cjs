@@ -43,11 +43,33 @@ const { chromium } = require("playwright"),
           return draw.apply(this, args);
         };
       }
-      for (const fn of ["texStorage2D", "texImage2D", "deleteTexture"]) {
+      function allocation(width, height, bytes, levels) {
+        const base = width * height * bytes;
+        let total = base;
+        for (let i = 1; i < levels && (width > 1 || height > 1); i++) {
+          width = Math.max(1, width >> 1);
+          height = Math.max(1, height >> 1);
+          total += width * height * bytes;
+        }
+        return { base, total };
+      }
+      for (const fn of [
+        "texStorage2D",
+        "texImage2D",
+        "deleteTexture",
+        "generateMipmap",
+      ]) {
         const call = proto[fn];
         proto[fn] = function (...a) {
           if (fn === "deleteTexture") textures.delete(a[0]);
-          else if (
+          else if (fn === "generateMipmap" && a[0] === this.TEXTURE_2D) {
+            const t = textures.get(this.getParameter(this.TEXTURE_BINDING_2D));
+            if (t)
+              Object.assign(
+                t,
+                allocation(t.width, t.height, t.bytes, Infinity),
+              );
+          } else if (
             a[0] === this.TEXTURE_2D &&
             (fn === "texStorage2D" || !a[1])
           ) {
@@ -58,12 +80,20 @@ const { chromium } = require("playwright"),
                 [this.DEPTH_COMPONENT16]: 2,
                 [this.R8]: 1,
               }[a[2]] || 4;
-            const dims =
-              a.length === 6 ? a[5]?.width * a[5]?.height : a[3] * a[4];
-            textures.set(
-              this.getParameter(this.TEXTURE_BINDING_2D),
-              bytes * (dims || 0),
-            );
+            const width = a.length === 6 ? a[5]?.width : a[3];
+            const height = a.length === 6 ? a[5]?.height : a[4];
+            if (width && height)
+              textures.set(this.getParameter(this.TEXTURE_BINDING_2D), {
+                width,
+                height,
+                bytes,
+                ...allocation(
+                  width,
+                  height,
+                  bytes,
+                  fn === "texStorage2D" ? a[1] : 1,
+                ),
+              });
           }
           return call.apply(this, a);
         };
@@ -75,7 +105,11 @@ const { chromium } = require("playwright"),
           draws: +(draws / framesCount).toFixed(1),
           tris: Math.round(tris / framesCount),
           textureMiB: +(
-            [...textures.values()].reduce((a, b) => a + b, 0) / 1048576
+            [...textures.values()].reduce((a, b) => a + b.total, 0) / 1048576
+          ).toFixed(2),
+          mipmapMiB: +(
+            [...textures.values()].reduce((a, b) => a + b.total - b.base, 0) /
+            1048576
           ).toFixed(2),
           resolution: [c.width, c.height],
         };

@@ -1,4 +1,5 @@
 import { releaseGraphics } from "./recovery.js";
+import { reflection } from "./mirror.mjs";
 import { airPass, lightPass, filmPass } from "./illumination.js";
 import { feedback } from "./feedback.js";
 import { packets as transport } from "./packets.js";
@@ -15,6 +16,7 @@ export function optics(
   rise,
   rowScope,
   focal,
+  surface,
 ) {
   const view = new T.WebGLRenderTarget(1, 1, {
     depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
@@ -23,7 +25,9 @@ export function optics(
   const air = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
   const film = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
   const hold = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
+  const mirror = reflection(scene, surface.plane);
   const uniforms = {
+    ...mirror.uniforms,
     twin: { value: 0 },
     district: { value: new T.Vector3() },
     districtSize: { value: new T.Vector3() },
@@ -256,6 +260,7 @@ return factor*(1.-focal.y*(1.-local)*.95);}
     particles.add(pulses);
   }
   function load(seeds, tokens, pair) {
+    mirror.reset();
     uniforms.twin.value = pair ? 1 : 0;
     // Extra token geometry reduces the fill budget on software WebGL only.
     motionBudget = 420000 - Math.max(0, tokens - 8) * 14500;
@@ -371,6 +376,12 @@ return factor*(1.-focal.y*(1.-local)*.95);}
       glow.setSize(Math.ceil(w / 6), Math.ceil(h / 6));
       uniforms.pixel.value.set(1 / w, 1 / h);
       uniforms.focus.value = camera.position.distanceTo(controls.target);
+      const isolate = Math.max(
+        focal.y,
+        Math.min(1, rise.x + rise.y + rise.z),
+        uniforms.reading.value.y,
+      );
+      mirror.render(renderer, camera, clip, w, h, 1 - isolate, fast);
       clip(h, fast);
       renderer.setRenderTarget(view);
       renderer.render(scene, camera);
@@ -405,10 +416,11 @@ return factor*(1.-focal.y*(1.-local)*.95);}
     release() {
       releaseGraphics(
         [scene, particles, bright, veil, lens, preview, playback],
-        [view, glow, air, film, hold],
+        [view, glow, air, film, hold, mirror.target],
       );
     },
     restore() {
+      mirror.reset();
       uniforms.held.value = film.texture;
       uniforms.blend.value = 1;
       heldMs = settle = previous = 0;

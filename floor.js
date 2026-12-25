@@ -75,5 +75,9 @@ export function floor(scene) {
   // reflected strip lights beneath the assembly and behind interior walls.
   base.renderOrder = 4;
   scene.add(base);
-  return (model) => (shader.uniforms.twin.value = Number(!!model.encoder));
+  function update(model) {
+    shader.uniforms.twin.value = Number(!!model.encoder);
+  }
+  update.plane = base;
+  return update;
 }

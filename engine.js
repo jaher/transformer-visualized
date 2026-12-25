@@ -203,6 +203,7 @@ export function engine(canvas) {
     rise,
     rowScope,
     focal,
+    surface,
   );
   const gates = instruments(scene, lens, focal, selection, rise);
   lens.quality(software ? 0.58 : 1);
@@ -219,16 +220,21 @@ export function engine(canvas) {
   const frustum = new T.Frustum(),
     pov = new T.Matrix4();
   let clippers = [];
-  function clip(height, fast) {
+  function clip(height, fast, lensCamera = camera) {
     if (!clippers.length) return;
     frustum.setFromProjectionMatrix(
-      pov.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      pov.multiplyMatrices(
+        lensCamera.projectionMatrix,
+        lensCamera.matrixWorldInverse,
+      ),
     );
     for (const cull of clippers)
       cull(
         frustum,
-        camera.position,
-        fast ? (0.32 * 2) / (height * camera.projectionMatrix.elements[5]) : 0,
+        lensCamera.position,
+        fast
+          ? (0.32 * 2) / (height * lensCamera.projectionMatrix.elements[5])
+          : 0,
       );
   }
   const crown = new T.LineSegments(

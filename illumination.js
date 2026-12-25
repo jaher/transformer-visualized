@@ -64,7 +64,11 @@ void main(){
 // volumetric scattering in one low-resolution pass. Square-root encoding
 // protects the shallow gradients in dark areas of an 8-bit color target.
 export const airPass = `
-uniform float twin;
+uniform float twin,groundY,strength;
+uniform vec2 mirrorPixel;
+uniform vec3 mirrorEye,horizon;
+uniform mat4 mirrorView;
+uniform sampler2D reflected;
 // Integrate an ellipsoidal light volume along the ray up to the
 // nearest surface. Two smooth boundaries approximate the Gaussian CDF.
 float column(vec3 ray,vec3 center,vec3 scale) {
@@ -102,5 +106,29 @@ void main(){
  rgb+=vec3(.002,.043,.043)*column(ray,vec3(-12.5,.6,0.),vec3(.36,.31,.25));
  rgb+=vec3(.046,.016,.003)*column(ray,vec3(13.6,2.,0.),vec3(.41,.2,.33));
 
+   vec3 pos=eye[3].xyz+worldRay*z;
+   if(strength>0. && abs(pos.y-groundY)<.049){
+      vec2 p=pos.xz;
+      vec3 ray=normalize(worldRay);
+      float fade=1.-smoothstep(25.,64.,length(pos-eye[3].xyz));
+      vec4 clip=mirrorView*vec4(pos,1.);
+      vec2 uv=.5+.5*clip.xy/max(.01,clip.w);
+      float border=max(abs(uv.x-.5),abs(uv.y-.5));
+      float ground=length(max(vec2(0.),abs(p)-vec2(15.1,3.89)));
+      if(twin>.0)ground=min(ground,length(max(vec2(0.),abs(p+vec2(0.,11.))-vec2(14.27,3.4))));
+      if(border<.5 && clip.w>0. && ground<9.4) {
+        float similarity=1.-smoothstep(.018,.16,length(ray-normalize(pos-mirrorEye)));
+        float spread=1.-exp(-.55*ground);
+        vec2 blur=vec2(3.62+spread*5.87,5.74+spread*10.9)*mirrorPixel;
+        vec3 reflection=texture2D(reflected,uv).rgb*.2;
+        for(int i=0;i<8;i++){
+          float angle=.785398*float(i);
+          reflection+=texture2D(reflected,uv+vec2(sin(angle),cos(angle))*blur).rgb*.1;
+        }
+        float fresnel=pow(1.-min(1.,abs(ray.y)),3.);
+        float amount=strength*(.146+.31*fresnel)*(1.-smoothstep(1.7,9.4,ground));
+        rgb+=fade*max(vec3(0.),reflection-horizon)*amount*similarity*(1.-smoothstep(.452,.5,border));
+      }
+   }
  gl_FragColor=vec4(sqrt(max(rgb,vec3(0.))),1.);
 }`;
