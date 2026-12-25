@@ -259,7 +259,9 @@ aside {
   position: sticky;
   top: 0;
   padding: 12px 18px;
-  background: #101b2d;
+  /* An opaque sticky header can incorrectly occlude its vertically
+     mirrored rectangle on the Chromium software WebGL surface. */
+  background: #101b2dfc;
   z-index: 2;
 }
 #content {
@@ -1568,5 +1570,94 @@ body:has(aside:not([hidden]) .neighbors) #hud {
       monospace;
     color: var(--mint);
     text-shadow: 0 1px 4px #000;
+  }
+}
+
+#readout {
+  display: block;
+  height: auto;
+  text-overflow: ellipsis;
+  text-align: left;
+  overflow: hidden;
+}
+#readout:disabled {
+  opacity: 1;
+  cursor: default;
+}
+#readout:enabled::before {
+  content: "Values ↗";
+  color: #fff;
+  padding-right: 10px;
+  margin-right: 10px;
+  border-right: 1px solid var(--line);
+}
+#readout:enabled:hover {
+  background: #10344a;
+  border-color: var(--mint);
+}
+#signal .signalBar {
+  display: flex;
+  gap: 8px;
+}
+#signal .signalBar button {
+  height: 36px;
+}
+#resumeSignal {
+  flex: 1;
+  color: var(--mint);
+}
+#stepName {
+  font-weight: bold;
+  color: #fff;
+}
+#packetLane {
+  max-width: 71%;
+  height: 34px;
+}
+#flowCells {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+#flowCells.vocabulary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#flowCells button {
+  font: 12px monospace;
+  height: 38px;
+  border-radius: 6px;
+  background: rgb(var(--fill) / var(--energy));
+  color: color-mix(in srgb, rgb(var(--fill)) 55%, white);
+  padding: 2px;
+  font-variant-numeric: tabular-nums;
+}
+#flowCells button:hover,
+#flowCells button[aria-pressed="true"] {
+  border-color: currentColor;
+}
+#datum {
+  display: block;
+  margin-top: 12px;
+  font: 13px monospace;
+  color: #f7faff;
+}
+#stepDescription {
+  color: var(--dim);
+  font-size: 13px;
+  margin-bottom: 0;
+}
+@media (max-width: 760px) {
+  aside:has(#signal) #content {
+    padding: 12px;
+  }
+  #signal label {
+    margin-bottom: 9px;
+  }
+  #stepName {
+    margin: 9px 0;
+    font-size: 13px;
+  }
+  #flowCells button {
+    height: 32px;
   }
 }

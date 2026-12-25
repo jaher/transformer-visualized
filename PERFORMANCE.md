@@ -415,3 +415,20 @@ Motion quality can fall further if several moving frames take longer than 22 ms.
 | After, 5 | Desktop zoom | 58.5 | 15 | 22412 | 9 |
 | After, 5 | Fold detail | 59.9 | 3 | 2 | 12.1 |
 | After, 5 | Fold zoom | 59.3 | 14.4 | 20027 | 7.06 |
+
+## Moving token vectors
+
+The stationary scene and the first frame stay on the previous path. During Run and Fly through, a single instanced draw sends up to 16 packets to the shared depth pass. A single-channel 512 × 2048 texture adds 1 MiB before mipmaps. Comparing the standard DPR 1 route to the previous table, the desktop and fold interiors both add one draw. Packet opacity fades near the camera so it can pass through an occupied lane. Long names on the moving tops are limited to fourteen code points. The full token stays in the inspector.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 2 | 2 | 28.53 |
+| Desktop zoom | 59.6 | 10.1 | 16185 | 7 |
+| Desktop inside | 59.1 | 16 | 20413 | 10 |
+| Fold overview | 60 | 2 | 2 | 10.1 |
+| Fold zoom | 60.1 | 10.7 | 16213 | 5.06 |
+| Fold inside | 59.9 | 17 | 17542 | 8.06 |
+
+At each operation the browser test reads the actual four vertex attribute buffers and compares every instance to the model. It covers 2,096 decoder scalars at 1360 × 850 and 4,112 encoder–decoder scalars at 344 × 790. Debug readback is confined to the test and excluded from profiling.
+
+One live context-loss test on the previous revision caught a 4/1000 discrepancy between a throttled slider and the frozen frame. The retry passed. Pause now synchronizes the slider to the displayed frame before control returns to the browser. A separate test clicks between two rate-limited slider updates. An opaque panel header also produced a mirrored blank patch in Chromium software rendering. A composited screenshot assertion covers that patch.

@@ -101,6 +101,7 @@ export function tracking(world) {
   function end() {
     initial = null;
   }
-  controls.addEventListener("start", end);
+  // A tap can freeze a moving vector. Gestures that actually move the
+  // camera interrupt the ride in the pointer handlers.
   return { begin, update, end, active: () => !!initial };
 }

@@ -1,3 +1,5 @@
+import { signalView } from "./signal.js";
+import { playback } from "./trace.mjs";
 import { overview } from "./overview.mjs";
 import { referenceUI, componentLink } from "./reference-ui.js";
 import { stationCamera } from "./station-camera.mjs";
@@ -111,23 +113,34 @@ let model,
   selected = 0,
   loop = false,
   activePrompt = "";
-const timeline = [
-  [-14, "Embedding"],
-  [-11, "Position"],
-  ...[0, 1, 2].flatMap((i) =>
-    [
-      [0, "Norm"],
-      [1.5, "Attention"],
-      [2.35, "KV cache"],
-      [3.2, "Residual"],
-      [4.8, "Feed-forward"],
-      [6.2, "Residual"],
-    ].map(([x, s]) => [x - 9.6 + i * 7, "Block " + (i + 1) + " · " + s]),
-  ),
-  [12, "Final norm"],
-  [13.3, "Logits"],
-  [15, "Sampling"],
-];
+let timeline, observed, rankingAtStart, presentFrame, signal;
+function frames() {
+  if (
+    model === observed &&
+    rankingAtStart === model.ranking &&
+    timeline.duration === duration
+  )
+    return;
+  observed = model;
+  rankingAtStart = model.ranking;
+  timeline = playback(model, duration);
+}
+function inspectSignal(token, frame = presentFrame) {
+  if (start === null || !frame || !timeline.steps.includes(frame.step)) return;
+  if (pausedAt === null) hold();
+  // Lock to the actual picked frame, even on slow or suspended displays.
+  freezeAt(frame.elapsed);
+  if (current) close();
+  signal = signalView(panel, stepSignal, hold, token);
+  signal(frame, timeline.steps, model);
+}
+function stepSignal(delta) {
+  const i = timeline.steps.indexOf(presentFrame.step);
+  freezeAt(timeline.seek(i + delta));
+  presentFrame = timeline.trace(pausedAt - start);
+  signal(presentFrame, timeline.steps, model);
+}
+$("#readout").onclick = () => inspectSignal();
 function emit() {
   const next = sample(model);
   prompt.value = (activePrompt ? activePrompt + " " : "") + next;
@@ -693,11 +706,12 @@ function zoom(f) {
   world.camera.position.sub(t).multiplyScalar(f).add(t);
   world.controls.update();
 }
-function panel(title, html) {
+function panel(title, html, preserveRide = false) {
+  signal = null;
   world.selectChannel();
   world.outline();
   world.selectEdge(bank, solo);
-  finishRide();
+  if (!preserveRide) finishRide();
   tour.end();
   $("aside").hidden = false;
   $("#heading").textContent = title;
@@ -705,6 +719,7 @@ function panel(title, html) {
   $("aside").scrollTop = 0;
 }
 function close() {
+  signal = null;
   world.highlight(null);
   if (selected === 1 && !current) updateEmbedding(lane, component);
   else world.selectChannel();
@@ -727,7 +742,7 @@ $("#minus").onclick = () => zoom(1.3);
 $("#help").onclick = () =>
   panel(
     "Flight controls",
-    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the timeline to inspect a stage. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Seeded demo weights · 16 channels · 16-token context · word and punctuation tokens.</p>",
+    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the timeline to inspect a stage. Select a moving token or Values to freeze the current vector. Use brackets to step through the math. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Seeded demo weights · 16 channels · 16-token context · word and punctuation tokens.</p>",
   );
 $("#settings").onclick = () => {
   const choices = {
@@ -814,6 +829,10 @@ $("#loop").onclick = () => {
   $("#loop").setAttribute("aria-pressed", String((loop = !loop)));
 };
 function run(previous) {
+  if (signal) close();
+  presentFrame = null;
+  $("#readout").disabled = false;
+  $("#readout").title = "Pause and inspect the active tensor";
   tour.end();
   duration = 8000;
   pausedAt = null;
@@ -827,6 +846,10 @@ function run(previous) {
   $("#run").textContent = "Stop";
 }
 function stop() {
+  if (signal) close();
+  presentFrame = null;
+  $("#readout").disabled = true;
+  $("#readout").title = "";
   finishRide();
   pausedAt = null;
   start = null;
@@ -870,6 +893,10 @@ const tour = director({
   },
 });
 function stepStage(delta) {
+  if (signal) {
+    stepSignal(delta);
+    return;
+  }
   if (current && $(".neighbors")) {
     const options = $(".neighbors").querySelectorAll("a");
     // Synchronous routing keeps successive bumper or bracket inputs in step,
@@ -972,78 +999,27 @@ function tick(time) {
   }
   let p = tour.tick(time),
     encoding = model.encoder && tour.active() && world.controls.target.z < -8;
-  const prefill = model.encoder && !model.reuse ? 3200 : 0;
+  if (start !== null) frames();
+  const prefill = start === null ? 0 : timeline.prefill;
   const elapsed = Math.max(0, (pausedAt ?? time) - start);
   if (ride.active()) ride.update((elapsed - prefill) / duration);
   else if (document.body.classList.contains("riding")) finishRide();
-  if (model.encoder && start !== null && elapsed < prefill) {
-    encoding = true;
-    p = Math.max(0, elapsed / prefill);
-    const phase = "Encoder · block " + Math.min(3, 1 + Math.floor(p * 3));
-    if ($("#phase").textContent !== phase) {
-      $("#phase").textContent = phase;
-      $("#readout").textContent = model.encoder.tokens.join(" · ");
+  let trace = null;
+  if (start !== null) {
+    trace = timeline.trace(elapsed);
+    encoding = trace.step.source;
+    p = (trace.x + 14) / 28;
+    if (
+      presentFrame?.step !== trace.step ||
+      $("#phase").textContent !== trace.step.label
+    ) {
+      $("#phase").textContent = trace.step.label;
+      $("#readout").textContent = trace.step.readout;
     }
-  } else if (start !== null) {
-    p = Math.max(0, (elapsed - prefill) / duration);
-    // Hold the input as the camera moves to the token lanes.
-    if (duration > 8000) p = Math.max(0, (p - 0.17) / 0.83);
-    const cursor = Math.min((timeline.length - 1) * p, timeline.length - 1);
-    const i = Math.floor(cursor),
-      [ax, stage] = timeline[i],
-      bx = timeline[i + 1]?.[0] ?? ax;
-    const sweep = ax + (bx - ax) * (cursor - i);
-    p = (sweep + 14) / 28;
-    if ($("#phase").textContent !== stage) {
-      $("#phase").textContent = stage;
-      const l = Math.min(2, Math.max(0, Math.floor((i - 2) / 6)));
-      const row = model.layers[l].rows.at(-1);
-      $("#readout").textContent =
-        model.encoder && stage.includes("Residual") && (i - 2) % 6 === 3
-          ? "Cross · " +
-            row.cross.heads[0].weights
-              .map((v) => (100 * v).toFixed(1) + "%")
-              .join(" ")
-          : stage === "Final norm"
-            ? model.cfg.norm + " · RMS " + model.final.rms.toFixed(4)
-            : stage.includes("Attention")
-              ? "Head 1 · " +
-                row.heads[0].weights
-                  .map((v) => (v * 100).toFixed(1) + "%")
-                  .join("  ")
-              : stage.includes("KV")
-                ? model.cfg.precision +
-                  " · " +
-                  model.layers[l].store.bytes +
-                  " B · " +
-                  model.reuse +
-                  " reused tokens"
-                : stage.includes("Feed")
-                  ? model.cfg.mlp +
-                    " · 16 → 32 → 16" +
-                    (row.routing.length > 1
-                      ? " · Expert " + (row.expert + 1)
-                      : "")
-                  : stage.includes("Residual")
-                    ? "Channel 1 · " +
-                      ((i - 2) % 6 === 3
-                        ? row.residual
-                        : row.output)[0].toFixed(4)
-                    : stage.includes("Norm")
-                      ? model.cfg.norm +
-                        " · RMS " +
-                        model.layers[l].cache.at(-1).pre.rms.toFixed(4)
-                      : sweep >= 12
-                        ? model.ranking
-                            .slice(0, 3)
-                            .map(
-                              (r) =>
-                                r.token + " " + (100 * r.p).toFixed(1) + "%",
-                            )
-                            .join(" · ")
-                        : model.tokens.join("  ·  ");
-    }
-    if (cursor >= timeline.length - 1) {
+    presentFrame = trace;
+    if (signal) signal(trace, timeline.steps, model);
+    if (trace.done) {
+      trace = null;
       emit();
       if (ride.active()) {
         finishRide();
@@ -1070,7 +1046,7 @@ function tick(time) {
     }
   }
   world.compose(!$("aside").hidden && !current, time);
-  world.frame(time, p, encoding ? -11 : 0);
+  world.frame(time, p, encoding ? -11 : 0, trace);
   const wantCallouts =
     !current &&
     !tour.active() &&
@@ -1204,6 +1180,7 @@ function showBank(which, instant = false) {
   history.replaceState(null, "", "#flight/" + which);
 }
 function route(instant = false) {
+  if (signal) close();
   tour.end();
   const [path, id, block] = location.hash.slice(1).split("/");
   current = null;
@@ -1235,7 +1212,7 @@ window.onhashchange = () => route();
 $("#search").hidden = false;
 $("#search").onclick = () => search();
 $("#browse").onclick = () => search(selected);
-let down, tap;
+let down, tap, pressedPacket;
 let multitouch = false;
 const pointers = new Set();
 const canvas = $("#world");
@@ -1244,8 +1221,25 @@ canvas.addEventListener("pointerdown", (e) => {
   pointers.add(e.pointerId);
   multitouch = pointers.size > 1;
   down = [e.clientX, e.clientY];
+  if (multitouch || e.button !== 0) {
+    if (ride.active()) finishRide();
+    pressedPacket = null;
+    return;
+  }
+  const hit = start !== null && world.pick(e.clientX, e.clientY);
+  pressedPacket = hit?.packet ? hit : null;
 });
-canvas.addEventListener("pointercancel", (e) => pointers.delete(e.pointerId));
+canvas.addEventListener(
+  "wheel",
+  () => {
+    if (ride.active()) finishRide();
+  },
+  { passive: true },
+);
+canvas.addEventListener("pointercancel", (e) => {
+  pointers.delete(e.pointerId);
+  pressedPacket = null;
+});
 canvas.addEventListener("pointerup", (e) => {
   pointers.delete(e.pointerId);
   if (multitouch || e.button !== 0) return;
@@ -1258,9 +1252,17 @@ canvas.addEventListener("click", () => {
   if (!tap) return;
   const { x, y } = tap;
   tap = null;
-  const hit = world.pick(x, y),
+  const hit =
+      pressedPacket && timeline?.steps.includes(pressedPacket.packet.step)
+        ? pressedPacket
+        : world.pick(x, y),
     entry = entries[hit?.entry];
   $("#tip").hidden = true;
+  pressedPacket = null;
+  if (hit?.packet) {
+    inspectSignal(hit.token, hit.packet);
+    return;
+  }
   if (hit && !entry) {
     close();
     if (hit.section === "Training") adjustLesson({ target: hit.key });
@@ -1285,8 +1287,11 @@ canvas.addEventListener("pointermove", (e) => {
     pointers.has(e.pointerId) &&
     down &&
     Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6
-  )
+  ) {
     down = null;
+    pressedPacket = null;
+    if (ride.active()) finishRide();
+  }
   const hit = !e.buttons && world.pick(e.clientX, e.clientY),
     entry = entries[hit?.entry];
   world.highlight(entry || current);
@@ -1294,13 +1299,15 @@ canvas.addEventListener("pointermove", (e) => {
   canvas.style.cursor = hit ? "pointer" : "";
   $("#tip").hidden = !hit;
   if (hit) {
-    $("#tip").textContent = entry
-      ? entry.raw.name
-      : (hit.caption || hit.section) +
-        " · Inspect " +
-        (hit.section === "Input"
-          ? "token " + (hit.token + 1)
-          : "block " + (hit.l + 1));
+    $("#tip").textContent = hit.packet
+      ? hit.caption + " · Freeze"
+      : entry
+        ? entry.raw.name
+        : (hit.caption || hit.section) +
+          " · Inspect " +
+          (hit.section === "Input"
+            ? "token " + (hit.token + 1)
+            : "block " + (hit.l + 1));
     $("#tip").style.left =
       Math.max(4, Math.min(e.clientX + 12, innerWidth - 252)) + "px";
     $("#tip").style.top = Math.max(10, e.clientY - 60) + "px";
@@ -1313,6 +1320,10 @@ canvas.onpointerleave = () => {
 };
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
+    if (signal) {
+      close();
+      return;
+    }
     if (ride.active()) {
       finishRide();
       go(0);
@@ -1465,12 +1476,24 @@ $("#boot").firstChild.textContent =
   "Rendering " + entries.length + " stations… ";
 requestAnimationFrame(tick);
 
+function freezeAt(elapsed) {
+  start = pausedAt - elapsed;
+  // The moving thumb is normally updated in 1% steps. Pause must publish
+  // the exact displayed pose synchronously, even before a context loss.
+  const prefill = model.encoder && !model.reuse ? 3200 : 0;
+  scrubber.value = Math.min(
+    999,
+    Math.round((1000 * elapsed) / (duration + prefill)),
+  );
+}
 function hold() {
   const now = performance.now();
   if (pausedAt === null) {
     pausedAt = now;
+    freezeAt(presentFrame?.elapsed ?? 0);
     $("#hold").textContent = "▶";
   } else {
+    if (signal) close();
     start += now - pausedAt;
     pausedAt = null;
     $("#hold").textContent = "Ⅱ";
@@ -1479,7 +1502,8 @@ function hold() {
 $("#hold").onclick = hold;
 $("#scrub").oninput = (e) => {
   if (start === null) return;
+  const next = e.target.valueAsNumber;
   if (pausedAt === null) hold();
   const prefill = model.encoder && !model.reuse ? 3200 : 0;
-  start = pausedAt - ((duration + prefill) * Number(e.target.value)) / 1000;
+  freezeAt(((duration + prefill) * next) / 1000);
 };
