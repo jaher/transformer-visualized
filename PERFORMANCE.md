@@ -500,3 +500,30 @@ The previous version started the next pass immediately. With `SAMPLE=1` the prof
 |---|---:|---:|---:|---:|
 | Desktop return | 60.5 | 5 | 1454 | 29.53 |
 | Fold return | 60.5 | 5 | 1454 | 11.1 |
+
+## Trained decoder
+
+The preceding release provides the baseline using seeded case-sensitive inputs. With the checkpoint baked into the bundle, the script grew from 725,660 to 810,836 bytes. The same 19 output words and 256 catalog entries remain available. Opening Compare weights computes one extra forward pass on demand. The per-frame rendering loop uses the computed tensors.
+
+The first trained run missed the desktop interior target. The next two runs explicitly selected each checkpoint through Model and followed the same route. Both operated at 591 × 369 inside. The earlier release sustained a larger moving buffer. Render workloads on this shared software renderer can vary sharply. Both checkpoints slowed down and neither sustained 60 FPS in motion in these paired runs. The profile alone cannot assign a cause.
+
+| Checkpoint | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Trained | Desktop overview | 59.9 | 2 | 2 | 28.53 |
+| Trained | Desktop zoom | 58.3 | 9.7 | 15364 | 7 |
+| Trained | Desktop inside | 47.4 | 16 | 20272 | 8.69 |
+| Trained | Fold overview | 59.9 | 2 | 2 | 10.1 |
+| Trained | Fold zoom | 59.2 | 11.2 | 17188 | 5.06 |
+| Trained | Fold inside | 57.1 | 17 | 17019 | 7.6 |
+| Initial, paired | Desktop overview | 59.8 | 2 | 2 | 28.53 |
+| Initial, paired | Desktop zoom | 51.6 | 10.2 | 16574 | 6.02 |
+| Initial, paired | Desktop inside | 47.1 | 16 | 20424 | 8.69 |
+| Initial, paired | Fold overview | 59.9 | 2 | 2 | 10.1 |
+| Initial, paired | Fold zoom | 59.6 | 10.6 | 16211 | 5.06 |
+| Initial, paired | Fold inside | 55.1 | 17 | 17483 | 7.6 |
+| Trained, paired | Desktop overview | 60 | 2 | 2 | 28.53 |
+| Trained, paired | Desktop zoom | 53.4 | 9.9 | 15813 | 6.43 |
+| Trained, paired | Desktop inside | 50.1 | 16 | 20173 | 8.69 |
+| Trained, paired | Fold overview | 60 | 2 | 2 | 10.1 |
+| Trained, paired | Fold zoom | 58 | 11.6 | 17998 | 5.06 |
+| Trained, paired | Fold inside | 58 | 17 | 17029 | 7.6 |

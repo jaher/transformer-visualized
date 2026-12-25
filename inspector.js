@@ -73,7 +73,9 @@ export function inspect(
   ];
   panel(
     "Tensor inspector",
-    '<div class="pickers"><select id="layer" aria-label="Block"></select><select id="token" aria-label="Token"></select><select id="head" aria-label="Head"></select></div><select id="section" aria-label="Operation"></select><select id="sourceToken" aria-label="Source token" hidden></select><select id="originKey" aria-label="Source key" hidden></select><select id="candidate" aria-label="Predicted token" hidden></select><select id="scalar" hidden aria-label="Stored scalar"></select><select id="neuron" hidden aria-label="Hidden neuron"></select><select id="channel" hidden aria-label="Residual channel"></select><dl id="data"></dl><small>Seeded decoder · ε = 0.00001 · hover a value for full precision.</small>',
+    '<div class="pickers"><select id="layer" aria-label="Block"></select><select id="token" aria-label="Token"></select><select id="head" aria-label="Head"></select></div><select id="section" aria-label="Operation"></select><select id="sourceToken" aria-label="Source token" hidden></select><select id="originKey" aria-label="Source key" hidden></select><select id="candidate" aria-label="Predicted token" hidden></select><select id="scalar" hidden aria-label="Stored scalar"></select><select id="neuron" hidden aria-label="Hidden neuron"></select><select id="channel" hidden aria-label="Residual channel"></select><dl id="data"></dl><small>' +
+      model.cfg.checkpoint +
+      " decoder · ε = 0.00001 · hover a value for full precision.</small>",
   );
   const select = (id, values, index) => {
     const el = document.getElementById(id);
@@ -327,7 +329,11 @@ export function inspect(
           vector("Position offset P", model.offsets[i], d) +
           vector("Embedding input · " + model.cfg.position, model.input[i], d) +
           vector("Block input", x, d) +
-          "<dt>Reading the columns</dt><dd>One column per token. Longer bars show larger embedding magnitudes. Mint is positive and rose is negative. The first channel is at the top.</dd><dd>This demo groups consecutive letters and digits, splits punctuation into separate tokens and ignores spaces. It keeps the last 16 tokens. A fixed seed maps each distinct spelling to a 16‑value vector, so repeated words share the same embedding.</dd>";
+          "<dt>Reading the columns</dt><dd>One column per token. Longer bars show larger embedding magnitudes. Mint is positive and rose is negative. The first channel is at the top.</dd><dd>This demo groups consecutive letters and digits, splits punctuation into separate tokens and ignores spaces. It keeps the last 16 tokens. Known inputs ignore case. " +
+          (model.cfg.checkpoint === "Trained"
+            ? "The decoder learned 20 word vectors. Unseen tokens keep a fixed initial vector for each spelling."
+            : "The demo uses a fixed initial vector for each spelling.") +
+          "</dd>";
         break;
       }
       case "Normalization": {

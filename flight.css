@@ -1953,3 +1953,151 @@ button#phase {
     height: 34px;
   }
 }
+
+#compare {
+  font-size: 13px;
+  --warm: #ffcc7e;
+}
+#compare #bases,
+#compare #examples,
+#benchmarks {
+  display: flex;
+  gap: 6px;
+}
+#bases button,
+#examples button,
+#benchmarks div {
+  flex: 1;
+  justify-content: center;
+  padding: 0 3px;
+}
+#bases button[aria-pressed="true"] {
+  background: #183e46;
+  color: var(--mint, #60f5de);
+  border-color: #5af3de;
+}
+#examples button {
+  font-size: 12px;
+}
+.demoLine {
+  font-size: 16px;
+  color: white;
+  margin: 16px 0 12px;
+  line-height: 1.36;
+}
+.demoLine b,
+.compareRow span:nth-child(3) {
+  color: #6af5db;
+}
+#basisInfo {
+  margin: 10px 0;
+  color: #a9bad2;
+  font-size: 12px;
+}
+.compareRow {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+  height: 36px;
+  padding: 0 8px;
+  align-items: center;
+  font-size: 13px;
+  text-align: left;
+}
+div.compareRow {
+  font-size: 12px;
+  color: #aec0d7;
+  box-sizing: border-box;
+}
+#odds button {
+  margin-bottom: 4px;
+  font-weight: 400;
+  background: #0f192a;
+  border: 1px solid transparent;
+}
+#odds button:hover {
+  border-color: #79efe1;
+}
+#odds:not(.expanded) button:nth-child(n + 6) {
+  display: none;
+}
+.compareRow span:not(:first-child) {
+  text-align: right;
+}
+.compareRow span:nth-child(2) {
+  color: var(--warm);
+}
+button.compareRow span:not(:first-child) {
+  position: relative;
+  padding: 2px 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+button.compareRow span:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  width: var(--pct);
+  background: currentColor;
+}
+#moreWords,
+#compareLink,
+#contrast {
+  justify-content: center;
+  width: 100%;
+  font-size: 13px;
+  color: #82f6df;
+}
+#contrast {
+  margin: 6px 0 0;
+  background: transparent;
+  border: 0;
+  height: 26px;
+}
+#compareLink {
+  margin-bottom: 16px;
+}
+#benchmarks div {
+  background: #172435;
+  border-radius: 9px;
+  padding: 10px;
+}
+#benchmarks span {
+  font-size: 12px;
+}
+#benchmarks b {
+  display: block;
+  color: #75f5df;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+}
+#compare summary {
+  cursor: pointer;
+  color: white;
+}
+@media (max-width: 480px) {
+  aside:has(#compare) #content {
+    padding: 9px 12px 14px;
+  }
+  #examples button {
+    font-size: 11px;
+    line-height: 1.16;
+  }
+  #bases button {
+    height: 34px;
+  }
+  .demoLine {
+    font-size: 14px;
+    margin: 9px 0;
+  }
+  #basisInfo {
+    font-size: 11px;
+    margin: 6px 0 0;
+  }
+  #benchmarks b {
+    font-size: 12px;
+  }
+}

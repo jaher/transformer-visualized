@@ -75,7 +75,7 @@ export function trainingRecord(model, vector) {
     percent(next[target]) +
     "</dd>" +
     '<dd id="trainingControls"></dd>' +
-    "<dd>This previews one update to the output matrix at temperature 1. Train ×1 applies it to future predictions in this tab. Reset or reload restores the seeded weights.</dd>" +
+    "<dd>This previews one update to the output matrix at temperature 1. Train ×1 applies it to future predictions in this tab. Reset restores this checkpoint. Reload clears your updates to both checkpoints.</dd>" +
     "<dt>Target logit gradient</dt><dd>p − y = " +
     fmt(current[target]) +
     " − " +

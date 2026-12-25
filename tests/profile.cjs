@@ -99,6 +99,12 @@ const { chromium } = require("playwright"),
       await p.setViewportSize({ width, height });
       await p.goto(process.argv[2] || "http://localhost:8080/");
       await p.waitForSelector("#boot", { state: "hidden", timeout: 15000 });
+      if (process.env.CHECKPOINT) {
+        await p.click("#settings");
+        await p.selectOption("#checkpoint", process.env.CHECKPOINT);
+        await p.click("#close");
+        await p.mouse.move(20, 30);
+      }
       await p.waitForTimeout(3000);
       const measure = async (mode) => {
         await p.evaluate(() => mark());

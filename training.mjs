@@ -43,14 +43,18 @@ export function preview(model, target, rate = 0.1, method = "SGD") {
 }
 
 export function trainer() {
-  // Keep the seeded parameters immutable and never write to browser storage.
-  let weights = null,
-    base = null,
-    steps = 0;
+  // Keep edits for each checkpoint in the current tab. Switching to the
+  // other checkpoint never applies a learned readout to unrelated features.
+  const updates = new Map();
+  const bases = new WeakMap();
   let options = { target: 5, method: "SGD", rate: 0.1 };
   function attach(model) {
-    if (!model.lesson) base = model.unembedding;
-    model.unembedding = weights ?? base;
+    if (!bases.has(model)) bases.set(model, model.unembedding);
+    const { weights, steps } = updates.get(model.cfg.checkpoint) ?? {
+      weights: null,
+      steps: 0,
+    };
+    model.unembedding = weights ?? bases.get(model);
     model.logits = model.unembedding.map((w) => dot(w, model.final.output));
     Object.assign(model, distribution(model, model.cfg.temperature));
     model.lesson = {
@@ -61,11 +65,12 @@ export function trainer() {
   }
   function change(model, newOptions) {
     if (newOptions === "step") {
-      weights = model.lesson.weights;
-      steps++;
+      updates.set(model.cfg.checkpoint, {
+        weights: model.lesson.weights,
+        steps: model.lesson.steps + 1,
+      });
     } else if (newOptions === "reset") {
-      weights = null;
-      steps = 0;
+      updates.delete(model.cfg.checkpoint);
     } else options = { ...options, ...newOptions };
     return attach(model);
   }

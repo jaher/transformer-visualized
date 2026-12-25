@@ -1,3 +1,4 @@
+import { compare } from "./checkpoint.js";
 import { returnTime } from "./feedback.js";
 import { sampleView } from "./sampling.js";
 import { destinationMap } from "./map.js";
@@ -277,6 +278,7 @@ function build(previous) {
   $("#sourceNav").hidden = !model.encoder;
   memory();
   switchesForStage();
+  if (!$("aside").hidden && $("#compare")) refreshComparison();
   if (!$("aside").hidden && $("#layer"))
     inspect(
       model,
@@ -528,7 +530,7 @@ function adjustLesson(action) {
         " → " +
         model.lesson.before.toFixed(3)
       : action === "reset"
-        ? "Seeded weights restored"
+        ? cfg.checkpoint + " weights restored"
         : "Target “" +
           model.vocab[model.lesson.target] +
           "” · " +
@@ -892,10 +894,45 @@ $("#minus").onclick = () => zoom(1.3);
 $("#help").onclick = () =>
   panel(
     "Flight controls",
-    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the timeline to inspect a stage. Select a moving token or Values to freeze the current vector. Use brackets to step through the math. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>M opens the flight map. Use arrows to choose a destination or its records. Brackets select the block. Gamepad X opens the map. Select with the D-pad and A.</p><p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Seeded demo weights · 16 channels · 16-token context · word and punctuation tokens.</p>",
+    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the timeline to inspect a stage. Select a moving token or Values to freeze the current vector. Use brackets to step through the math. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>M opens the flight map. Use arrows to choose a destination or its records. Brackets select the block. Gamepad X opens the map. Select with the D-pad and A.</p><p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Select Compare weights at Output to switch between initial and trained predictions. Select Sampled to explore the random draw.</p><p>Toy decoder · 16 channels · 16-token context · word and punctuation tokens.</p>",
   );
+function refreshComparison() {
+  const other = tutor.attach(
+    decode(activePrompt, {
+      ...cfg,
+      checkpoint: cfg.checkpoint === "Trained" ? "Initial" : "Trained",
+    }),
+  );
+  compare(panel, model, other, {
+    change(name) {
+      cfg.checkpoint = name;
+      build();
+      $("#phase").textContent = name + " weights";
+    },
+    example(text) {
+      prompt.value = text;
+      build();
+      $("#phase").textContent = cfg.checkpoint + " weights";
+    },
+    inspect(rank) {
+      inspect(model, panel, 2, model.tokens.length - 1, 0, "Output", rank);
+    },
+    highlight: world.outline,
+  });
+}
+function showComparison() {
+  if (start !== null) stop();
+  clearSample();
+  $("#readout").hidden = true;
+  $("#phase").textContent = cfg.checkpoint + " weights";
+  navigate(8);
+  build();
+  refreshComparison();
+}
+$("#contrast").onclick = showComparison;
 $("#settings").onclick = () => {
   const choices = {
+    checkpoint: ["Trained", "Initial"],
     architecture: ["Decoder", "Encoder–decoder"],
     attention: ["MHA", "GQA", "MQA", "MLA"],
     position: ["RoPE", "Sinusoidal", "None"],
@@ -907,33 +944,35 @@ $("#settings").onclick = () => {
   };
   panel(
     "Model settings",
-    Object.entries(choices)
-      .map(
-        ([key, values]) =>
-          "<label>" +
-          (key === "layout"
-            ? "KV LAYOUT"
-            : key === "precision"
-              ? "KV PRECISION"
-              : key.toUpperCase()) +
-          '<select id="' +
-          key +
-          '">' +
-          values
-            .map(
-              (v) =>
-                "<option " +
-                (v === cfg[key] ? "selected" : "") +
-                ">" +
-                v +
-                "</option>",
-            )
-            .join("") +
-          "</select></label>",
-      )
-      .join("") +
-      '<label>ATTENTION BEAMS<select id="beamScope"><option>Auto</option><option>All queries</option><option>Last query</option></select></label><label>RENDERING<select id="quality"><option>Auto</option><option>Performance</option><option>Cinematic</option></select></label><div id="sourceForm" hidden><label>Source<input id="sourceText" maxlength="180" aria-label="Source sequence"></label><button id="applySource">Encode source</button><button id="bridge">Cross-attention</button></div><p id="bytes"></p><button id="vault">View KV cache ↗</button><p>Seeded weights. Training updates only the output matrix until reset or reload. The last 16 tokens are used. MLA demonstrates low-rank KV projection. MoE uses top-1 routing. Auto shows the last query’s beams above eight tokens. The mask and inspector keep every query.</p>',
+    '<button id="compareLink">Compare initial and trained weights ↗</button>' +
+      Object.entries(choices)
+        .map(
+          ([key, values]) =>
+            "<label>" +
+            (key === "layout"
+              ? "KV LAYOUT"
+              : key === "precision"
+                ? "KV PRECISION"
+                : key.toUpperCase()) +
+            '<select id="' +
+            key +
+            '">' +
+            values
+              .map(
+                (v) =>
+                  "<option " +
+                  (v === cfg[key] ? "selected" : "") +
+                  ">" +
+                  v +
+                  "</option>",
+              )
+              .join("") +
+            "</select></label>",
+        )
+        .join("") +
+      '<label>ATTENTION BEAMS<select id="beamScope"><option>Auto</option><option>All queries</option><option>Last query</option></select></label><label>RENDERING<select id="quality"><option>Auto</option><option>Performance</option><option>Cinematic</option></select></label><div id="sourceForm" hidden><label>Source<input id="sourceText" maxlength="180" aria-label="Source sequence"></label><button id="applySource">Encode source</button><button id="bridge">Cross-attention</button></div><p id="bytes"></p><button id="vault">View KV cache ↗</button><p>Trained uses 76 short sentences. Initial uses the starting weights. Extra projections for encoder, cross-attention, MLA and MoE keep their initial values. Training updates the output matrix separately for each checkpoint in this tab. The last 16 tokens are used. MLA demonstrates low-rank KV projection. MoE uses top-1 routing. Auto shows the last query’s beams above eight tokens. The mask and inspector keep every query.</p>',
   );
+  $("#compareLink").onclick = showComparison;
   $("#beamScope").value = scope;
   $("#beamScope").onchange = setScope;
   $("#quality").value = quality;
@@ -979,7 +1018,8 @@ $("#loop").onclick = () => {
   $("#loop").setAttribute("aria-pressed", String((loop = !loop)));
 };
 function run(previous) {
-  if (signal || (!$("aside").hidden && $("#sampleDetail"))) close();
+  if (signal || (!$("aside").hidden && ($("#sampleDetail") || $("#compare"))))
+    close();
   clearSample();
   presentFrame = null;
   $("#readout").disabled = false;
@@ -997,7 +1037,8 @@ function run(previous) {
   $("#run").textContent = "Stop";
 }
 function stop() {
-  if (signal || (!$("aside").hidden && $("#sampleDetail"))) close();
+  if (signal || (!$("aside").hidden && ($("#sampleDetail") || $("#compare"))))
+    close();
   if (returning) {
     returning = false;
     receipt.elapsed = returnTime;
@@ -1746,7 +1787,8 @@ function hold() {
     else freezeAt(presentFrame?.elapsed ?? 0);
     $("#hold").textContent = "▶";
   } else {
-    if (signal || (!$("aside").hidden && $("#sampleDetail"))) close();
+    if (signal || (!$("aside").hidden && ($("#sampleDetail") || $("#compare"))))
+      close();
     start += now - pausedAt;
     pausedAt = null;
     $("#hold").textContent = "Ⅱ";

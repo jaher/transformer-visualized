@@ -95,7 +95,7 @@ FP8 uses [E4M3FN](https://onnx.ai/onnx/technical/float8.html#e4m3fn-and-e5m2), r
 
 In [Training](https://jaher.github.io/transformer-visualized/#flight/9), choose a target word. Its blue column shows its probability now and the green column previews the next step. The inspector compares cross-entropy and the gradient with 19 predicted probabilities at temperature 1. Choose a learning rate, plain SGD, a 10% mixture with the uniform target distribution or gradient clipping at a global norm of 1.
 
-**Train ×1** applies the update to the 19 × 16 output matrix. New prompts, sampling and the output skyline use those weights in the current tab. Other parameters stay fixed. The Output temperature slider still controls sampling independently. **Reset** in Training or reloading the page discards all updates.
+**Train ×1** applies the update to the 19 × 16 output matrix. New prompts, sampling and the output skyline use those weights in the current tab. Other parameters stay fixed. The Output temperature slider still controls sampling independently. **Reset** in Training restores the active checkpoint. Reloading the page discards all updates.
 
 ### Follow the output projection
 
@@ -106,7 +106,11 @@ In [Output](https://jaher.github.io/transformer-visualized/#flight/8), point at 
 Select **Model → Encoder–decoder** or [open both stacks](https://jaher.github.io/transformer-visualized/#flight/dual). Enter a separate source and choose **Encode source**. Three bidirectional encoder blocks feed each decoder block through full four-head cross-attention between self-attention and the MLP. The source and projected memory are reused on prefix extension. The storage readout covers decoder self-attention only. The overview draws the final source and target queries. The raised connections and inspector can show any pair.
 
 
-The browser computes three pre-normalized blocks, four heads of width four, 16 residual channels and a 32-channel SwiGLU expansion. The last 16 word and punctuation tokens form the context. The initial projection uses untrained, seeded weights for 19 output words. Samples demonstrate categorical decoding. They have no trained language quality.
+The browser computes three pre-normalized blocks, four heads of width four, 16 residual channels and a 32-channel SwiGLU expansion. The last 16 word and punctuation tokens form the context. The default **Trained** model has 8,304 learned scalars. Its 19-word output vocabulary and 76 short hand-written training sentences make it a small, inspectable language exercise. It can repeat or produce nonsense, especially for unfamiliar inputs. “Intelligence” is input-only. Unknown spellings use fixed initial embeddings. Recognized words ignore case.
+
+Select **Compare weights** in [Output](https://jaher.github.io/transformer-visualized/#flight/8) or **Model**. The same prompt runs through two checkpoints. Toggle **Initial** and **Trained** to redraw the machine. The comparison ranks words by their largest probability in either distribution. Choose a row to inspect the active logit. The Training controls keep a separate set of local edits per checkpoint.
+
+On eight held-out sentences the trained model chose the correct next word on 31 of 53 scored positions. The initial weights had zero correct. The alternate architectures use the same matching projections plus deterministic initial values for additional parameters. See the [model description and training instructions](model/README.md) for both sentence lists, the calculation and the limits of the scores.
 
 RoPE operates on query and key pairs. MHA, GQA and MQA provide four, two and one KV groups respectively. The simplified MLA path stores four latent channels and reconstructs per-head K and V. MoE takes the highest-probability expert of four and multiplies its result by the routing probability. The window mask limits each query to four positions including itself.
 
@@ -162,7 +166,9 @@ node tests/packets.cjs
 node tests/source.cjs
 node tests/map.cjs
 node tests/return.cjs
+node tests/checkpoint.cjs
 SAMPLE=1 node tests/profile.cjs http://localhost:8080/ sample
+CHECKPOINT=Initial RIDE=1 node tests/profile.cjs http://localhost:8080/ initial
 HD=1 DPR=2 RIDE=1 node tests/profile.cjs http://localhost:8080/ high-density
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local
 MAP=1 DETAIL=flight/4/2 node tests/profile.cjs http://localhost:8080/ map

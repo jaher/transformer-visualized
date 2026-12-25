@@ -1,5 +1,18 @@
 import { allocate, read, write } from "./cache.mjs";
-// Fixed seeded weights, shared by all positions. Four heads of width four.
+import { lexicon, trained, vocabulary } from "./weights.mjs";
+// Projections with new shapes or names (encoder, cross, extra experts,
+// latent KV) keep their deterministic initialization in the trained model.
+const lookup = new Map();
+for (const [name, rows] of Object.entries(trained)) {
+  if (name === "embed") continue;
+  if (!/^[0-2]\/[QKV]$/.test(name)) {
+    lookup.set(name, rows);
+    continue;
+  }
+  for (let h = 0; h < 4; h++)
+    lookup.set(name + h, rows.slice(4 * h, 4 * h + 4));
+}
+const knownWord = (t) => lexicon.indexOf(t.toLowerCase());
 const vec = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 export const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
 const add = (a, b) => a.map((v, i) => v + b[i]);
@@ -14,7 +27,11 @@ function random(seed) {
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
 const weights = new Map();
-function basis(x, n, id) {
+function basis(x, n, id, cfg) {
+  if (cfg?.checkpoint === "Trained") {
+    const w = lookup.get(id);
+    if (w?.length === n && w[0].length === x.length) return w;
+  }
   const key = [id, x.length, n].join("/");
   if (!weights.has(key)) {
     const rng = random(
@@ -27,8 +44,8 @@ function basis(x, n, id) {
   }
   return weights.get(key);
 }
-function project(x, n, id) {
-  return basis(x, n, id).map((row) => dot(row, x));
+function project(x, n, id, cfg) {
+  return basis(x, n, id, cfg).map((row) => dot(row, x));
 }
 export function norm(x, kind) {
   const mean = x.reduce((a, b) => a + b) / x.length,
@@ -56,6 +73,7 @@ export function rotate(x, p) {
   });
 }
 export const defaults = {
+  checkpoint: "Trained",
   architecture: "Decoder",
   source: "A distant signal",
   attention: "MHA",
@@ -67,18 +85,18 @@ export const defaults = {
   precision: "FP32",
   temperature: 1,
 };
-export function embedding(token) {
-  return project([1], 16, "token/" + token);
+export function embedding(token, cfg = defaults) {
+  const index = knownWord(token);
+  if (index >= 0 && cfg.checkpoint === "Trained")
+    return trained.embed[index].slice();
+  return project([1], 16, "token/" + (lexicon[index] ?? token));
 }
 export function decode(prompt, options = {}, previous = null) {
   const cfg = { ...defaults, ...options };
   const terms = prompt.match(/[\p{L}\p{N}]+|[^\s]/gu) || [];
   const tokens = terms.length ? terms.slice(-16) : ["∅"];
   const tokenCount = terms.length;
-  const vocab =
-    "the future is built with light we explore a world of machines learn to see through time and space".split(
-      " ",
-    );
+  const vocab = vocabulary.slice();
   const embeddings = tokens.map((t) => embedding(t, cfg));
   const offsets = tokens.map((t, i) => {
     const theta = angles(16, i);
@@ -116,7 +134,7 @@ export function decode(prompt, options = {}, previous = null) {
       : null;
   const layers = vec(3, (l) => {
     const prefix = (encoding ? "source/" : "") + l + "/";
-    const linear = (x, n, key) => project(x, n, prefix + key);
+    const linear = (x, n, key) => project(x, n, prefix + key, cfg);
     const pos = (x, i) => (cfg.position === "RoPE" ? rotate(x, i) : x);
     const old = previous?.layers[l];
     const store = allocate(
@@ -238,7 +256,7 @@ export function decode(prompt, options = {}, previous = null) {
       const gate = linear(post.output, 32, "gate" + expert),
         up = linear(post.output, 32, "up" + expert);
       const product = gate.map((v, j) => (v / (1 + Math.exp(-v))) * up[j]);
-      const downWeights = basis(product, 16, prefix + "down" + expert);
+      const downWeights = basis(product, 16, prefix + "down" + expert, cfg);
       const down = downWeights.map((w) => dot(w, product) * routing[expert]);
       return {
         heads,
@@ -274,7 +292,7 @@ export function decode(prompt, options = {}, previous = null) {
       context: states.map((x) => norm(x, cfg.norm).output),
     };
   const final = norm(states.at(-1), cfg.norm),
-    unembedding = basis(final.output, vocab.length, "unembed"),
+    unembedding = basis(final.output, vocab.length, "unembed", cfg),
     logits = unembedding.map((row) => dot(row, final.output));
   const { ranking, probabilities } = distribution(
     { vocab, logits },

@@ -37,7 +37,9 @@ function explanation(step, cfg) {
   if (step.label.endsWith("norm") || step.label.endsWith("Norm"))
     return cfg.norm + " output.";
   return step.label.endsWith("Embedding")
-    ? "This demo uses a seeded embedding per token."
+    ? cfg.checkpoint === "Initial"
+      ? "Each distinct spelling has an initial embedding. Known words ignore case."
+      : "The decoder learned 20 word embeddings. Unseen tokens use the initial vector for that spelling."
     : "Normalized encoder output for cross-attention.";
 }
 export function signalView(panel, move, resume, token) {

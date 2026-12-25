@@ -22,7 +22,10 @@ export function itinerary(model) {
     0,
     "From words to vectors",
     tokens.length +
-      " tokens enter in parallel. Each luminous lane carries a 16-channel embedding. This small decoder uses fixed, untrained weights.",
+      " tokens enter in parallel. Each luminous lane carries a 16-channel embedding. " +
+      (cfg.checkpoint === "Trained"
+        ? "This decoder learned from 76 short sentences."
+        : "The decoder starts from seeded weights."),
     [-8, 5, 7],
   );
   step(
