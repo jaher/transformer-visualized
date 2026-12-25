@@ -1,0 +1,225 @@
+import * as T from "three";
+// Eight faceted portals share a draw. Use physical distance along each
+// side for the inset strips, vents and seams, even around angled corners.
+export function portals() {
+  const material = new T.ShaderMaterial({
+    vertexShader: `
+  attribute vec4 engraving;
+  attribute vec3 paint;
+  varying vec3 face,signal;
+  varying vec4 pattern;
+  void main(){
+    vec3 n=normal;
+    vec3 toEye=normalize(cameraPosition-position);
+    vec3 sun=normalize(vec3(-6.,14.,5.));
+    vec3 key=normalize(vec3(4.,2.,-7.));
+    float edge=1.-abs(dot(n,toEye));
+    float spec=pow(max(0.,dot(n,normalize(sun+toEye))),32.);
+    vec3 metal=vec3(.021,.043,.084)*(.58+max(0.,dot(n,sun))+.54*max(0.,dot(n,key)));
+    vec3 reflected=reflect(-toEye,n);
+    float sky=smoothstep(.17,.96,reflected.y);
+    face=metal*(.84+.25*n.y)+sky*vec3(.031,.065,.103)+.25*spec;
+    face+=paint*(.008+.048*(edge*edge)+.12/(1.+9.*position.y*position.y));
+    signal=paint;pattern=engraving;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  }`,
+    fragmentShader: `
+  varying vec3 face,signal;
+  varying vec4 pattern;
+  float stripe(float d,float w,float aa){
+   return (1.-smoothstep(max(0.,w-aa),w+aa,abs(d)))*min(1.,w/aa);
+  }
+  void main(){
+    float u=pattern.x,v=pattern.y,kind=pattern.w;
+    float side=min(u,pattern.z-u);
+    float dx=clamp(fwidth(u)*.58,.001,.24),dy=clamp(fwidth(v)*.58,.001,.24);
+    vec3 c=face;
+    if(kind>2.5) {
+      c=face*1.79+vec3(.026,.046,.087)+signal*.052;
+    }else{
+      float slit=stripe(side-.083,.014,dx);
+      c*=.92-.71*slit;
+      float polar=.016*stripe(side-.1,.009,dx);
+      c+=vec3(.58,.85,1.)*polar;
+      if(kind<.5){
+        float band=stripe(v+.064,.047,dy);
+        float line=stripe(v+.064,.017,dy);
+        float edge=stripe(v+.064,.0036,dy);
+        float key=smoothstep(.011,.055,side);
+        c=c*(1.-.79*band)+signal*key*(line*.83+.093*band+edge*.42);
+        c+=vec3(.33,.61,.8)*key*edge;
+        float ticks=stripe(mod(u,.182)-.091,.021,dx)*stripe(v-.066,.028,dy);
+        c+=signal*ticks*.37;
+      }else{
+        float joint=abs(fract(u*.98+.5)-.5);
+        c*=1.-stripe(joint,.014,dx)*.72;
+        float vents=stripe(mod(u,.113)-.0565,.023,dx)*stripe(v,.069,dy);
+        float ventMask=1.-smoothstep(.271,.316,joint);
+        c*=1.-vents*ventMask*.84;
+        float led=stripe(abs(v)-.097,.008,dy);
+        float channel=stripe(abs(v)-.097,.024,dy);
+        c=c*(1.-.82*channel)+signal*(led+.09*channel)*(kind>1.5?.66:.38);
+        c+=signal*stripe(abs(joint)-.38,.054,dx)*stripe(v,.011,dy)*.48;
+      }
+    }
+    gl_FragColor=vec4(c,1.);
+  }`,
+  });
+  let positions, normals, paint, engraving, indices;
+  function begin() {
+    positions = [];
+    normals = [];
+    paint = [];
+    engraving = [];
+    indices = [];
+  }
+  function add(x, tone) {
+    const rgb = new T.Color(tone).toArray();
+    const ring = [
+      [-0.191, -0.134],
+      [-0.191, 0.134],
+      [-0.132, 0.193],
+      [0.132, 0.193],
+      [0.191, 0.134],
+      [0.191, -0.134],
+      [0.132, -0.193],
+      [-0.132, -0.193],
+    ];
+    function outline(radius, index) {
+      const y = 2.92 + radius,
+        z = 3.45 + radius,
+        bevel = 0.627 + radius * (2 - Math.SQRT2);
+      return [
+        [y, z - bevel],
+        [y - bevel, z],
+        [-y + bevel, z],
+        [-y, z - bevel],
+        [-y, -z + bevel],
+        [-y + bevel, -z],
+        [y - bevel, -z],
+        [y, -z + bevel],
+      ][index % 8];
+    }
+    for (let i = 0; i < 8; i++) {
+      const [y, z] = outline(0, i),
+        [y2, z2] = outline(0, i + 1);
+      const length = Math.hypot(y2 - y, z2 - z),
+        ny = (z2 - z) / length,
+        nz = -(y2 - y) / length;
+      for (let k = 0; k < ring.length; k++) {
+        const a = ring[k],
+          b = ring[(k + 1) % ring.length];
+        const dx = b[0] - a[0],
+          dr = b[1] - a[1],
+          size = Math.hypot(dx, dr);
+        const layer = k % 2 ? 3 : k === 2 ? 1 : k === 6 ? 2 : 0;
+        const offset = positions.length / 3;
+        for (const [end, [u, r]] of [
+          [0, a],
+          [1, a],
+          [1, b],
+          [0, b],
+        ]) {
+          positions.push(x + u, ...outline(r, i + end));
+          normals.push(-dr / size, (ny * dx) / size, (nz * dx) / size);
+          paint.push(...rgb);
+          engraving.push(length * end, layer === 0 ? r : u, length, layer);
+        }
+        indices.push(
+          offset,
+          offset + 1,
+          offset + 2,
+          offset,
+          offset + 2,
+          offset + 3,
+        );
+      }
+    }
+  }
+  function finish() {
+    const geo = new T.BufferGeometry();
+    geo.setIndex(indices);
+    for (const [name, values] of [
+      ["position", positions],
+      ["normal", normals],
+      ["paint", paint],
+      ["engraving", engraving],
+    ])
+      geo.setAttribute(
+        name,
+        new T.Float32BufferAttribute(values, name === "engraving" ? 4 : 3),
+      );
+    return new T.Mesh(geo, material);
+  }
+  return { begin, add, finish };
+}
+
+// The station racks sit outside the flow channels so that they can be
+// approached directly from either service aisle.
+export function mountBanks(racks, box, led) {
+  for (const { rack, stage, color } of racks) {
+    const {
+      center: [x, y, z],
+      rows,
+      cols,
+    } = rack;
+    const w = 0.38 * cols,
+      h = 0.36 * rows,
+      s = Math.sign(z);
+    const bottom = y - h / 2,
+      top = y + h / 2,
+      low = "#102036",
+      edge = "#293f61";
+    const tint = new T.Color(color).multiplyScalar(0.45);
+    for (let j = 0; j <= rows; j++)
+      box(x, bottom + j * 0.36, z, w, 0.032, 0.284, low);
+    for (const side of [-1, 1]) {
+      const offset = x + side * (w * 0.5 + 0.027);
+      box(offset, y, z, 0.058, h + 0.11, 0.225, edge);
+      led(offset, y, z - s * 0.123, 0.018, h, 0.025, tint);
+      led(offset, y, z + s * 0.123, 0.018, h, 0.025, tint);
+    }
+    box(x, bottom - 0.075, z, w + 0.16, 0.115, 0.29, edge);
+    box(x, top + 0.05, z, w + 0.12, 0.062, 0.26, low);
+    led(x, top + 0.085, z, w * 0.67, 0.016, 0.083, tint);
+    const stem = stage === 4 || stage === 7 || stage === 2;
+    if (stem) {
+      for (const d of [-1, 1]) {
+        const xx = x + d * w * 0.34;
+        box(xx, (bottom - 3.1) * 0.5, z, 0.118, bottom + 3.1, 0.14, low);
+        led(
+          xx,
+          (bottom - 3.1) * 0.5,
+          z + 0.079,
+          0.034,
+          bottom + 3.1,
+          0.018,
+          tint,
+        );
+        box(xx, -3.07, z + 0.22, 0.205, 0.263, 0.69, edge);
+      }
+    } else {
+      if (stage === 3 || stage === 6) {
+        const bottomAnchor = stage === 3 ? 2.23 : -1.74;
+        box(
+          x,
+          (bottom + bottomAnchor) / 2,
+          z,
+          0.21,
+          bottom - bottomAnchor,
+          0.22,
+          low,
+        );
+        box(x, bottomAnchor, z - 0.234, 0.24, 0.261, 0.646, edge);
+      } else if (stage === 1) {
+        for (const d of [-1, 1])
+          box(x + 0.29 * d, bottom - 0.137, z, 0.08, 0.164, 0.09, edge);
+      } else if (bottom > -2.92) {
+        box(x, (bottom - 3.02) / 2, z, 0.24, bottom + 3.02, 0.17, edge);
+        box(x, -3.05, z - 0.26, 0.46, 0.19, 0.67, low);
+      } else {
+        box(x, top + 0.09, z - 0.28, w * 0.8, 0.18, 0.87, edge);
+      }
+    }
+  }
+}

@@ -309,3 +309,18 @@ The test in `tests/paths.cjs` renders the same three frames via both the merged 
 | Fold overview | 60.2 | 2 | 2 | 10.1 |
 | Fold zoom | 59.9 | 10.5 | 14578 | 5.06 |
 | Fold inside | 59.8 | 16 | 16302 | 7.06 |
+
+## Beveled gates, station mounts and camera framing
+
+All eight decoder portals use one indexed mesh. The shader places seams, insets and illumination at physical distances along the eight sides of each opening. The station rails, supports and floor plates join the box batches. The revised overview looks along the model on a phone and across it on a larger display. That change affects visibility counts during zoom. The entrance and interior use the same tracking path as before.
+
+The station test now includes 13 initial screen sizes. The projected center of every station must clear the visible controls. A separate test flies to each marker and checks its pixels at 1360 × 850 and 344 × 790. The rendering comparison checks actual geometry submission at boot and again at each moving pose because the first ride frame can reuse the initial view.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 2 | 2 | 28.53 |
+| Desktop zoom | 58 | 10 | 16056 | 7 |
+| Desktop inside | 60.1 | 15 | 20272 | 9 |
+| Fold overview | 60.2 | 2 | 2 | 10.1 |
+| Fold zoom | 60.3 | 11.3 | 17324 | 5.06 |
+| Fold inside | 60 | 16 | 17035 | 7.06 |

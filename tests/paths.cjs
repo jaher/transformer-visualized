@@ -64,7 +64,9 @@ async function record(browser, instanced) {
   const frames = [];
   for (const time of [0, 7410, 11600]) {
     const { data, png, error, count } = await p.evaluate((time) => {
-      window.boxes = 0;
+      // At t=0 the opening frame can be reused from the boot draw.
+      // Measure both moving poses independently of the initial submission.
+      if (time !== 0) window.boxes = 0;
       capture(1320 + time);
       const c = document.querySelector("#world"),
         tiny = document.createElement("canvas");
@@ -84,12 +86,11 @@ async function record(browser, instanced) {
     }, time);
     assert.equal(error, 0);
     assert.deepEqual(errors, []);
-    if (time === 0)
-      assert.equal(
-        count > 1000,
-        instanced,
-        "expected geometry path, observed " + count + " instances",
-      );
+    assert.equal(
+      count > 1000,
+      instanced,
+      "expected geometry path, observed " + count + " instances",
+    );
     assert(
       Math.max(...data) > 170 &&
         data.reduce((a, b) => a + b) / data.length > 12,

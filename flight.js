@@ -1,3 +1,4 @@
+import { overview } from "./overview.mjs";
 import { referenceUI, componentLink } from "./reference-ui.js";
 import { stationCamera } from "./station-camera.mjs";
 import { trainer } from "./training.mjs";
@@ -33,7 +34,7 @@ function icons() {
 }
 icons();
 const stages = [
-  ["Overview", -1, "#64f7dc"],
+  ["Overview", -1.6, "#64f7dc"],
   ["Embedding", -13, "#62efd6"],
   ["Position", -10.8, "#54d6f7"],
   ["Normalization", -9.6, "#66bcff"],
@@ -567,6 +568,8 @@ function go(i, instant = false, position = null, offset = null) {
             Math.max(0.9, (1.5 * innerHeight) / innerWidth),
           );
   }
+  if (!i && !position)
+    position = V(...overview(innerWidth, innerHeight).target);
   $("#browse").textContent =
     districts[i] + " · " + entries.filter((e) => e.stage === i).length + " ↗";
   const [name, x] = stages[i];
@@ -1251,7 +1254,7 @@ $("#inspect").onclick = () => {
 // Keep the overview callouts above the machine. Fade all of them away
 // during a close pass or an orbit into the reverse side.
 const landmarks = [
-  [1, "Tokens", -13, 3, -2.6],
+  [1, "Tokens", -13.21, 2.5, -1.5],
   [4, "Attention", -8, 6, -3.4],
   [7, "Feed-forward", 2.25, 5.3, -2.3],
   [8, "Logits", 13, 5.9, -2.6],
@@ -1299,20 +1302,20 @@ function updateLabels() {
     let x = anchorX;
     for (const r of obstacles) {
       if (
-        r.right > x - 64 &&
-        r.left < x + 64 &&
+        r.right > x - 76 &&
+        r.left < x + 76 &&
         r.top < y - 22 &&
         r.bottom > y - 63 &&
-        r.right + 64 - x < 64
+        r.right + 76 - x < 64
       )
-        x = r.right + 64;
+        x = r.right + 76;
     }
     b.style.setProperty("--shift", anchorX - x + "px");
     b.hidden =
       obstacles.some(
         (r) =>
-          r.right > x - 64 &&
-          r.left < x + 64 &&
+          r.right > x - 76 &&
+          r.left < x + 76 &&
           r.top < y - 22 &&
           r.bottom > y - 63,
       ) ||

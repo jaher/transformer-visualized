@@ -1,3 +1,5 @@
+import { overview } from "./overview.mjs";
+import { portals, mountBanks } from "./hull.js";
 import { anodized, emitter, starlight } from "./metal.js";
 import { floor } from "./floor.js";
 import { stationPanels } from "./station-panels.js";
@@ -107,11 +109,7 @@ export function engine(canvas) {
   }
   resize();
   function fly(target = V(), offset, instant = false) {
-    const aspect = camera.aspect;
-    offset ??=
-      aspect < 0.9
-        ? V(-40, 23, 8).multiplyScalar(Math.max(1, 0.51 / aspect))
-        : V(-19, 15, 31).multiplyScalar(Math.max(0.82, 1.46 / aspect));
+    offset ??= V(...overview(innerWidth, innerHeight).offset);
     controls.enableDamping = false;
     controls.update();
     controls.enableDamping = true;
@@ -130,10 +128,11 @@ export function engine(canvas) {
     }
   }
   controls.addEventListener("start", () => (motion = null));
-  fly(V(-1, -0.25, 0), null, true);
+  fly(V(...overview(innerWidth, innerHeight).target), null, true);
   const boxGeo = new T.BoxGeometry(),
     orbGeo = new T.PlaneGeometry(2, 2);
   const solid = anodized();
+  const frames = portals();
   const orbMat = emitter();
   const light = new T.MeshBasicMaterial();
   const flatLight = new T.MeshBasicMaterial({ vertexColors: true });
@@ -239,6 +238,7 @@ export function engine(canvas) {
     predictions = model.ranking;
     outline();
     labels.begin();
+    frames.begin();
     traces.begin();
     const seeds = [];
     // Preserve packet phase and background position across prompt/config changes.
@@ -344,16 +344,10 @@ export function engine(canvas) {
         0.11 + 0.006 * (j % 9),
         j % 3 ? mint : "#ffffff",
       );
+    mountBanks(racks, box, led);
     function arch(x, c) {
-      for (const side of [-1, 1]) {
-        box(x, 0, side * 3.45, 0.35, 6, 0.37, steel);
-        led(x - 0.19, 0, side * 3.45, 0.044, 5.9, 0.09, c);
-        for (let j = 0; j < 14; j++)
-          led(x - 0.19, j * 0.41 - 2.67, side * 3.58, 0.045, 0.035, 0.08, c);
-        box(x, side * 2.92, 0, 0.42, 0.26, 7.3, dark);
-        led(x - 0.22, side * 2.91, 0, 0.03, 0.056, 7.13, c);
-        glow(x, side * 2.92, 3.45, 2, c);
-      }
+      frames.add(x, c);
+      for (const side of [-1, 1]) glow(x, 2.51, side * 3.26, 1.94, c);
       box(x, 0, 0, 0.03, 5.6, 6.8, c, glass);
     }
     function base(x, w, c) {
@@ -363,8 +357,38 @@ export function engine(canvas) {
         led(x, -3.09, 3.84 * s, w, 0.042, 0.04, c);
         led(x + (s * w) / 2, -3.1, 0, 0.046, 0.056, 7.6, c);
       }
-      for (let i = 0; i < 24; i++)
-        box(x - w * 0.46 + w * 0.04 * i, -2.89, 0, w * 0.026, 0.07, 7.4, steel);
+      // Segmented floor plates, recessed status bars and load-bearing piers.
+      const baseLight = new T.Color(c).multiplyScalar(0.47);
+      for (let i = 0; i < 7; i++) {
+        const z = (i - 3) * 1.035;
+        box(x, -2.89, z, w * 0.95, 0.072, 0.997, steel);
+        for (const side of [-1, 1]) {
+          box(x + w * 0.435 * side, -2.851, z, 0.065, 0.026, 0.794, dark);
+          led(x + w * 0.435 * side, -2.832, z, 0.034, 0.013, 0.44, baseLight);
+        }
+      }
+      for (const end of [-1, 1]) {
+        box(x + w * 0.5 * end, -3.11, 0, 0.11, 0.34, 7.3, steel);
+        led(x + w * 0.5 * end + 0.061 * end, -3.12, 0, 0.014, 0.04, 7.24, c);
+        for (const side of [-1, 1]) {
+          const u = x + end * w * 0.343,
+            v = side * 2.92;
+          box(u, -3.88, v, w * 0.22, 1, 1.1, dark);
+          box(u, -4.28, v, w * 0.26, 0.29, 1.41, steel);
+          box(u, -3.72, v, w * 0.247, 0.145, 1.26, steel);
+          led(u, -4.12, v, w * 0.249, 0.05, 1.33, baseLight);
+          for (let j = 0; j < 4; j++)
+            led(
+              u + (j - 1.5) * w * 0.034,
+              -3.949,
+              v + side * 0.56,
+              0.064,
+              0.179,
+              0.021,
+              baseLight,
+            );
+        }
+      }
     }
     // Two illuminated skip paths wrap each attention and MLP chamber.
     for (let side of [-1, 1])
@@ -386,7 +410,21 @@ export function engine(canvas) {
       }
     base(-12.6, 4.4, mint);
     arch(-10.75, mint);
+    // The input floats over a powered platen. The opening stays clear
+    // for the interior camera track just above the token faces.
+    box(-12.99, -2.62, 0, 3.08, 0.43, 6.65, dark);
+    box(-12.99, -2.41, 0, 2.96, 0.16, 6.4, steel);
+    box(-12.99, -0.934, 0, 2.93, 0.16, 6.48, steel);
+    led(-12.99, -1.03, 0, 2.92, 0.037, 6.44, mint);
+    for (let side of [-1, 1]) {
+      box(-12.99, -1.68, side * 3.04, 2.8, 1.46, 0.31, dark);
+      for (let i = 0; i < 7; i++)
+        led(-14.4, -2.11 + i * 0.132, side * 3.04, 0.02, 0.046, 0.265, mint);
+    }
     model.input.forEach((row, i) => {
+      box(-12.98, -1.72, z(i), 2.57, 1.17, Math.min(0.68, 4.81 / n), dark);
+      led(-14.28, -1.72, z(i), 0.05, 0.89, Math.min(0.072, 1 / n), mint);
+      led(-12.99, -0.77, z(i), 2.54, 0.08, Math.min(0.49, 4.21 / n), mint);
       const depth = Math.min(0.65, 4.8 / n);
       zone("Input", 0, -13, 0, z(i), 2.8, 1.6, depth, 0, i, model.tokens[i]);
       plaque(
@@ -837,6 +875,7 @@ export function engine(canvas) {
     }
     machine.add(
       labels.finish(),
+      frames.finish(),
       traces.finish(software ? clippers : null),
       mask.build(model),
     );
@@ -859,35 +898,21 @@ export function engine(canvas) {
   );
   marker.visible = false;
   let stations;
+  const racks = [];
   function install(entries, stages) {
     stations = stationPanels(entries, stages, scene, lens);
-    const rack = new T.InstancedMesh(
-      boxGeo,
-      new T.MeshBasicMaterial(),
-      entries.length,
-    );
-    const banks = new Map();
-    entries.forEach(({ point, stage, bank }, i) => {
+    const known = new Set();
+    entries.forEach(({ point, stage, bank, rack }, i) => {
       const [x, y, z] = point;
+      const color = stages[stage][2];
       beacons.setMatrixAt(i, new T.Matrix4().makeTranslation(x, y, z));
-      beacons.setColorAt(i, new T.Color(stages[stage][2]));
-      const key = [stage, bank, y].join("/");
-      if (!banks.has(key)) banks.set(key, { x, y, z, length: 0 });
-      const row = banks.get(key);
-      row.x = Math.min(row.x, x);
-      row.length++;
+      beacons.setColorAt(i, new T.Color(color).multiplyScalar(0.58));
+      const key = stage + "/" + bank;
+      if (!known.has(key)) {
+        racks.push({ rack, stage, color });
+        known.add(key);
+      }
     });
-    rack.count = banks.size;
-    let i = 0;
-    for (const { x, y, z, length } of banks.values()) {
-      rack.setMatrixAt(
-        i,
-        new T.Matrix4()
-          .makeScale(0.38 * length, 0.048, 0.31)
-          .setPosition(x + 0.19 * (length - 1), y - 0.162, z),
-      );
-      rack.setColorAt(i++, new T.Color("#2f4364"));
-    }
     if (software) {
       // Keep the instanced picking proxy. Merge its display mesh for CPU drivers.
       const geo = new T.BufferGeometry();
@@ -917,7 +942,7 @@ export function engine(canvas) {
         geo.setAttribute(id, new T.Float32BufferAttribute(arr, 3));
       scene.add(new T.Mesh(geo, flatSolid));
     } else scene.add(beacons);
-    scene.add(rack, marker);
+    scene.add(marker);
   }
   function pick(x, y) {
     camera.updateMatrixWorld();
@@ -1015,7 +1040,7 @@ export function engine(canvas) {
     controls.update();
     camera.updateMatrixWorld();
     const distance = Math.hypot(camera.position.y, camera.position.z);
-    glass.opacity = 0.025 + 0.095 * T.MathUtils.smoothstep(distance, 1, 9);
+    glass.opacity = 0.019 + 0.054 * T.MathUtils.smoothstep(distance, 1, 9);
     gates.animate(time);
     const docked = stations.tick(camera, time);
     marker.visible = !!hover && !docked;
