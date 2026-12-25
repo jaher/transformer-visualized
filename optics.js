@@ -18,6 +18,7 @@ export function optics(
   const film = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
   const hold = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
   const uniforms = {
+    reading: { value: new T.Vector2() },
     held: { value: film.texture },
     blend: { value: 1 },
     source: { value: view.texture },
@@ -47,8 +48,8 @@ export function optics(
         depthTest: false,
         vertexShader:
           "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",
-        fragmentShader: `varying vec2 v;uniform sampler2D source,depthMap,bloom,still;uniform float focus,clock,sweep,plane;uniform vec3 rise,focal;uniform vec2 pixel;uniform mat4 eye,projectInv;
-float spot(vec3 p){float factor=1.;
+        fragmentShader: `varying vec2 v;uniform sampler2D source,depthMap,bloom,still;uniform float focus,clock,sweep,plane;uniform vec3 rise,focal;uniform vec2 pixel,reading;uniform mat4 eye,projectInv;
+float spot(vec3 p){float factor=1.-reading.y*smoothstep(.25,.94,abs(p.z-reading.x))*.855;
  for(int i=0;i<3;i++){
    float activeHead=smoothstep(0.,3.12,rise[i]);
    float center=-7.97+7.*float(i);
@@ -84,7 +85,7 @@ return factor*(1.-focal.y*(1.-local)*.95);}
  float d=texture2D(depthMap,v).r;
  float z=.09*180./(180.-d*(180.-.09));
  float blur=smoothstep(.26,1.6,abs(z-focus)/focus)*step(d,.99999);
- vec2 r=pixel*(.58+blur*1.1);
+ vec2 r=pixel*(.58+blur*(1.1+reading.y*1.55));
  vec3 center=texture2D(source,v).rgb;
  vec3 c=(texture2D(source,v+r).rgb+texture2D(source,v-r).rgb+texture2D(source,v+vec2(r.x,-r.y)).rgb+texture2D(source,v+vec2(-r.x,r.y)).rgb)*.25;
  c=mix(center,c,.29+.6*blur);
@@ -127,7 +128,7 @@ return factor*(1.-focal.y*(1.-local)*.95);}
  vec3 color=texture2D(source,v).rgb;
  color+=texture2D(bloom,v).rgb*.36;
  vec3 c=sqrt(color+vec3(.001,.003,.008));
- if(dot(rise,rise)>.001||focal.y>0.){
+ if(dot(rise,rise)>.001||focal.y>0.||reading.y>0.){
    vec4 viewPos=projectInv*vec4(v*2.-1.,texture2D(depthMap,v).r*2.-1.,1.);
    c*=sqrt(spot((eye*(viewPos/viewPos.w)).xyz));
  }
@@ -365,6 +366,9 @@ return factor*(1.-focal.y*(1.-local)*.95);}
     render,
     refresh() {
       dirty = true;
+    },
+    reading(z, weight) {
+      uniforms.reading.value.set(z, weight);
     },
     quality(s, auto = true) {
       adaptive = auto;

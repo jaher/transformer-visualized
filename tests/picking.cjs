@@ -17,31 +17,29 @@ const { chromium } = require("playwright"),
     await p.locator("#labels button").filter({ hasText: "Attention" }).click();
     assert.equal(await p.innerText("#crumb"), "Attention");
     await p.click("#search");
-    const results = await p.evaluate(() => {
+    const centers = await require("./centers.cjs")(1360, 850);
+    const results = await p.evaluate((centers) => {
       const links = [...document.querySelectorAll("#matches a")].map((a) => [
         a.hash,
         a.firstChild.textContent,
       ]);
       const c = document.querySelector("#world"),
         tip = document.querySelector("#tip");
-      // Project the offset from the inspector camera target to the marker center.
-      const d = Math.hypot(0.7, 0.68, 4.1),
-        xz = Math.hypot(0.7, 4.1);
-      const px =
-        innerHeight /
-        (2 * Math.tan((21 * Math.PI) / 180) * (d - (0.85 * 0.7) / d));
-      const clientX = innerWidth / 2 - ((0.85 * 4.1) / xz) * px,
-        clientY = innerHeight / 2 + ((0.85 * 0.7 * 0.68) / (xz * d)) * px;
       const failures = [];
       for (const [hash, name] of links) {
+        const { clientX, clientY } = centers[hash];
         history.replaceState(null, "", hash);
         window.onhashchange();
         c.dispatchEvent(new PointerEvent("pointermove", { clientX, clientY }));
         if (tip.hidden || tip.textContent !== name)
           failures.push([hash, tip.textContent]);
       }
-      return { failures, clientX, clientY, count: links.length };
-    });
+      return {
+        failures,
+        ...centers["#node/attention-gqa"],
+        count: links.length,
+      };
+    }, centers);
     console.log(
       "Projected station targets",
       results.count,

@@ -30,16 +30,16 @@ function district(key, x) {
 // Each district has a rack anchored at its corresponding physical component.
 // Three repeated banks distribute the larger collections across the layers.
 const racks = [
-  [-12, -2.5, 4, 12],
+  [-12, -2.5, 4, 6],
   [-13, 1.55, 2.9, 5],
   [-11.42, 3.43, -3.92, 7],
   [-9.57, 3.5, 4.03, 4, 3],
-  [-8, 3.74, -3.4, 7, 3],
+  [-8, 3.74, -3.4, 6, 3],
   [-8, -3.68, 4.42, 8, 3],
   [-6.32, 0.62, 4, 3, 3],
   [-4.6, 3.86, -4.16, 6, 3],
   [14, 1.87, 3.45, 5],
-  [2.65, -3.68, 4.42, 10],
+  [2.65, -3.68, 4.42, 5],
   [10.5, -3.82, 4, 3],
 ];
 export const files = {
@@ -49,18 +49,25 @@ export const files = {
   architectures: "architectures",
 };
 export function stations(data) {
-  const counts = districts.map(() => 0);
+  const counts = districts.map(() => 0),
+    totals = [...counts];
+  for (const [key, records] of Object.entries(data))
+    for (const record of records) totals[district(key, record)]++;
   return Object.entries(data).flatMap(([key, records]) =>
     records.map((raw) => {
       const stage = district(key, raw),
         id = key + "-" + (raw.slug || raw.id);
       const [x, y, z, cols, banks = 1] = racks[stage],
         k = counts[stage]++,
-        bank = k % banks,
-        j = Math.floor(k / banks);
+        perBank = Math.ceil(totals[stage] / banks),
+        bank = Math.floor(k / perBank),
+        j = k % perBank,
+        side = z < 0 ? -1 : 1,
+        count = Math.min(perBank, totals[stage] - perBank * bank),
+        rows = Math.ceil(count / cols);
       const point = [
-        x + 7 * bank + ((j % cols) - (cols - 1) / 2) * 0.38,
-        y + 0.36 * Math.floor(j / cols),
+        x + 7 * bank + side * ((j % cols) - (cols - 1) / 2) * 0.38,
+        y + 0.36 * (rows - 1 - Math.floor(j / cols)),
         z,
       ];
       return {
@@ -68,6 +75,11 @@ export function stations(data) {
         stage,
         bank,
         point,
+        index: k,
+        total: totals[stage],
+        banks,
+        side,
+        rack: { center: [x + 7 * bank, y + 0.18 * (rows - 1), z], cols, rows },
         raw,
         search: (
           districts[stage] +

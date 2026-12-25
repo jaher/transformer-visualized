@@ -1327,3 +1327,7 @@ footer:has(#gatebar:not([hidden])):has(#scrub[hidden]) #readout {
     display: none;
   }
 }
+
+body:has(aside:not([hidden]) .neighbors) #hud {
+  display: none;
+}

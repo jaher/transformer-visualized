@@ -1,3 +1,4 @@
+import { stationPanels } from "./station-panels.js";
 import { instruments } from "./instruments.js";
 import { clippedBoxes } from "./visibility.js";
 import { skyline, tower } from "./skyline.js";
@@ -857,7 +858,9 @@ export function engine(canvas) {
     new T.MeshBasicMaterial({ color: 0xffffff, wireframe: true }),
   );
   marker.visible = false;
+  let stations;
   function install(entries, stages) {
+    stations = stationPanels(entries, stages, scene, lens);
     const rack = new T.InstancedMesh(
       boxGeo,
       new T.MeshBasicMaterial(),
@@ -870,7 +873,9 @@ export function engine(canvas) {
       beacons.setColorAt(i, new T.Color(stages[stage][2]));
       const key = [stage, bank, y].join("/");
       if (!banks.has(key)) banks.set(key, { x, y, z, length: 0 });
-      banks.get(key).length++;
+      const row = banks.get(key);
+      row.x = Math.min(row.x, x);
+      row.length++;
     });
     rack.count = banks.size;
     let i = 0;
@@ -922,6 +927,8 @@ export function engine(canvas) {
     );
     const dial = gates.pick(pointer.ray);
     if (dial) return dial;
+    const plate = stations.pick(pointer.ray);
+    if (plate) return plate;
     const hit = pointer.intersectObject(beacons, false)[0];
     // The analytical component bounds include empty space between beams.
     if (hit) return { entry: hit.instanceId };
@@ -960,13 +967,11 @@ export function engine(canvas) {
     }
     return result;
   }
+  let hover;
   function highlight(entry) {
-    if (
-      marker.visible !== !!entry ||
-      (entry && !marker.position.equals(V(...entry.point)))
-    )
-      lens.refresh();
-    marker.visible = !!entry;
+    if (entry !== hover) lens.refresh();
+    hover = entry;
+    stations.mark(entry);
     if (entry) marker.position.set(...entry.point);
   }
   let lift;
@@ -1012,6 +1017,8 @@ export function engine(canvas) {
     const distance = Math.hypot(camera.position.y, camera.position.z);
     glass.opacity = 0.025 + 0.095 * T.MathUtils.smoothstep(distance, 1, 9);
     gates.animate(time);
+    const docked = stations.tick(camera, time);
+    marker.visible = !!hover && !docked;
     lens.render(time, progress, plane, clip, pixelDensity(), software);
   }
   return {
@@ -1037,6 +1044,9 @@ export function engine(canvas) {
     compose,
     outline,
     install,
+    dock(entry, instant) {
+      stations.show(entry, instant);
+    },
     pick,
     highlight,
     frame,

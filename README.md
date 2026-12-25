@@ -18,6 +18,10 @@ Drag to orbit. Pinch or scroll to zoom. Right-drag or use two fingers to pan. Us
 
 After you pause typing for 220 ms, the model updates the scene and inspector. Run plays the forward pass. **Fly through** follows a camera path along the token lanes. Drag in the scene to take back control or scrub the playback bar to hold a stage. Select **Model → Rendering** to override adaptive resolution with Performance or Cinematic mode. The loop button feeds each sample back. Tour captions use the current prompt and weights. Optional narration uses the browser's speech synthesis service when available.
 
+### Find a station
+
+A colored diamond marks a catalog entry. Select it or use **Search atlas** to approach the labeled bank. The amber outline marks the open record. The plate shows its district number, year and a short name. Full names and all original record fields stay in the side panel. Click another plate to follow it. On a narrow screen the camera centers the selected plate. Brackets and gamepad bumpers move between entries while a record is open.
+
 ### Position and normalization
 
 Select **Position** to compare the RoPE dials, sinusoidal offsets and no positional encoding. Click a dial to inspect the token and angle. At **Normalization**, switch between RMSNorm and LayerNorm. Pick any of the 16 channels to follow the raw input through centering, scaling and the normalized output. The channel and block selectors update both the readout and the 3D view.
@@ -107,6 +111,7 @@ node tests/training.cjs
 node tests/residual.cjs
 node tests/continuity.cjs
 node tests/ports.cjs
+node tests/faces.cjs
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local
 DETAIL=flight/4/2 DENSE=1 node tests/profile.cjs http://localhost:8080/ dense
 FULL=1 TRIALS=3 node tests/timing.cjs

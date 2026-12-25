@@ -254,3 +254,30 @@ For isolated inspection, set `DETAIL=flight/4/2` on the profile command. Add `DE
 | Raised, 16 | Fold zoom | 60 | 14.6 | 22973 | 7.06 |
 
 The 16-token desktop sample scaled to 697 × 435 during movement. The five-token run used 788 × 492. This change in resolution helps maintain frame cadence. It does not indicate that the denser mask is cheaper to draw.
+
+## Catalog stations in front and behind the machine
+
+The 256 markers are grouped into contiguous banks beside their components. The camera approaches rear racks from behind, avoiding the crossing beams. The selected rack gains a labeled face and an instanced frame. A shared 1024² texture is populated for one bank at a time and adds 4 MiB plus mipmaps after the first visit. Each coordinate is checked against rendered pixels and control bounds as well as the picking ray. These checks cover the selected station at 1360 × 850 and 344 × 790. At phone width, neighboring labels can extend beyond the viewport.
+
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 28.53 |
+| Desktop zoom | 58 | 11.3 | 17967 | 7 |
+| Desktop inside | 60 | 15 | 20203 | 9 |
+| Fold overview | 60 | 2 | 2 | 10.1 |
+| Fold zoom | 60 | 10.9 | 15907 | 5.06 |
+| Fold inside | 60.1 | 16 | 17381 | 7.06 |
+
+The additional profile compares `DETAIL=node/attention-gqa` before and after, starting from a fresh load. The camera direction and the visible scene differ between the two builds. The old view could put machinery in front of the selected marker.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Previous, 5 | Desktop detail | 59.9 | 2 | 2 | 28.53 |
+| Previous, 5 | Desktop zoom | 60.1 | 11.9 | 4055 | 7 |
+| Previous, 5 | Fold detail | 60.2 | 2 | 2 | 10.1 |
+| Previous, 5 | Fold zoom | 60 | 12.2 | 4351 | 5.06 |
+| Name plates, 5 | Desktop detail | 60 | 2 | 2 | 32.53 |
+| Name plates, 5 | Desktop zoom | 59.9 | 11.3 | 6964 | 11 |
+| Name plates, 5 | Fold detail | 59.9 | 2 | 2 | 14.1 |
+| Name plates, 5 | Fold zoom | 59.9 | 12.2 | 5593 | 9.06 |

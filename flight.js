@@ -1,3 +1,4 @@
+import { stationCamera } from "./station-camera.mjs";
 import { trainer } from "./training.mjs";
 import { trainingControls } from "./coach.js";
 import { tracking } from "./ride.js";
@@ -80,6 +81,7 @@ function beginRide() {
     return;
   }
   close();
+  world.dock(null);
   run();
   duration = 16500;
   bank = -1;
@@ -446,6 +448,7 @@ const shots = [
 function go(i, instant = false, position = null, offset = null) {
   finishRide();
   selected = i;
+  if (!current) world.dock(null, instant);
   manualView = false;
   world.outline();
   $("#prediction").hidden = i !== 8 || !!current;
@@ -1040,10 +1043,9 @@ function search(stage = -1) {
   };
 }
 function focusNode(entry, instant = false) {
-  const center = V(...entry.point);
-  if (innerWidth > 760) center.x += 0.85;
-  else center.y -= 0.77;
-  world.fly(center, V(-0.7, 0.68, 4.1), instant);
+  const view = stationCamera(entry, innerWidth, innerHeight);
+  world.dock(entry, instant);
+  world.fly(V(...view.target), V(...view.offset), instant);
   world.highlight(entry);
 }
 const switches = {
