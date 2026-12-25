@@ -1,3 +1,4 @@
+import { bypassShader } from "./junctions.mjs";
 import { releaseGraphics } from "./recovery.js";
 import { reflection } from "./mirror.mjs";
 import { airPass, lightPass, filmPass } from "./illumination.js";
@@ -46,6 +47,7 @@ export function optics(
     pixel: { value: new T.Vector2() },
     clock: { value: 0 },
     sweep: { value: -60 },
+    addAt: { value: -100 },
     plane: { value: 0 },
     eye: { value: camera.matrixWorld },
     projectInv: { value: camera.projectionMatrixInverse },
@@ -154,7 +156,8 @@ return factor*(1.-focal.y*(1.-local)*.95);}
     depthWrite: false,
     depthTest: false,
     blending: T.AdditiveBlending,
-    vertexShader: `uniform float clock,sweep,plane;uniform vec2 resolution;attribute vec4 path;attribute vec3 tint;attribute vec3 edge;uniform vec3 selection,rise,focal;uniform float rowScope;varying vec3 color;
+    vertexShader: `${bypassShader}
+uniform float clock,sweep,plane,addAt;uniform vec2 resolution;attribute vec4 path;attribute vec3 tint;attribute vec3 edge;uniform vec3 selection,rise,focal;uniform float rowScope;varying vec3 color;
  void main(){
  vec3 p=position;float phase=fract(clock*path.z+path.w);
  if(path.x==9.){
@@ -191,17 +194,35 @@ return factor*(1.-focal.y*(1.-local)*.95);}
  else if(path.x==0.){p.x=-14.+phase*28.;p.y+=.08*sin(6.28*phase+path.w);}
  else if(path.x==1.){p.x+=.08*sin(phase*3.14159);p.z=mix(position.z,path.y,phase);p.y+=sin(phase*3.14159)*(1.5+abs(path.y-position.z)*.75);}
  else if(path.x==2.){p.y+=phase*path.y;}
- else if(path.x==4.){p.x=-12.+phase*24.;p.y+=.04+.16*sin(phase*37.699);p.z*=2.6+1.64*pow(abs(sin(phase*18.84956)),2.);}
+ else if(path.x==4.){
+   phase=fract(clock*path.z+position.x-.034*path.y*path.y);
+   p=bypassPoint(phase,position.y,position.z);
+ }
+ else if(path.x==-5.) phase=.5;
+ else if(path.x==-6.){
+   float s=smoothstep(0.,1.,phase);
+   p=vec3(position.x-.56*(1.-s),.237+path.y*(.554-.18*phase*phase*phase),mix(position.y*3.32,position.z,2.*phase-phase*phase));
+ }
  else if(path.x==5.){p.x+=edge.y*(1.-phase);p.z=-7.1+4.4*phase;p.y=4.09-3.39*phase+(5.04+.61*path.y)*sin(pow(phase,1.7)*3.14159265);}
  else if(path.x==3.){p.y+=2.*phase;}
  float wake=exp(-abs(sweep-p.x))*step(abs(p.z-plane),6.);
  color=tint*(.58+1.8*wake)*(.5+.5*sin(3.14159*phase));
  if(path.x>=7.)color*=2.4*focal.y;else if(focal.z!=4.)color*=1.-.92*focal.y;
  if(path.x==6.)color*=1.8;
+ if(path.x==4.){
+   float core=1.-path.y;
+   color=mix(tint,vec3(.94,1.,1.),.29*core*core)*core*(.86+wake)*
+     smoothstep(0.,.04,min(phase,1.-phase))*(1.-.92*focal.y);
+ }
+ if(path.x==-5.){
+   // Active additions respond to the final token's actual update RMS.
+   float lit=1.-step(.01,abs(addAt-position.x));
+   color=tint*(.28+lit*(1.+4.*path.y/(.5+path.y)))*(1.-.92*focal.y);
+ }
  if(edge.x<1.&&path.x<7.)color*=1.-.8*smoothstep(0.,3.12,max(max(rise.x,rise.y),rise.z));
  vec4 eye=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*eye;
- gl_PointSize=clamp((path.x==3.? .12:path.x==7.?path.y:.50)*resolution.y/max(.1,-eye.z),1.,85.);
+ gl_PointSize=clamp((path.x==3.? .12:path.x==7.?path.y:path.x==-5.?1.23:path.x==4.? .69-.29*path.y:.50)*resolution.y/max(.1,-eye.z),1.,85.);
  }`,
     fragmentShader: `uniform sampler2D depthMap;uniform vec2 resolution;varying vec3 color;
  void main(){
@@ -355,6 +376,10 @@ return factor*(1.-focal.y*(1.-local)*.95);}
     const sweep = progress == null ? -50 : -14 + progress * 28;
     uniforms.sweep.value = sweep;
     uniforms.plane.value = plane;
+    uniforms.addAt.value =
+      trace && !trace.step.source && trace.step.section === "Residual"
+        ? trace.step.x
+        : -100;
     if (
       changed ||
       dirty ||

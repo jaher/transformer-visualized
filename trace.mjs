@@ -1,3 +1,4 @@
+import { additions } from "./junctions.mjs";
 // One itinerary drives both the progress strip and the travelling vectors.
 // Only the spatial position interpolates. Values always come from the
 // completed operation, including the actual, possibly quantized, KV read.
@@ -71,7 +72,7 @@ export function sequence(model, source = false) {
       "Output projection · C1 " + last.attention[0].toFixed(4),
     );
     block(
-      2.69,
+      additions.self,
       "Residual",
       "Residual",
       by("selfResidual"),
@@ -93,7 +94,7 @@ export function sequence(model, source = false) {
         "Source · " + memberships(last.cross.heads[0].weights),
       );
       block(
-        3.15,
+        additions.cross,
         "Residual",
         "Residual",
         by("residual"),
@@ -117,7 +118,7 @@ export function sequence(model, source = false) {
         (last.routing.length > 1 ? " · Expert " + (last.expert + 1) : ""),
     );
     block(
-      6.22,
+      additions.mlp,
       "Residual",
       "Residual",
       by("output"),

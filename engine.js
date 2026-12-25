@@ -1,3 +1,4 @@
+import { bypass } from "./bypass.js";
 import { railLift } from "./head-view.mjs";
 import { facade } from "./facade.js";
 import { locator } from "./map.js";
@@ -452,24 +453,7 @@ export function engine(canvas) {
         }
       }
     }
-    // Two illuminated skip paths wrap each attention and MLP chamber.
-    for (let side of [-1, 1])
-      for (let lane = 0; lane < 4; lane++) {
-        const curve = (t) =>
-          V(
-            -12 + 24 * t,
-            0.04 + lane * 0.11 + 0.16 * sin(t * PI * 12),
-            side * (2.6 + 1.64 * Math.pow(sin(t * PI * 6), 2)),
-          );
-        path(
-          curve,
-          168,
-          lane === 1 ? 0.058 : 0.032,
-          lane === 1 ? "#bafff5" : mint,
-        );
-        for (let k = 0; k < 15; k++)
-          seed(0, lane * 0.11, side, 4, 0, 0.12 + lane * 0.008, mint);
-      }
+    bypass(model, { box, led, path, seed, zone });
     base(-12.6, 4.4, mint);
     arch(-10.75, mint);
     // The input floats over a powered platen. The opening stays clear
@@ -581,7 +565,6 @@ export function engine(canvas) {
           : "SwiGLU",
       );
       zone("Residual", l, x + 1.7, 0, 0, 2.94, 0.82, 6.3);
-      zone("Residual", l, x + 2, 0.15, 3.89, 4, 0.84, 0.55);
       zone(
         "Attention",
         l,

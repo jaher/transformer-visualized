@@ -238,7 +238,7 @@ export function ribbons(selection, rise, rowScope, software) {
         if (d2 > radius * radius) continue;
         const dist = d2 / (depth * depth);
         if (dist >= minDistance) continue;
-        result = bridge;
+        result = bridge.segments ? bridge.segments[i] : bridge;
         minDistance = dist;
       }
     }

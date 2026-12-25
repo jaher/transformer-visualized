@@ -986,3 +986,33 @@ The 43.1 FPS desktop zoom result was lower than the preceding 57.4 FPS, so a sec
 | Share view | 57.02, 52.84, 57.03 | 57.02 | 100.00, 183.40, 100.00 | 16.80, 16.80, 16.80 |
 
 The repeated medians differed by 0.31 FPS. Both builds had occasional long frames during zoom. The longest lasted 183.4 ms on the new build, well above the 16.7 ms frame budget.
+
+## Residual junctions on both sides of the decoder
+
+Six additions in a decoder pass and nine in a combined pass now sit on the bypass paths at their actual positions in the timeline. The new geometry shares the existing light, metal, ribbon and particle passes. The display brightness of each active contact depends on the RMS of the final token's update. The numerical check covers 3,840 additions, including 1,913 in which the largest absolute change was negative. The GPU and pointer checks include clicks from both sides and from upstream strands.
+
+The previous section covers the original bypass during ordinary flight. Here are the same decoder views with the new junctions.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 30.39 |
+| Desktop zoom | 59.9 | 9.7 | 10519 | 8.62 |
+| Desktop inside | 59 | 18 | 18172 | 12.62 |
+| Fold overview | 59.9 | 2 | 2 | 11.56 |
+| Fold zoom | 57.4 | 10.3 | 10045 | 6.47 |
+| Fold inside | 59 | 19 | 13367 | 10.47 |
+
+For a close view of the neighboring self and cross-attention additions, both builds target (−6.73, 0.25, 3.83) from an offset of (0, 0.46, 4.71) in encoder–decoder mode.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Original, 3 + 5 | Desktop detail | 60 | 2 | 2 | 30.39 |
+| Original, 3 + 5 | Desktop zoom | 59.6 | 9.2 | 9906 | 8.62 |
+| Original, 3 + 5 | Fold detail | 60 | 2 | 2 | 11.56 |
+| Original, 3 + 5 | Fold zoom | 60 | 9.7 | 5739 | 6.47 |
+| Residual junctions, 3 + 5 | Desktop detail | 59.2 | 2 | 2 | 30.39 |
+| Residual junctions, 3 + 5 | Desktop zoom | 55.7 | 9.4 | 10445 | 8.62 |
+| Residual junctions, 3 + 5 | Fold detail | 60 | 2 | 2 | 11.56 |
+| Residual junctions, 3 + 5 | Fold zoom | 60 | 9.7 | 5926 | 6.47 |
+
+In these single samples the CPU rasterizer held 59 FPS during both interior flights. The new contacts increased the triangle count on a close approach by 539 on desktop and 187 on fold. Desktop zoom at this angle missed the 60 FPS target. The 43.1 to 59.9 change at the default angle includes the outlier discussed above and should not be attributed to the new geometry.

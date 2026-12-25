@@ -83,6 +83,8 @@ Select **Position** to compare the RoPE dials, sinusoidal offsets and no positio
 
 ### Trace the residual stream
 
+Follow the four cyan strands on either side of the decoder to the illuminated **+** contacts. Amber marks self-attention, rose marks cross-attention and violet marks the feed-forward network. During playback the active contact brightens with the RMS of the update for the final token. Click a strand or a contact to open the receiving sum and inspect the channel with the largest absolute change. Both banks show the same values. The four strands trace the route of the full 16-channel stream.
+
 In [Residual](https://jaher.github.io/transformer-visualized/#flight/6/2), pick a numbered contact to track one of 16 channels. At each junction the bright line reaches the updated value. The incoming branch starts at the prior value on the same vertical scale. The inspector shows each addition on the chosen token. Encoder–decoder mode inserts a cross-attention junction between self-attention and the MLP.
 
 ### Follow the feed-forward path
@@ -212,6 +214,7 @@ node tests/mirror.cjs
 node tests/source-ride.cjs
 node tests/composer.cjs
 node tests/share.cjs
+node tests/river.cjs
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
 SOURCE=16 DENSE=1 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ long
 node tests/throughput.cjs http://localhost:8080/
