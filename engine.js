@@ -1,3 +1,4 @@
+import { railLift } from "./head-view.mjs";
 import { facade } from "./facade.js";
 import { locator } from "./map.js";
 import { density } from "./resolution.mjs";
@@ -1067,7 +1068,7 @@ export function engine(canvas) {
     if (layer >= 0)
       destination.setComponent(
         layer,
-        innerWidth / innerHeight < 0.76 ? 7.81 : 3.12,
+        railLift(innerWidth / innerHeight < 0.76),
       );
     if (instant || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       lift = null;

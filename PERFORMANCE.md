@@ -572,3 +572,33 @@ On the standard inside segment the desktop submitted 18,656 triangles, down from
 | Fold overview | 60.2 | 2 | 2 | 10.1 |
 | Fold zoom | 58 | 12.1 | 17611 | 5.06 |
 | Fold inside | 58.7 | 18 | 14294 | 7.86 |
+
+## Attention heads and shared records
+
+The attention camera now fits the arc envelope, Q/K/V rails, illuminated KV groups and live mask together. The angle is constant across a mask change. Prompt length changes refit the camera after an inspection tap and preserve a manually adjusted view. The head controls include the grouping selector at 320 and 344 pixels.
+
+An initial probe used 220 head, bank and mask checks. The regression suite checks 210 positions across five viewport sizes and 96 full-precision inspector components against the decoder. These points include the center of each grouping and all four head ports across one, five and sixteen tokens. On a long prompt, individual mask cells on a phone are still small. The matrix in the tensor inspector remains available for selection.
+
+Both detail runs used block two at the trained five-token prompt. The new banks use the existing mesh, lettering and particle batches. The camera now shows a larger region. Fold zoom submits about 1,900 additional triangles, with no regression in its measured cadence.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Lower rails, 5 | Desktop detail | 59.9 | 3 | 2 | 30.53 |
+| Lower rails, 5 | Desktop zoom | 58.4 | 14.2 | 15060 | 9 |
+| Lower rails, 5 | Fold detail | 59.9 | 3 | 2 | 12.1 |
+| Lower rails, 5 | Fold zoom | 59.9 | 14.9 | 15114 | 7.06 |
+| Raised groups, 5 | Desktop detail | 60.2 | 3 | 2 | 30.53 |
+| Raised groups, 5 | Desktop zoom | 59 | 13.7 | 14482 | 9 |
+| Raised groups, 5 | Fold detail | 60 | 3 | 2 | 12.1 |
+| Raised groups, 5 | Fold zoom | 60 | 15 | 16983 | 7.06 |
+
+Standard route with the same input
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 28.53 |
+| Desktop zoom | 59.6 | 10.2 | 15235 | 7 |
+| Desktop inside | 58 | 17 | 18407 | 10 |
+| Fold overview | 60 | 2 | 2 | 10.1 |
+| Fold zoom | 58 | 11.9 | 17326 | 5.06 |
+| Fold inside | 60 | 18 | 14741 | 8.06 |

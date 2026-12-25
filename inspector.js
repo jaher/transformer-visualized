@@ -207,6 +207,23 @@ export function inspect(
       a = row.heads[j];
     const x = k ? model.layers[k - 1].rows[i].output : model.input[i];
     const norm = model.cfg.norm;
+    const groupInfo = () => {
+      if (cache[i].latent)
+        return "One latent vector is shared by H1, H2, H3 and H4. Each head reconstructs its own key and value.";
+      const members = row.heads.flatMap((other, index) =>
+        other.group === a.group ? ["H" + (index + 1)] : [],
+      );
+      return (
+        "Head " +
+        (j + 1) +
+        " reads KV group " +
+        (a.group + 1) +
+        (members.length === 1
+          ? " exclusively"
+          : ", shared by " + members.join(" + ")) +
+        "."
+      );
+    };
     let html = "";
     switch (s.value) {
       case "Encoder":
@@ -481,13 +498,10 @@ export function inspect(
           " B used · " +
           (store.bytes - store.count * store.stride) +
           " B padding</dd><dd>" +
+          groupInfo() +
           (cache[i].latent
-            ? "All four heads reconstruct keys and values from one latent vector."
-            : "Head " +
-              (j + 1) +
-              " reads KV group " +
-              (a.group + 1) +
-              ". Blue lamps show keys and violet lamps show values.") +
+            ? " Amber lamps show the latent channels."
+            : " Blue lamps show keys and violet lamps show values.") +
           " Each lamp gets brighter with magnitude.</dd>";
         if (store.header)
           html +=
@@ -516,9 +530,12 @@ export function inspect(
           model.cfg.attention +
           " · " +
           model.cfg.mask +
-          " · KV group " +
-          (g + 1) +
+          (cache[i].latent
+            ? " · H" + (j + 1) + " reconstruction"
+            : " · KV group " + (g + 1)) +
           "</dt><dd>" +
+          groupInfo() +
+          "</dd><dd>" +
           model.reuse +
           " cached prefix tokens reused</dd>" +
           (model.cfg.position === "RoPE"

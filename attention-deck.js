@@ -1,3 +1,5 @@
+import { deck } from "./head-view.mjs";
+import { sharing } from "./sharing.js";
 import * as T from "three";
 const v = (...p) => new T.Vector3(...p);
 const dark = "#0c1932",
@@ -9,17 +11,12 @@ const xy = (d) => -1.08 + 0.72 * d;
 
 // The rails sit at the actual arc endpoints. Their token pitch is the
 // pitch of the input lanes, and their scalar lights read the chosen head.
-export function attentionDeck(
-  model,
-  l,
-  { box, hit, beam, packet },
-  plaque,
-  selection,
-) {
+export function attentionDeck(model, l, tools, plaque, selection) {
+  const { box, hit, beam, packet } = tools;
   const { rows, cache } = model.layers[l];
   const n = rows.length;
-  const pitch = Math.min(0.94, 6 / n),
-    span = n * pitch;
+  const narrow = innerWidth / innerHeight < 0.76;
+  const { pitch, len, span, size, center, panelX, mid } = deck(n, narrow);
   const solo = Math.floor((selection.x - 1) / 4) === l;
   const head = solo ? (selection.x - 1) % 4 : 0;
   const query =
@@ -27,7 +24,7 @@ export function attentionDeck(
   const key = solo && selection.z >= 0 ? selection.z : -1;
   const tone = tones[head];
   const group = rows[query].heads[head].group;
-  const len = Math.max(span, 2);
+
   for (let h = 0; h < 4; h++) {
     const ax = xy(h),
       on = !solo || h === head;
@@ -45,7 +42,7 @@ export function attentionDeck(
         0.42,
       );
     box(ax, -0.309, len * 0.5 + 0.017, 0.691, 0.44, 0.115, dark);
-    plaque("H" + (h + 1), c, ax, -0.299, len * 0.5 + 0.08, 0.601, 0.257);
+    box(ax, -0.31, len * 0.5 + 0.08, 0.432, 0.092, 0.027, c, true);
     hit(
       ax,
       -0.31,
@@ -129,7 +126,13 @@ export function attentionDeck(
         token: i,
         head,
         caption:
-          "Q" + (i + 1) + " · " + model.tokens[i] + " · KV " + (group + 1),
+          "Q" +
+          (i + 1) +
+          " · " +
+          model.tokens[i] +
+          (cache[i].latent
+            ? " · Latent → H" + (head + 1)
+            : " · KV " + (group + 1)),
       },
       z,
       width,
@@ -146,14 +149,20 @@ export function attentionDeck(
       0.191,
       "left",
     );
+  sharing(
+    model,
+    l,
+    head,
+    key >= 0 ? key : query,
+    solo,
+    tools,
+    plaque,
+    tones,
+    span,
+  );
   // The mask is a separate lit surface alongside the raised token bank.
   // Masked entries have exactly zero softmax mass.
-  const narrow = innerWidth / innerHeight < 0.76;
-  const size = narrow ? Math.min(2.94, 2.22 + 0.095 * n) : n > 9 ? 2.74 : 2.36;
-  const center = narrow ? 0.816 : len * 0.5 + size * 0.5 + 0.53;
-  const panelX = narrow ? -2.63 : -0.37,
-    mid = narrow ? -size * 0.5 - 1.44 : 1.64,
-    step = size / n;
+  const step = size / n;
   for (const side of [-1, 1]) {
     const z = center + side * (size * 0.5 + 0.046);
     box(panelX + 0.09, mid, z, 0.316, size + 0.176, 0.075, steel);
@@ -169,7 +178,24 @@ export function attentionDeck(
     size + 0.246,
     steel,
   );
-  const title = "H" + (head + 1) + "   " + model.cfg.mask.toUpperCase();
+  hit(
+    panelX,
+    mid + size * 0.5 + 0.214,
+    0.21,
+    0.45,
+    {
+      section: "Attention",
+      l,
+      token: query,
+      head,
+      maskSwitch: true,
+      caption:
+        "Switch to " + (model.cfg.mask === "Causal" ? "Window 4" : "Causal"),
+    },
+    center,
+    size + 0.246,
+  );
+  const title = "H" + (head + 1) + "   " + model.cfg.mask.toUpperCase() + "  ⇄";
   plaque(
     title,
     tone,
@@ -195,7 +221,7 @@ export function attentionDeck(
       const z = center + side * size * 0.395;
       beam(
         v(panelX + 0.018, mid + size * 0.5, z),
-        v(-1.4, -0.725, z),
+        v(-1.4, -2.26, z),
         0.091,
         steel,
         false,

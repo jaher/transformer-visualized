@@ -27,7 +27,7 @@ require("./district.cjs")("4/2", async ({ p, proof, target, fold, index }) => {
   assert((await p.innerText("#edge")).includes("masked to −∞"));
   await p.click("#close");
   await p.waitForTimeout(330);
-  await target("Q2 · future · KV 2", [375, 584, 512, 610, 4]);
+  await target("Q2 · future · KV 2", [425, 568, 420, 510, 4]);
   assert.equal(await index("token"), 1);
   assert((await p.innerText("#data")).includes("KV GROUP 2"));
   await p.click("#close");

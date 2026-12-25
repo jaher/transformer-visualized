@@ -1324,9 +1324,22 @@ footer:has(#gatebar:not([hidden])):has(#scrub[hidden]) #readout {
   order: -1;
 }
 @media (max-width: 558px) {
-  #deck-mask,
-  #deck-attention {
+  #deck-mask {
     display: none;
+  }
+  #headbar button {
+    min-width: clamp(30px, 9.4vw, 40px);
+    padding: 0 3px;
+  }
+  #headbar select {
+    font-size: 11px;
+    padding: 0 2px;
+  }
+  #rowScope {
+    width: 85px;
+  }
+  #deck-attention {
+    width: 54px;
   }
 }
 

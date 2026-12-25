@@ -1,3 +1,4 @@
+import { headView } from "./head-view.mjs";
 import { skylineCamera } from "./tower.mjs";
 import { compare } from "./checkpoint.js";
 import { returnTime } from "./feedback.js";
@@ -387,9 +388,8 @@ function updateMeta() {
     $("#meta").textContent += " · " + model.lesson.steps + " SGD";
 }
 let manualView = false;
-world.controls.addEventListener("start", () => {
-  manualView = true;
-});
+// OrbitControls starts on pointerdown even for an ordinary tap. Only
+// an actual camera move should disable prompt-length framing.
 let bank = -1,
   solo = -1;
 function selectHead(head) {
@@ -717,38 +717,12 @@ function go(i, instant = false, position = null, offset = null, view = null) {
   }
   switchesForStage();
   if (elevated) {
-    const n = model.tokens.length,
-      span = (n - 1) * Math.min(0.94, 6 / n);
-    const extra = Math.max(0, span - 3.76);
-    const zoom = Math.min(1, 0.802 + 0.072 * span) + extra * 0.068;
-    position = V(
-      -7.97 + 7 * layer,
-      4.92 + 0.37 * extra - 0.18 * Math.max(0, 3.76 - span),
-      1.12,
-    );
-    offset = V(-11.9, 3.75, 5.9).multiplyScalar(
-      zoom *
-        Math.max(
-          1,
-          ((1.016 + 0.046 * extra) * innerHeight) / (innerWidth - 56),
-          Math.min(1.31, 742 / innerHeight),
-        ),
-    );
-    if (innerWidth / innerHeight < 0.76) {
-      position = V(
-        -7.97 + 7 * layer,
-        8.18 + 0.28 * extra - (n === 1 ? 1.42 : 0),
-        0.06,
-      );
-      offset = V(-14.22, 3.84, 4.18).multiplyScalar(
-        Math.max(
-          1.48,
-          1.612 * Math.pow(790 / innerHeight, 0.69),
-          (0.717 * innerHeight) / innerWidth,
-        ) *
-          ((n === 1 ? 0.81 : 0.97) + extra * 0.069),
-      );
-    }
+    ({ position, offset } = headView(
+      model.tokens.length,
+      layer,
+      innerWidth,
+      innerHeight,
+    ));
     if (start === null) $("#readout").hidden = true;
   }
   if (i === 8 && !position) {
@@ -1511,6 +1485,7 @@ canvas.addEventListener("pointerdown", (e) => {
   multitouch = pointers.size > 1;
   down = [e.clientX, e.clientY];
   if (multitouch || e.button !== 0) {
+    if (multitouch) manualView = true;
     if (ride.active()) finishRide();
     pressedPacket = null;
     return;
@@ -1521,6 +1496,7 @@ canvas.addEventListener("pointerdown", (e) => {
 canvas.addEventListener(
   "wheel",
   () => {
+    manualView = true;
     if (ride.active()) finishRide();
   },
   { passive: true },
@@ -1548,6 +1524,13 @@ canvas.addEventListener("click", () => {
     entry = entries[hit?.entry];
   $("#tip").hidden = true;
   pressedPacket = null;
+  if (hit?.maskSwitch) {
+    close();
+    const mode = $("#deck-mask");
+    mode.value = cfg.mask === "Causal" ? "Window 4" : "Causal";
+    mode.dispatchEvent(new Event("change"));
+    return;
+  }
   if (hit?.receipt) {
     showSample();
     return;
@@ -1583,6 +1566,7 @@ canvas.addEventListener("pointermove", (e) => {
     down &&
     Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6
   ) {
+    manualView = true;
     down = null;
     pressedPacket = null;
     if (ride.active()) finishRide();
@@ -1594,19 +1578,20 @@ canvas.addEventListener("pointermove", (e) => {
   canvas.style.cursor = hit ? "pointer" : "";
   $("#tip").hidden = !hit;
   if (hit) {
-    $("#tip").textContent = hit.receipt
-      ? hit.caption
-      : hit.section === "Output"
-        ? hit.caption + " · logit " + model.ranking[hit.rank].logit.toFixed(3)
-        : hit.packet
-          ? hit.caption + " · Freeze"
-          : entry
-            ? entry.raw.name
-            : (hit.caption || hit.section) +
-              " · Inspect " +
-              (hit.section === "Input"
-                ? "token " + (hit.token + 1)
-                : "block " + (hit.l + 1));
+    $("#tip").textContent =
+      hit.receipt || hit.maskSwitch
+        ? hit.caption
+        : hit.section === "Output"
+          ? hit.caption + " · logit " + model.ranking[hit.rank].logit.toFixed(3)
+          : hit.packet
+            ? hit.caption + " · Freeze"
+            : entry
+              ? entry.raw.name
+              : (hit.caption || hit.section) +
+                " · Inspect " +
+                (hit.section === "Input"
+                  ? "token " + (hit.token + 1)
+                  : "block " + (hit.l + 1));
     $("#tip").toggleAttribute(
       "data-tower",
       hit.section === "Output" && selected === 8,

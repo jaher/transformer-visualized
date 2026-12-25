@@ -76,10 +76,10 @@ float spot(vec3 p){
    float activeHead=smoothstep(0.,3.12,rise[i]);
    float center=-7.97+7.*float(i);
    float y=p.y-max(0.,rise[i]-3.12);
-   float selected=(1.-smoothstep(1.79,1.99,abs(p.x-center)))*smoothstep(2.68,3.04,y)*(1.-smoothstep(3.03,3.4,abs(p.z)));
+   float selected=(1.-smoothstep(1.79,1.99,abs(p.x-center)))*smoothstep(1.18,1.41,y)*(1.-smoothstep(3.03,3.4,abs(p.z)));
    float maskPlate=(1.-smoothstep(.57,.86,abs(p.x-center+.37)))*smoothstep(3.1,3.51,y)*smoothstep(.65,1.02,p.z)*(1.-smoothstep(6.28,6.56,p.z));
-   float foldMask=(1.-smoothstep(.31,.42,abs(p.x-center+2.63)))*smoothstep(-1.48,-1.23,y)*(1.-smoothstep(2.89,3.13,y))*(1.-smoothstep(1.62,1.73,abs(p.z-.816)));
-   selected=max(selected,mix(maskPlate,foldMask,smoothstep(3.12,4.85,rise[i])));
+   float foldMask=(1.-smoothstep(.31,.42,abs(p.x-center+2.63)))*smoothstep(-2.93,-2.61,y)*(1.-smoothstep(2.89,3.13,y))*(1.-smoothstep(1.62,1.73,abs(p.z-.816)));
+   selected=max(selected,mix(maskPlate,foldMask,smoothstep(5.64,7.52,rise[i])));
    factor*=1.-activeHead*(1.-selected)*.94;
  }
 if(focal.z==4.||focal.y==0.)return factor;

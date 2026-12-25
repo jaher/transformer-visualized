@@ -71,7 +71,9 @@ At [Feed-forward](https://jaher.github.io/transformer-visualized/#flight/7/2), c
 
 Select **Attention** to raise that block’s four heads. Choose H1 through H4 to follow one head, or All to compare. Wider, brighter ribbons carry more probability. A pulse moves from each contributing value toward its query. Point at a ribbon to see the two tokens and weight, then click it to select the same pair in the inspector. In the matrix, rows are queries and columns are keys. Rose cells have zero probability. Select a cell to inspect its dot product, scaling, mask and weighted value. Changing the block in this view also moves the camera.
 
-The raised rails follow the token sequence. The three rows of lights under each word show the magnitudes of its four Q, K and V components for the selected head, using H1 in the All view. The key and value come from that head’s KV group. Click a token face to inspect its signed vectors. For short prompts, the softmax plate prints rounded percentages. On longer prompts hover a cell or tap it to read the weight. The plate moves below the rails on tall displays. The grouping and mask controls also live under Model on small screens.
+The raised rails follow the token sequence. The three rows of lights under each word show the magnitudes of its four Q, K and V components for the selected head, using H1 in the All view. The key and value come from that head’s KV group. Click a token face to inspect its signed vectors. For short prompts, the softmax plate prints rounded percentages. On longer prompts hover a cell or tap it to read the weight. The plate moves below the rails on tall displays. Select the plate title to switch between the causal mask and the last four positions. Both options also appear in Model.
+
+Change **MHA** in the head controls to rewire the four head ports below the rails. MHA stores a separate key and value for each head. GQA shares the first pair between H1 and H2 and the second between H3 and H4. MQA uses one pair for all four. In MLA, the amber bank stores one latent vector and each head reconstructs a distinct pair. The bank shows the selected key or, by default, the final token. Select a head or bank to inspect its actual values.
 
 The **Visible queries** selector in the head controls switches between All queries and Last query. Model → Attention beams also offers Auto. Auto draws the final query above eight tokens to keep the long prompt legible. The full causal matrix stays in the scene and inspector. Choosing another heatmap row reveals that query’s paths.
 
@@ -168,6 +170,7 @@ node tests/map.cjs
 node tests/return.cjs
 node tests/checkpoint.cjs
 node tests/skyline.cjs
+node tests/sharing.cjs
 SAMPLE=1 node tests/profile.cjs http://localhost:8080/ sample
 CHECKPOINT=Initial RIDE=1 node tests/profile.cjs http://localhost:8080/ initial
 HD=1 DPR=2 RIDE=1 node tests/profile.cjs http://localhost:8080/ high-density
