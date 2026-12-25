@@ -24,6 +24,7 @@ export function navigation(world, actions) {
   addEventListener("keyup", (e) => pressed.delete(e.key.toLowerCase()));
   addEventListener("blur", () => pressed.clear());
   const map = document.querySelector("#mini");
+  const panel = document.querySelector("aside");
   const cursor = document.querySelector("#cursor");
   map.onclick = (e) => {
     const r = map.getBoundingClientRect();
@@ -78,6 +79,9 @@ export function navigation(world, actions) {
       }
       controls.update();
     }
+    const moved = !!(x || z || y || yaw || pitch);
+    if (document.body.classList.contains("riding") || !panel.hidden)
+      return moved;
     const t = controls.target;
     lastYaw =
       (Math.atan2(camera.position.x - t.x, camera.position.z - t.z) * 180) /
@@ -92,7 +96,7 @@ export function navigation(world, actions) {
       ")";
     if (cursor.getAttribute("transform") !== transform)
       cursor.setAttribute("transform", transform);
-    return !!(x || z || y || yaw || pitch);
+    return moved;
   }
   return tick;
 }

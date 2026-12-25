@@ -800,6 +800,11 @@ let presented = false,
 let lastCheck = 0,
   last = performance.now(),
   count = 0;
+// Keep the frequently updated HUD out of layout while a pass is moving.
+const progressBar = $("#progress div"),
+  scrubber = $("#scrub"),
+  callouts = $("#labels");
+let displayedFraction = -1;
 function tick(time) {
   if (move(time)) {
     manualView = true;
@@ -814,9 +819,11 @@ function tick(time) {
   if (model.encoder && start !== null && elapsed < prefill) {
     encoding = true;
     p = Math.max(0, elapsed / prefill);
-    $("#phase").textContent =
-      "Encoder · block " + Math.min(3, 1 + Math.floor(p * 3));
-    $("#readout").textContent = model.encoder.tokens.join(" · ");
+    const phase = "Encoder · block " + Math.min(3, 1 + Math.floor(p * 3));
+    if ($("#phase").textContent !== phase) {
+      $("#phase").textContent = phase;
+      $("#readout").textContent = model.encoder.tokens.join(" · ");
+    }
   } else if (start !== null) {
     p = Math.max(0, (elapsed - prefill) / duration);
     // Hold the input as the camera moves to the token lanes.
@@ -888,23 +895,31 @@ function tick(time) {
   }
   const fraction =
     start !== null ? Math.max(0, elapsed / (duration + prefill)) : p;
-  $("#progress div").style.width =
-    Math.min(100, Math.max(0, fraction * 100)) + "%";
-  if (start !== null)
-    $("#scrub").value = Math.min(999, Math.round(fraction * 1000));
+  const shown = Math.min(1, Math.max(0, fraction ?? 0));
+  if (shown !== displayedFraction) {
+    displayedFraction = shown;
+    progressBar.style.transform = "scaleX(" + shown + ")";
+    if (start !== null) {
+      const step = Math.min(999, Math.round(shown * 1000));
+      if (
+        pausedAt !== null ||
+        scrubber.matches(":hover,:focus") ||
+        Math.abs(step - scrubber.valueAsNumber) >= 10
+      )
+        scrubber.value = step;
+    }
+  }
   world.compose(!$("aside").hidden && !current, time);
   world.frame(time, p, encoding ? -11 : 0);
-  updateLabels();
-  if (
+  const wantCallouts =
     !current &&
     !tour.active() &&
     start === null &&
     $("aside").hidden &&
     selected === 0 &&
-    !model.encoder
-  )
-    $("#labels").hidden = false;
-  else $("#labels").hidden = true;
+    !model.encoder;
+  if (callouts.hidden === wantCallouts) callouts.hidden = !wantCallouts;
+  if (wantCallouts) updateLabels();
   if (
     !current &&
     start === null &&

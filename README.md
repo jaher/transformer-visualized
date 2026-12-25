@@ -103,6 +103,7 @@ node tests/vault.cjs
 node tests/precision.cjs
 node tests/training.cjs
 node tests/residual.cjs
+node tests/continuity.cjs
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local
 FULL=1 TRIALS=3 node tests/timing.cjs
 ```

@@ -202,3 +202,21 @@ The 16 paths use the instrument’s existing batches. A point shader moves the p
 | Fold overview | 60.2 | 2 | 2 | 10.1 |
 | Fold zoom | 60 | 10.4 | 14942 | 5.06 |
 | Fold inside | 60 | 16 | 17364 | 5.06 |
+
+## Moving preview and camera stops
+
+For larger software-rendered frames, the automatic preset now presents the preview directly at the motion resolution. It avoids one full-screen copy. On the desktop test the moving drawing buffer is 788 × 492, composited to 1360 × 850. Particles are also softer in motion. At a stop, two views of the same pose blend for 210 ms. A further camera move or scene update discards the held view. The hold texture occupies about 1.48 MiB for that short transition.
+
+On the first 8.1 seconds of a flight, two control runs at 9836370 measured 55.66 and 55.18 FPS with 28 and 30 frame intervals above 24 ms. Direct presentation plus reduced HUD reads reached 58.89 and 57.90 FPS. Skipping the hidden minimap as well gave 59.01 FPS twice, with 3 and 5 intervals above 24 ms. The 95th percentile fell from 33.3 ms to 16.7–16.8 ms. Chromium layout events dropped from 460 and 456 to 63 per run. Independent full flights with the first two optimizations averaged 59.8 and 59.9 FPS including the exit. Initial startup, manual orbit and instrument rebuilds are separate workloads.
+
+The stationary refinement test samples 22 real frames with a controlled clock after jumping to the residual view. It checks for a return to full drawing-buffer dimensions and rejects an abrupt single-frame change. The largest mean 8-bit channel change fell from 4.00 to 1.02 in a desktop capture.
+
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 28.53 |
+| Desktop zoom | 59.3 | 10.8 | 16871 | 7 |
+| Desktop inside | 60.1 | 15 | 19997 | 7 |
+| Fold overview | 59.9 | 2 | 2 | 10.1 |
+| Fold zoom | 60 | 10.5 | 15211 | 5.06 |
+| Fold inside | 59.2 | 16 | 17295 | 5.06 |

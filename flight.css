@@ -235,6 +235,9 @@ input {
 }
 #progress div {
   height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
   background: var(--mint);
   box-shadow: 0 0 9px var(--mint);
 }
@@ -938,7 +941,7 @@ body.riding #camera {
   height: 14px;
   margin: 0;
   accent-color: var(--mint);
-  opacity: 0.03;
+  opacity: 0;
   cursor: ew-resize;
 }
 #scrub:hover,

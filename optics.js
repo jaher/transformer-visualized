@@ -16,7 +16,10 @@ export function optics(
   });
   const glow = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
   const film = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
+  const hold = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
   const uniforms = {
+    held: { value: film.texture },
+    blend: { value: 1 },
     source: { value: view.texture },
     rowScope,
     focal: { value: focal },
@@ -128,8 +131,11 @@ return factor*(1.-focal.y*(1.-local)*.95);}
  }`);
   preview.frustumCulled = bright.frustumCulled = lens.frustumCulled = false;
   const playback = pass(`
+ uniform sampler2D held;
+ uniform float blend;
  void main(){
  vec3 c=texture2D(still,v).rgb;
+ if(blend<1.)c=mix(texture2D(held,v).rgb,c,blend);
  ${illuminate}
  gl_FragColor=vec4(c,1.);
  }`);
@@ -238,7 +244,35 @@ return factor*(1.-focal.y*(1.-local)*.95);}
     fill(points, seeds);
     dirty = true;
   }
-  function render(time, progress, plane, clip) {
+  const viewport = new T.Vector2();
+  let heldMs = 0,
+    lastMix = 0;
+  function settleFrame(time, changed, shouldBlend) {
+    if (shouldBlend) {
+      // Only blend two images taken from the *same* pose. The panorama
+      // stays registered and foreground particles keep moving independently.
+      const sweep = uniforms.sweep.value;
+      uniforms.sweep.value = -50;
+      hold.setSize(view.width, view.height);
+      renderer.setRenderTarget(hold);
+      renderer.render(preview, camera);
+      renderer.setRenderTarget(null);
+      uniforms.sweep.value = sweep;
+      uniforms.held.value = hold.texture;
+      heldMs = 210;
+      lastMix = time;
+    }
+    if (heldMs > 0) {
+      heldMs = changed ? 0 : Math.max(0, heldMs - Math.min(34, time - lastMix));
+      lastMix = time;
+      uniforms.blend.value = 1 - T.MathUtils.smoothstep(heldMs, 0, 210);
+      if (!heldMs) {
+        uniforms.held.value = film.texture;
+        hold.setSize(1, 1);
+      }
+    }
+  }
+  function render(time, progress, plane, clip, density, software) {
     const changed =
       !prev.equals(camera.matrixWorld) ||
       !priorProjection.equals(camera.projectionMatrix);
@@ -254,8 +288,27 @@ return factor*(1.-focal.y*(1.-local)*.95);}
     previous = time;
     if (changed) settle = time + 160;
     const moving = time < settle;
-    const res = renderer.getDrawingBufferSize(uniforms.resolution.value);
+    renderer.getSize(viewport);
+    const area = viewport.x * viewport.y * density * density;
     const fast = moving && quality < 0.8;
+    const motionScale =
+      adaptive && quality < 0.62
+        ? Math.min(quality, Math.max(0.38, Math.sqrt(motionBudget / area)))
+        : quality;
+    // On large software-rendered frames, present the moving preview
+    // directly and leave bilinear scaling to the browser compositor.
+    const direct = fast && adaptive && software && area > 560000;
+    settleFrame(
+      time,
+      changed || dirty,
+      wasMoving && !moving && quality < 0.8 && !changed && !dirty,
+    );
+    const pixelRatio = direct ? density * motionScale : density;
+    if (renderer.getPixelRatio() !== pixelRatio) {
+      renderer.setPixelRatio(pixelRatio);
+      dirty = true;
+    }
+    const res = renderer.getDrawingBufferSize(uniforms.resolution.value);
     const sweep = progress == null ? -50 : -14 + progress * 28;
     uniforms.sweep.value = sweep;
     uniforms.plane.value = plane;
@@ -265,20 +318,18 @@ return factor*(1.-focal.y*(1.-local)*.95);}
       moving !== wasMoving ||
       (fast && progress != null)
     ) {
-      const motionScale =
-        adaptive && quality < 0.62
-          ? Math.min(
-              quality,
-              Math.max(0.38, Math.sqrt(motionBudget / (res.x * res.y))),
-            )
-          : quality;
       const factor = moving
-        ? motionScale
+        ? direct
+          ? 1
+          : motionScale
         : Math.max(1, Math.min(1.55, Math.sqrt(2600000 / (res.x * res.y))));
       const w = Math.ceil(res.x * factor),
         h = Math.ceil(res.y * factor);
       view.setSize(w, h);
-      film.setSize(Math.min(w, res.x), Math.min(h, res.y));
+      film.setSize(
+        direct ? 1 : Math.min(w, res.x),
+        direct ? 1 : Math.min(h, res.y),
+      );
       glow.setSize(Math.ceil(w / 6), Math.ceil(h / 6));
       uniforms.pixel.value.set(1 / w, 1 / h);
       uniforms.focus.value = camera.position.distanceTo(controls.target);
@@ -287,15 +338,17 @@ return factor*(1.-focal.y*(1.-local)*.95);}
       renderer.render(scene, camera);
       renderer.setRenderTarget(glow);
       renderer.render(bright, camera);
-      renderer.setRenderTarget(film);
-      renderer.render(fast ? preview : lens, camera);
+      if (!direct) {
+        renderer.setRenderTarget(film);
+        renderer.render(fast ? preview : lens, camera);
+      }
       renderer.setRenderTarget(null);
       dirty = false;
       wasMoving = moving;
     }
-    if (fast) uniforms.sweep.value = -50;
+    if (fast && !direct) uniforms.sweep.value = -50;
     uniforms.clock.value = time * 0.001;
-    renderer.render(playback, camera);
+    renderer.render(direct ? preview : playback, camera);
     uniforms.sweep.value = sweep;
     renderer.autoClear = false;
     renderer.render(particles, camera);

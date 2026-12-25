@@ -105,12 +105,15 @@ export function engine(canvas) {
     recompose();
     if (t >= 1) easing = null;
   }
+  function pixelDensity() {
+    return Math.min(1.65, devicePixelRatio) * scale;
+  }
   function resize() {
     const w = innerWidth,
       h = innerHeight;
     camera.aspect = w / h;
     recompose();
-    renderer.setPixelRatio(Math.min(1.65, devicePixelRatio) * scale);
+    renderer.setPixelRatio(pixelDensity());
     renderer.setSize(w, h, false);
   }
   resize();
@@ -1005,7 +1008,7 @@ export function engine(canvas) {
     const distance = Math.hypot(camera.position.y, camera.position.z);
     glass.opacity = 0.025 + 0.095 * T.MathUtils.smoothstep(distance, 1, 9);
     gates.animate(time);
-    lens.render(time, progress, plane, clip);
+    lens.render(time, progress, plane, clip, pixelDensity(), software);
   }
   return {
     interrupt() {
