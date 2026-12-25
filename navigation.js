@@ -77,11 +77,19 @@ export function navigation(world, actions) {
   const panel = document.querySelector("aside");
   const cursor = document.querySelector("#cursor");
   map.onclick = (e) => {
-    const r = map.getBoundingClientRect();
-    actions.jump(
-      ((e.clientX - r.left) / r.width) * 32 - 16,
-      ((e.clientY - r.top) / r.height) * 10 - 5,
-    );
+    if (!e.detail) return actions.map();
+    const r = map.querySelector("svg").getBoundingClientRect();
+    const x = clamp((e.clientX - r.left) / r.width, 0, 1);
+    const y = clamp((e.clientY - r.top) / r.height, 0, 1);
+    const pair = map.classList.contains("pair");
+    const lane = pair
+      ? y < 0.37
+        ? "encoder"
+        : y < 0.6
+          ? "cross"
+          : null
+      : null;
+    actions.jump(x * 32 - 16, (pair ? y * 2 - 1 : y) * 10 - 5, lane);
   };
   const { camera, controls } = world;
   const angle = new Spherical();
@@ -180,7 +188,11 @@ export function navigation(world, actions) {
       "translate(" +
       clamp(80 + t.x * 5, 3, 157) +
       " " +
-      clamp(25 + t.z * 5, 3, 47) +
+      clamp(
+        map.classList.contains("pair") ? 37.5 + t.z * (25 / 11) : 25 + t.z * 5,
+        3,
+        47,
+      ) +
       ") rotate(" +
       -lastYaw +
       ")";

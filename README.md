@@ -89,6 +89,8 @@ The **Visible queries** selector in the head controls switches between All queri
 
 ### Explore both stacks
 
+The minimap changes when you enable both stacks. Use the upper teal row for the encoder, the links between the rows for cross-attention and the lower row for the decoder. Each link opens the corresponding block. On a keyboard, focus the minimap and press Enter to open the flight map. The three floating labels in the overview also take you to the encoder, cross-attention and decoder.
+
 Open [Encoder–decoder](https://jaher.github.io/transformer-visualized/#flight/dual). The raised teal deck carries source words through three encoder blocks. Its self-attention arcs show the first and final queries reading in both directions. Heights of the 32 columns in each expansion bank reflect the magnitudes of the final source token’s gated products. Amber memory towers show the final normalized source records. Each tile on a roof represents one of the 16 components.
 
 Three bridges connect those records to the final target query in each decoder block. Each head has a distinct color. Width and brightness encode the source softmax. The light at each crest marks the strongest source key. Select it, another strand, a source word or a memory tower to inspect the corresponding values. For dense bundles, use the key selector in the close-up.
@@ -191,6 +193,7 @@ node tests/story.cjs
 node tests/tour-tensors.cjs
 node tests/twin.cjs
 node tests/curves.cjs
+node tests/compass.cjs
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
 SOURCE=16 DENSE=1 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ long
 node tests/throughput.cjs http://localhost:8080/

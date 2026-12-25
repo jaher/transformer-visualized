@@ -736,3 +736,29 @@ Decoder-only overview and interior flight, adaptive arcs
 | Fold overview | 60 | 2 | 2 | 10.1 |
 | Fold zoom | 58.7 | 9.7 | 9676 | 5.06 |
 | Fold inside | 57.9 | 18 | 13598 | 8.06 |
+
+## Two-stack navigation
+
+The minimap links to each of the three encoder blocks, the three cross-attention bridges and the three decoder blocks. The labels follow the projected bounds only in the home pose. During camera movement they leave the screen. The new camera fit changes some culling decisions. The dual comparison uses the original source and target lengths in both runs.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Earlier map, 3 + 5 | Desktop detail | 60 | 2 | 2 | 28.53 |
+| Earlier map, 3 + 5 | Desktop zoom | 59.9 | 9.2 | 14949 | 7 |
+| Earlier map, 3 + 5 | Fold detail | 60 | 2 | 2 | 10.1 |
+| Earlier map, 3 + 5 | Fold zoom | 59.6 | 9.8 | 13848 | 5.06 |
+| Two rows, 3 + 5 | Desktop detail | 60 | 2 | 2 | 28.53 |
+| Two rows, 3 + 5 | Desktop zoom | 59.6 | 9.3 | 15005 | 7 |
+| Two rows, 3 + 5 | Fold detail | 59.9 | 2 | 2 | 10.1 |
+| Two rows, 3 + 5 | Fold zoom | 60 | 9.7 | 13742 | 5.06 |
+
+The decoder flight at this revision still dips below 60 FPS. Desktop adaptive resolution fell from 788 × 492 to 709 × 443 inside the machine.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.2 | 2 | 2 | 28.53 |
+| Desktop zoom | 59.6 | 9.2 | 10268 | 7 |
+| Desktop inside | 58.6 | 17 | 17554 | 9.43 |
+| Fold overview | 60 | 2 | 2 | 10.1 |
+| Fold zoom | 58.3 | 9.7 | 9625 | 5.06 |
+| Fold inside | 57.5 | 18 | 13551 | 8.06 |

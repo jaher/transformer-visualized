@@ -23,23 +23,30 @@ export function twinView(w, h) {
   const short = h < 465;
   const top = short
     ? 67
-    : h <= 620
-      ? w < 600
-        ? 128
-        : 88
-      : w < 1000
-        ? 0.12 * h + 93
-        : 99;
-  const bottom = h - (short ? 96 : w < 761 ? 0.02 * h + 104 : 0.04 * h + 115);
-  const left = w >= 1170 ? 171 : w <= 600 ? 32 : 58;
+    : h <= 600 && w <= 560
+      ? 164
+      : h <= 620
+        ? 132
+        : w < 840
+          ? Math.max(0.12 * h + 151, 193)
+          : w < 1170
+            ? 140
+            : 103;
+  const lower = w < 761 ? 0.02 * h + 104 : 0.04 * h + 115;
+  const bottom = h - (short ? 96 : lower + (portrait && h > 620 ? 54 : 0));
+  const left = w >= 1170 ? 171 : w > 850 ? 156 : w <= 600 ? 32 : 58;
   const rightEdge = w - (w <= 760 ? 43 : 77);
-  return fitSubject(
-    center,
-    points,
-    normal,
-    w,
-    h,
-    { left, rightEdge, top, bottom },
-    32,
-  );
+  const envelope = points.map((p) => p.clone().add(center));
+  return {
+    envelope,
+    ...fitSubject(
+      center,
+      points,
+      normal,
+      w,
+      h,
+      { left, rightEdge, top, bottom },
+      32,
+    ),
+  };
 }

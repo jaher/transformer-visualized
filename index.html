@@ -15,7 +15,7 @@
     </script>
     <title>Transformer Atlas</title>
     <link rel="icon" href="assets/logo.svg" />
-    <link rel="stylesheet" href="flight.css?v=curve2" />
+    <link rel="stylesheet" href="flight.css?v=twinatlas1" />
   </head>
   <body>
     <canvas
@@ -80,6 +80,13 @@
       ><button id="help" aria-label="Controls">?</button>
     </div>
     <div id="labels"></div>
+    <div id="twins" hidden>
+      <button data-route="encoder" style="--tone: #62ffe4">Encoder</button>
+      <button data-route="decoder" style="--tone: #b7b0ff">Decoder</button>
+      <button data-route="cross" style="--tone: #ffc66b">
+        Cross-attention
+      </button>
+    </div>
     <div id="tip" hidden></div>
     <button
       id="mini"
@@ -93,14 +100,35 @@
             <path fill="#ab86ec" d="M20 0h4v34h-4zM26 2h6v30h-6z" />
           </g>
         </defs>
-        <g stroke="none" opacity=".69">
-          <rect fill="#52ead9" x="7" y="12" width="14" height="26" rx="2" />
-          <use href="#bank" x="31" y="8" />
-          <use href="#bank" x="66" y="8" />
-          <use href="#bank" x="101" y="8" />
-          <rect fill="#ffc969" x="140" y="8" width="17" height="34" rx="2" />
+        <g id="mapLane">
+          <g stroke="none" opacity=".69">
+            <rect fill="#52ead9" x="7" y="12" width="14" height="26" rx="2" />
+            <use href="#bank" x="31" y="8" />
+            <use href="#bank" x="66" y="8" />
+            <use href="#bank" x="101" y="8" />
+            <rect fill="#ffc969" x="140" y="8" width="17" height="34" rx="2" />
+          </g>
+          <path stroke="#90fff3" d="M6 25h148" stroke-width=".8" />
         </g>
-        <path stroke="#90fff3" d="M6 25h148" stroke-width=".8" />
+        <g id="mapTwin" stroke="none">
+          <use href="#mapLane" transform="translate(0 25) scale(1 .5)" />
+          <g fill="#52ead9" opacity=".92">
+            <rect x="7" y="4" width="14" height="15" rx="2" />
+            <path
+              d="M28 3h6v17h-6zM36 5h11v13H36zM49 3h8v17h-8z"
+              id="sourceBlock"
+            />
+            <use href="#sourceBlock" x="35" />
+            <use href="#sourceBlock" x="70" />
+          </g>
+          <path fill="#fac369" d="M134 4h17v16h-17z" />
+          <path
+            fill="none"
+            stroke="#fac369"
+            stroke-width="2.2"
+            d="M142 20v4H40v6m35 0v-6m35 0v-6"
+          />
+        </g>
         <g id="cursor" stroke="#071223" fill="white">
           <path d="M0 -8 6 6 0 3 -6 6Z" />
         </g>
@@ -237,6 +265,6 @@
         ><button class="primary" id="run"><i data-icon="play"></i>Run</button>
       </form>
     </footer>
-    <script type="module" src="assets/flight.js?v=curve2"></script>
+    <script type="module" src="assets/flight.js?v=twinatlas1"></script>
   </body>
 </html>

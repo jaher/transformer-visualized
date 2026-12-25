@@ -1,3 +1,4 @@
+import { twinMarkers } from "./markers.js";
 import { twinView } from "./duplex.mjs";
 import { tourView } from "./tour-view.js";
 import { headView } from "./head-view.mjs";
@@ -288,6 +289,14 @@ function build(previous, full = false) {
   syncScope();
   leaders();
   $("#sourceNav").hidden = !model.encoder;
+  const mini = $("#mini");
+  mini.classList.toggle("pair", !!model.encoder);
+  mini.setAttribute(
+    "aria-label",
+    model.encoder
+      ? "Minimap. Encoder above, cross-attention between stacks and decoder below. Enter opens the flight map."
+      : "Minimap. Choose a location in the decoder. Enter opens the flight map.",
+  );
   memory();
   switchesForStage();
   if (!$("aside").hidden && $("#compare")) refreshComparison();
@@ -1177,9 +1186,13 @@ function stepStage(delta) {
   if (tour.active()) tour.step(delta);
   else navigate((selected + delta + stages.length) % stages.length);
 }
-function jump(x, z) {
+function jump(x, z, lane) {
   close();
   const block = Math.min(2, Math.max(0, Math.floor((x + 10) / 7)));
+  if (model.encoder && lane) {
+    showBank(lane, false, block);
+    return;
+  }
   const stage =
     x < -11
       ? 1
@@ -1255,6 +1268,10 @@ screenCanvas.addEventListener("webglcontextrestored", () => {
   restoring = true;
   lostAt = null;
   presented = submitted = false;
+});
+const markerView = twinMarkers(world.camera, (part) => {
+  if (part === "decoder") navigate(4);
+  else showBank(part);
 });
 let displayedFraction = -1;
 function tick(time) {
@@ -1340,9 +1357,11 @@ function tick(time) {
     start === null &&
     $("aside").hidden &&
     selected === 0 &&
-    !model.encoder;
-  if (callouts.hidden === wantCallouts) callouts.hidden = !wantCallouts;
-  if (wantCallouts) updateLabels();
+    !bridgeView;
+  markerView(wantCallouts && !!model.encoder && !manualView && !destinations);
+  const single = wantCallouts && !model.encoder;
+  if (callouts.hidden === single) callouts.hidden = !single;
+  if (single) updateLabels();
   if (
     !current &&
     start === null &&
