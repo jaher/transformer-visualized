@@ -1,7 +1,15 @@
 import * as T from "three";
 // The machine and lens use a common depth buffer. A stationary camera can
 // reuse both, while token packets keep their own time and depth tests.
-export function optics(renderer, scene, camera, controls, selection, rise) {
+export function optics(
+  renderer,
+  scene,
+  camera,
+  controls,
+  selection,
+  rise,
+  rowScope,
+) {
   const view = new T.WebGLRenderTarget(1, 1, {
     depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
   });
@@ -9,6 +17,7 @@ export function optics(renderer, scene, camera, controls, selection, rise) {
   const film = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
   const uniforms = {
     source: { value: view.texture },
+    rowScope,
     rise: { value: rise },
     selection: { value: selection },
     depthMap: { value: view.depthTexture },
@@ -127,12 +136,15 @@ return factor;}
     depthWrite: false,
     depthTest: false,
     blending: T.AdditiveBlending,
-    vertexShader: `uniform float clock,sweep,plane;uniform vec2 resolution;attribute vec4 path;attribute vec3 tint;attribute vec3 edge;uniform vec3 selection,rise;varying vec3 color;
+    vertexShader: `uniform float clock,sweep,plane;uniform vec2 resolution;attribute vec4 path;attribute vec3 tint;attribute vec3 edge;uniform vec3 selection,rise;uniform float rowScope;varying vec3 color;
  void main(){
  vec3 p=position;float phase=fract(clock*path.z+path.w);
  if(edge.x>0.){
    int bank=int(floor((edge.x-1.)/4.));
    bool solo=selection.x>0.&&int(floor((selection.x-1.)/4.))==bank;
+   if(path.x==1. && rowScope>=0. && edge.y!=rowScope && !(selection.x==edge.x && selection.y==edge.y)){
+     gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;
+   }
    if(solo&&(selection.x!=edge.x||(path.x==1.&&selection.y>=0.&&selection.y!=edge.y)||(path.x==1.&&selection.z>=0.&&selection.z!=edge.z))){
      gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;
    }
@@ -167,12 +179,15 @@ return factor;}
   let dirty = true,
     settle = 0,
     wasMoving = false,
+    motionBudget = Infinity,
     quality = 1,
     adaptive = true,
     previous = 0,
     slow = 0;
   const prev = new T.Matrix4();
-  function load(seeds) {
+  function load(seeds, tokens) {
+    // Extra token geometry reduces the fill budget on software WebGL only.
+    motionBudget = 420000 - Math.max(0, tokens - 8) * 14500;
     points.dispose();
     for (const [key, size, offset] of [
       ["position", 3, 0],
@@ -214,8 +229,15 @@ return factor;}
       moving !== wasMoving ||
       (fast && progress != null)
     ) {
+      const motionScale =
+        adaptive && quality < 0.62
+          ? Math.min(
+              quality,
+              Math.max(0.38, Math.sqrt(motionBudget / (res.x * res.y))),
+            )
+          : quality;
       const factor = moving
-        ? quality
+        ? motionScale
         : Math.max(1, Math.min(1.55, Math.sqrt(2600000 / (res.x * res.y))));
       const w = Math.ceil(res.x * factor),
         h = Math.ceil(res.y * factor);

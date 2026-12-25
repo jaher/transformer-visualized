@@ -988,7 +988,7 @@ body.riding #camera {
 }
 #headbar[hidden],
 body:has(aside:not([hidden])) #headbar,
-footer:has(#readout:not([hidden])) #headbar {
+footer:has(#scrub:not([hidden])) #headbar {
   display: none;
 }
 .heat button.chosen {
@@ -1127,4 +1127,62 @@ body.riding #prediction {
   #leaders {
     display: none;
   }
+}
+#rowScope {
+  font-size: 12px;
+  padding: 0 7px;
+  height: 33px;
+  order: 2;
+}
+@media (max-width: 460px) {
+  #headbar button {
+    padding: 0 6px;
+    min-width: 35px;
+  }
+  #rowScope {
+    padding: 0 3px;
+    font-size: 11px;
+  }
+}
+@media (max-height: 460px) {
+  #rowScope {
+    height: 26px;
+  }
+}
+#boot {
+  background: #061223e6;
+  padding: 22px 24px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(340px, 90%);
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  line-height: 1.6;
+}
+#boot:before {
+  display: block;
+  content: "";
+  height: 2px;
+  margin-bottom: 15px;
+  background: linear-gradient(90deg, transparent, #60f4d9, transparent) 0%
+    50%/200% 100%;
+  animation: current 1.6s ease-in-out infinite alternate;
+}
+@keyframes current {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #boot:before {
+    animation: none;
+  }
+}
+
+footer:has(#headbar:not([hidden])):has(#scrub[hidden]) #readout {
+  display: none;
 }

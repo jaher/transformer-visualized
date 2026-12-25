@@ -43,7 +43,7 @@ export function clippedBoxes(geometry, parts) {
   };
 }
 
-export function clippedCurves(geometry, parts, rise) {
+export function clippedCurves(geometry, parts, rise, visible) {
   const index = geometry.index.setUsage(T.DynamicDrawUsage);
   const active = index.array.slice();
   index.array = active;
@@ -51,6 +51,7 @@ export function clippedCurves(geometry, parts, rise) {
   return (frustum) => {
     let length = 0;
     for (const part of parts) {
+      if (!visible(part.data)) continue;
       bounds.copy(part.bounds);
       if (part.bank >= 0) bounds.max.y += rise.getComponent(part.bank);
       if (!frustum.intersectsBox(bounds)) continue;

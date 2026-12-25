@@ -105,3 +105,20 @@ The 38.2 FPS interior reading was low enough to warrant repeating the full ride.
 | 3 | 56.4 | 57.7 | 60.0 | 58.7 | 16.8 | 66.7 |
 
 Run `FULL=1 TRIALS=3 node tests/timing.cjs` for a repeat. Optional flags include `LONG=1` for 16 tokens, `FOLD=1` for 344 × 790, `DPR=3` for a high density screen and `MODE=Performance` to override automatic quality.
+
+## Dense prompts and cold loading
+
+The live FPS counter now begins after the first presented frame. Current desktop startup under SwiftShader is about 1.05 s to the next animation frame. The initial scene shares a lighting shader across the machine and station markers. An unchanged prompt or model keeps its geometry when Run starts.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.2 | 2 | 2 | 28.53 |
+| Desktop zoom | 58.3 | 11.4 | 16737 | 8.49 |
+| Desktop inside | 57 | 16 | 20019 | 8.49 |
+| Fold overview | 59.9 | 2 | 2 | 10.1 |
+| Fold zoom | 58.3 | 11.5 | 17014 | 5.06 |
+| Fold inside | 59.9 | 16 | 17332 | 5.06 |
+
+The 16-token test averaged 42.2 FPS across the approach and interior before the change. Drawing the latest query by default raised this to 52.6. Capping the moving software preview at 304000 pixels at 16 tokens raised the two subsequent tests to 55.8 and 56.5. The cap is 420000 pixels at eight tokens or fewer and scales down linearly between eight and sixteen. The explicit Cinematic mode overrides this preview. Stationary rendering retains supersampling. Selecting All queries renders every connection and can slow the view down again.
+
+A 344 × 790 viewport emulating DPR 3 measured 59.6 FPS across a full ride with no intervals over 50 ms on the five-token prompt. The canvas caps DPR at 1.65.

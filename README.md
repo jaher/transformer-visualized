@@ -16,11 +16,13 @@ Drag to orbit. Pinch or scroll to zoom. Right-drag or use two fingers to pan. Us
 | /, I, T | Search, inspect tensors, start or end a tour |
 | Gamepad | Sticks fly and orbit, triggers change elevation, bumpers step, A inspects, B closes, Y tours, Start resets |
 
-Run plays the forward pass. **Fly through** follows a camera path along the token lanes. Drag in the scene to take back control or scrub the playback bar to hold a stage. Select **Model → Rendering** to override adaptive resolution with Performance or Cinematic mode. The loop button feeds each sample back. Tour captions use the current prompt and weights. Optional narration uses the browser's speech synthesis service when available.
+After you pause typing for 220 ms, the model updates the scene and inspector. Run plays the forward pass. **Fly through** follows a camera path along the token lanes. Drag in the scene to take back control or scrub the playback bar to hold a stage. Select **Model → Rendering** to override adaptive resolution with Performance or Cinematic mode. The loop button feeds each sample back. Tour captions use the current prompt and weights. Optional narration uses the browser's speech synthesis service when available.
 
 ### Read an attention edge
 
 Select **Attention** to raise that block’s four heads. Choose H1 through H4 to follow one head, or All to compare. Wider, brighter ribbons carry more probability. A pulse moves from each contributing value toward its query. Point at a ribbon to see the two tokens and weight, then click it to select the same pair in the inspector. In the matrix, rows are queries and columns are keys. Rose cells have zero probability. Select a cell to inspect its dot product, scaling, mask and weighted value. Changing the block in this view also moves the camera.
+
+The **Visible queries** selector in the head controls switches between All queries and Last query. Model → Attention beams also offers Auto. Auto draws the final query above eight tokens to keep the long prompt legible. The full causal matrix stays in the scene and inspector. Choosing another heatmap row reveals that query’s paths.
 
 ### Follow the output projection
 
@@ -66,6 +68,7 @@ node tests/layout.cjs
 node tests/ride.cjs
 node tests/beams.cjs
 node tests/output.cjs
+node tests/dense.cjs
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local
 FULL=1 TRIALS=3 node tests/timing.cjs
 ```

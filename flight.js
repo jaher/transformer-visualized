@@ -62,7 +62,8 @@ const cfg = { ...defaults },
 const ride = tracking(world);
 let duration = 8000,
   pausedAt = null,
-  quality = "Auto";
+  quality = "Auto",
+  scope = "Auto";
 function finishRide() {
   ride.end();
   document.body.classList.remove("riding");
@@ -87,6 +88,7 @@ function beginRide() {
   $("#ride").setAttribute("aria-pressed", "true");
 }
 $("#ride").onclick = beginRide;
+$("#rowScope").onchange = setScope;
 let model,
   start = null,
   selected = 0,
@@ -122,8 +124,12 @@ function emit() {
     .join("   ·   ");
   $("#readout").hidden = false;
 }
+let pendingPrompt;
 prompt.addEventListener("input", () => {
   if (start !== null) stop();
+  if (tour.active()) tour.end();
+  clearTimeout(pendingPrompt);
+  pendingPrompt = setTimeout(() => build(model), 220);
   $("#readout").hidden = true;
   $("#phase").textContent = "●  Ready for input";
 });
@@ -164,13 +170,32 @@ $("#temperature").oninput = (e) => {
   Object.assign(model, distribution(model, cfg.temperature));
   leaders();
   cancelAnimationFrame(rescale);
-  rescale = requestAnimationFrame(() => world.build(model));
+  rescale = requestAnimationFrame(() => {
+    rescale = 0;
+    world.build(model);
+  });
 };
 function build(previous) {
-  activePrompt = prompt.value.trim();
-  cancelAnimationFrame(rescale);
-  model = decode(activePrompt, cfg, previous);
-  world.build(model);
+  clearTimeout(pendingPrompt);
+  const next = prompt.value.trim();
+  if (
+    !model ||
+    next !== activePrompt ||
+    JSON.stringify(cfg) !== JSON.stringify(model.cfg)
+  ) {
+    activePrompt = next;
+    cancelAnimationFrame(rescale);
+    rescale = 0;
+    const before = model?.tokens.length;
+    model = decode(activePrompt, cfg, previous);
+    world.build(model);
+    if (bank >= 0 && before !== model.tokens.length && !manualView) {
+      const head = solo;
+      go(4, false, V(-8 + bank * 7, 0, 0));
+      selectHead(head);
+    }
+  }
+  syncScope();
   leaders();
   $("#sourceNav").hidden = !model.encoder;
   memory();
@@ -185,6 +210,23 @@ function build(previous) {
       $("#section").value === "Output" ? $("#candidate")?.selectedIndex : -1,
     );
   updateMeta();
+}
+function latest() {
+  return (
+    scope === "Last query" || (scope === "Auto" && model.tokens.length > 8)
+  );
+}
+function syncScope() {
+  world.scope(latest() ? model.tokens.length - 1 : -1);
+  $("#rowScope").value = latest() ? "Last query" : "All queries";
+  $("#rowScope").title =
+    scope === "Auto" ? "Auto shows the last query above eight tokens" : scope;
+  if ($("#beamScope")) $("#beamScope").value = scope;
+  updateMeta();
+}
+function setScope(e) {
+  scope = e.target.value;
+  syncScope();
 }
 function updateMeta() {
   const count = model.tokens.length;
@@ -211,7 +253,13 @@ function updateMeta() {
             " tokens · " +
             entries.length +
             " entries";
+  if (latest() && (bank >= 0 || !selected))
+    $("#meta").textContent += " · Q" + count;
 }
+let manualView = false;
+world.controls.addEventListener("start", () => {
+  manualView = true;
+});
 let bank = -1,
   solo = -1;
 function selectHead(head) {
@@ -272,6 +320,7 @@ const shots = [
 function go(i, instant = false, position = null, offset = null) {
   finishRide();
   selected = i;
+  manualView = false;
   world.outline();
   $("#prediction").hidden = i !== 8 || !!current;
   const elevated = i === 4 && !current && (position?.z ?? 0) > -4;
@@ -284,7 +333,18 @@ function go(i, instant = false, position = null, offset = null) {
   selectHead(-1);
   world.expand(bank, instant);
   if (elevated) {
-    if (position) position.y = 5.43;
+    const n = model.tokens.length;
+    const span = (n - 1) * Math.min(0.94, 6 / n);
+    const narrow = innerWidth / innerHeight < 0.72;
+    const extra = Math.max(0, span - 3.76);
+    const zoom = Math.max(0.75, Math.min(1, 0.68 + span * 0.1)) + extra * 0.105;
+    position ??= V(-8, 0, 0);
+    position.y =
+      n === 1 ? 4.04 : 5.43 + 0.39 * extra - Math.max(0, 3.76 - span) * 0.28;
+    offset ??= V(...shots[4]).multiplyScalar(
+      narrow ? Math.max(1.4, (0.67 * innerHeight) / innerWidth) : 1,
+    );
+    offset.multiplyScalar(zoom);
     if (start === null) $("#readout").hidden = true;
   }
   if (!i && model.encoder && !position) {
@@ -331,6 +391,7 @@ stages.forEach(([name, x, c], i) => {
   $("#map").append(b);
 });
 function zoom(f) {
+  manualView = true;
   finishRide();
   world.interrupt();
   const t = world.controls.target;
@@ -407,8 +468,10 @@ $("#settings").onclick = () => {
           "</select></label>",
       )
       .join("") +
-      '<label>RENDERING<select id="quality"><option>Auto</option><option>Performance</option><option>Cinematic</option></select></label><div id="sourceForm" hidden><label>Source<input id="sourceText" maxlength="180" aria-label="Source sequence"></label><button id="applySource">Encode source</button><button id="bridge">Cross-attention</button></div><p id="bytes"></p><button id="vault">View KV cache ↗</button><p>Fixed untrained weights. The last 16 tokens are used. MLA demonstrates low-rank KV projection. MoE uses top-1 routing.</p>',
+      '<label>ATTENTION BEAMS<select id="beamScope"><option>Auto</option><option>All queries</option><option>Last query</option></select></label><label>RENDERING<select id="quality"><option>Auto</option><option>Performance</option><option>Cinematic</option></select></label><div id="sourceForm" hidden><label>Source<input id="sourceText" maxlength="180" aria-label="Source sequence"></label><button id="applySource">Encode source</button><button id="bridge">Cross-attention</button></div><p id="bytes"></p><button id="vault">View KV cache ↗</button><p>Fixed untrained weights. The last 16 tokens are used. MLA demonstrates low-rank KV projection. MoE uses top-1 routing. Auto shows the last query’s beams above eight tokens. The mask and inspector keep every query.</p>',
   );
+  $("#beamScope").value = scope;
+  $("#beamScope").onchange = setScope;
   $("#quality").value = quality;
   $("#quality").onchange = (e) => world.quality((quality = e.target.value));
   $("#sourceForm").hidden = !model.encoder;
@@ -421,30 +484,32 @@ $("#settings").onclick = () => {
   $("#bridge").onclick = () => showBank("cross");
   $("#vault").onclick = () => navigate(5);
   memory();
-  document.querySelectorAll("#content select:not(#quality)").forEach(
-    (s) =>
-      (s.onchange = () => {
-        cfg[s.id] = s.value;
-        if (s.id === "architecture") {
-          $("#sourceForm").hidden = cfg.architecture === "Decoder";
-          stop();
-          build();
-          go(0);
-          history.replaceState(
-            null,
-            "",
-            model.encoder ? "#flight/dual" : "#flight/0",
-          );
-          return;
-        }
-        if (start !== null) run();
-        else {
-          build();
-          $("#readout").hidden = true;
-          $("#phase").textContent = "●  Ready for input";
-        }
-      }),
-  );
+  document
+    .querySelectorAll("#content select:not(#quality, #beamScope)")
+    .forEach(
+      (s) =>
+        (s.onchange = () => {
+          cfg[s.id] = s.value;
+          if (s.id === "architecture") {
+            $("#sourceForm").hidden = cfg.architecture === "Decoder";
+            stop();
+            build();
+            go(0);
+            history.replaceState(
+              null,
+              "",
+              model.encoder ? "#flight/dual" : "#flight/0",
+            );
+            return;
+          }
+          if (start !== null) run();
+          else {
+            build();
+            $("#readout").hidden = true;
+            $("#phase").textContent = "●  Ready for input";
+          }
+        }),
+    );
 };
 $("#loop").onclick = () => {
   $("#loop").setAttribute("aria-pressed", String((loop = !loop)));
@@ -557,11 +622,16 @@ window.onresize = () => {
     selectHead(head);
   } else go(selected);
 };
+let presented = false,
+  submitted = false;
 let lastCheck = 0,
   last = performance.now(),
   count = 0;
 function tick(time) {
-  if (move(time)) finishRide();
+  if (move(time)) {
+    manualView = true;
+    finishRide();
+  }
   let p = tour.tick(time),
     encoding = model.encoder && tour.active() && world.controls.target.z < -8;
   const prefill = model.encoder && !model.reuse ? 3200 : 0;
@@ -676,8 +746,18 @@ function tick(time) {
     );
     if (near) location.hash = "node/" + near.id;
   }
-  count++;
-  if (time - last > 1200) {
+  if (!presented && submitted) {
+    // Let the browser present the first WebGL frame before clearing the
+    // loading status. Cold shader setup is separate from the live counter.
+    $("#boot").hidden = true;
+    $("#fps").title =
+      "First frame · " + Math.round(performance.now()) + " ms after navigation";
+    presented = true;
+    last = time;
+    count = 0;
+  } else if (!submitted) submitted = true;
+  else count++;
+  if (presented && time - last > 1200) {
     $("#fps").textContent = Math.round((count * 1000) / (time - last)) + " FPS";
     last = time;
     count = 0;
@@ -1081,7 +1161,8 @@ function updateLabels() {
 // Resolve the initial deep link after the station and control tables exist.
 build();
 route(true);
-$("#boot").hidden = true;
+$("#boot").firstChild.textContent =
+  "Rendering " + entries.length + " stations… ";
 requestAnimationFrame(tick);
 
 function hold() {

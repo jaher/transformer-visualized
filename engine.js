@@ -137,7 +137,16 @@ export function engine(canvas) {
   });
   const rise = new T.Vector3();
   const selection = new T.Vector3(0, -1, -1);
-  const lens = optics(renderer, scene, camera, controls, selection, rise);
+  const rowScope = { value: -1 };
+  const lens = optics(
+    renderer,
+    scene,
+    camera,
+    controls,
+    selection,
+    rise,
+    rowScope,
+  );
   const gl = renderer.getContext(),
     debug = gl.getExtension("WEBGL_debug_renderer_info");
   const software =
@@ -147,7 +156,7 @@ export function engine(canvas) {
     );
   lens.quality(software ? 0.58 : 1);
   let machine;
-  const traces = ribbons(selection, rise);
+  const traces = ribbons(selection, rise, rowScope);
   const mask = masks(selection);
   const { path, line } = traces;
   const labels = lettering(),
@@ -778,7 +787,7 @@ export function engine(canvas) {
       traces.finish(software ? clippers : null),
       mask.build(model),
     );
-    lens.load(seeds);
+    lens.load(seeds, model.tokens.length);
   }
   const pointer = new T.Raycaster();
   const beacons = new T.InstancedMesh(
@@ -848,9 +857,7 @@ export function engine(canvas) {
         ["color", colors],
       ])
         geo.setAttribute(id, new T.Float32BufferAttribute(arr, 3));
-      const mat = beacons.material.clone();
-      mat.vertexColors = true;
-      scene.add(new T.Mesh(geo, mat));
+      scene.add(new T.Mesh(geo, flatSolid));
     } else scene.add(beacons);
     scene.add(rack, marker);
   }
@@ -950,6 +957,11 @@ export function engine(canvas) {
   return {
     interrupt() {
       motion = null;
+    },
+    scope(index) {
+      if (rowScope.value === index) return;
+      rowScope.value = index;
+      lens.refresh();
     },
     expand,
     selectEdge(layer = -1, head = -1, token = -1, key = -1) {

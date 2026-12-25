@@ -3,12 +3,16 @@ import * as T from "three";
 
 // One pair of vertices at each sample, shared by both adjoining spans.
 // A central tangent keeps the screen-facing profile continuous at each joint.
-export function ribbons(selection, rise) {
+export function ribbons(selection, rise, rowScope) {
   const material = new T.ShaderMaterial({
     side: T.DoubleSide,
-    uniforms: { selection: { value: selection }, rise: { value: rise } },
+    uniforms: {
+      rowScope,
+      selection: { value: selection },
+      rise: { value: rise },
+    },
     vertexShader: `
-      uniform vec3 selection,rise;
+      uniform vec3 selection,rise;uniform float rowScope;
       attribute vec3 hue, axis;
       attribute vec4 edge;
       varying vec3 tint;
@@ -18,6 +22,11 @@ export function ribbons(selection, rise) {
         float lateral=abs(edge.x);
         tint=hue;
         span=side;
+        if(rowScope>=0. && edge.y>0. && edge.z!=rowScope &&
+          !(selection.x==edge.y && selection.y==edge.z)){
+          gl_Position=vec4(2.,2.,2.,1.);
+          return;
+        }
         vec3 pos=position;
         if(edge.y!=0.){
           int bank=int(floor((abs(edge.y)-1.)/4.));
@@ -54,6 +63,15 @@ export function ribbons(selection, rise) {
     hues = [],
     edges = [],
     indices = [];
+  function visible(data) {
+    if (!data) return true;
+    const { l, head, token, stem } = data;
+    const selected = Math.floor((selection.x - 1) / 4) === l;
+    if (selected && selection.x !== l * 4 + head + 1) return false;
+    if (stem) return true;
+    const row = selected && selection.y >= 0 ? selection.y : rowScope.value;
+    return row < 0 || token === row;
+  }
   let ranges = [];
   const tangent = new T.Vector3();
   function path(sample, count, width, color, data = null) {
@@ -64,6 +82,7 @@ export function ribbons(selection, rise) {
     ranges.push({
       bounds: new T.Box3().setFromPoints(points).expandByScalar(0.18),
       bank: data?.l ?? -1,
+      data,
       offset: indices.length,
       count: count * 6,
     });
@@ -110,7 +129,7 @@ export function ribbons(selection, rise) {
     if (clippers) {
       for (const r of ranges)
         r.range = geometry.index.array.subarray(r.offset, r.offset + r.count);
-      clippers.push(clippedCurves(geometry, ranges, rise));
+      clippers.push(clippedCurves(geometry, ranges, rise, visible));
     }
     ranges = [];
     geometry.computeBoundingSphere();
@@ -128,13 +147,7 @@ export function ribbons(selection, rise) {
   function intersect(ray, near, far, limit, layer) {
     let best = null;
     for (const { points, width, id, data } of paths) {
-      if (data.l !== layer) continue;
-      if (
-        selection.x > 0 &&
-        Math.floor((selection.x - 1) / 4) === layer &&
-        (id !== selection.x || (selection.y >= 0 && selection.y !== data.token))
-      )
-        continue;
+      if (data.l !== layer || !visible(data)) continue;
       for (let i = 1; i < points.length; i++) {
         const d2 = ray.distanceSqToSegment(points[i - 1], points[i], contact);
         const d = toEye.subVectors(contact, ray.origin).dot(ray.direction);
