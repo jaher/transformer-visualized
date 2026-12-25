@@ -225,7 +225,7 @@ function build(previous) {
                 scalar: $("#scalar").selectedIndex - 1,
                 bit: Number($("#bits")?.dataset.bit ?? -1),
               }
-            : $("#section").value === "Normalization"
+            : ["Normalization", "Residual"].includes($("#section").value)
               ? $("#channel").selectedIndex
               : -1,
     );
@@ -329,7 +329,7 @@ function inspect(model, panel, layer, token, head, section, key = -1) {
         world.selectChannel();
         return;
       }
-      if (l != null && [3, 5, 7, 10].includes(selected) && gateLayer !== l) {
+      if (l != null && [3, 5, 6, 7, 10].includes(selected) && gateLayer !== l) {
         go(selected, false, V(-9.6 + l * 7, 0, 0));
         history.replaceState(null, "", "#flight/" + selected + "/" + (l + 1));
       }
@@ -448,9 +448,18 @@ function go(i, instant = false, position = null, offset = null) {
   selectHead(-1);
   world.expand(bank, instant);
   gateLayer = layer;
-  const instrument = !current && [2, 3, 5, 7, 9, 10].includes(i);
+  const instrument = !current && [2, 3, 5, 6, 7, 9, 10].includes(i);
   world.gates(instrument ? i : 0, layer, instant);
-  if (instrument && i === 9) {
+  if (instrument && i === 6) {
+    position = V(-7.9 + 7 * layer, -1.35, 7.63);
+    offset = V(-4.5, 6.9, 14.3).multiplyScalar(
+      Math.max(
+        1,
+        (1.02 * innerHeight) / innerWidth,
+        Math.min(1.3, 720 / innerHeight),
+      ),
+    );
+  } else if (instrument && i === 9) {
     position = V(2.65, -2.15, 7.45);
     offset = V(-2.62, 8.17, 15.12).multiplyScalar(
       Math.max(
@@ -782,7 +791,7 @@ window.onresize = () => {
     const head = solo;
     go(4, false, V(-8 + bank * 7, 5.43, 0));
     selectHead(head);
-  } else if ([3, 5, 7, 10].includes(selected))
+  } else if ([3, 5, 6, 7, 10].includes(selected))
     go(selected, false, V(-9.6 + gateLayer * 7, 0, 0));
   else go(selected);
 };
@@ -1239,7 +1248,7 @@ $("#inspect").onclick = () => {
   inspect(
     model,
     panel,
-    [3, 5, 7, 10].includes(selected)
+    [3, 5, 6, 7, 10].includes(selected)
       ? gateLayer
       : bank >= 0
         ? bank

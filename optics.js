@@ -55,7 +55,7 @@ float spot(vec3 p){float factor=1.;
 float radius=focal.z==7.?3.52:.34;
 float depth=focal.z==7.?3.19:3.7;
 float local=(1.-smoothstep(radius,radius+.31,abs(p.x-focal.x)))*smoothstep(2.84,3.1,p.y)*(1.-smoothstep(depth,depth+.2,abs(p.z)));
-if(focal.z==5.||focal.z>=9.)local=smoothstep(4.56,5.1,p.z)*(1.-smoothstep(4.8,5.3,abs(p.x-focal.x)))*smoothstep(-4.2,-3.85,p.y);
+if(focal.z==5.||focal.z==6.||focal.z>=9.)local=smoothstep(4.56,5.1,p.z)*(1.-smoothstep(4.8,5.3,abs(p.x-focal.x)))*smoothstep(-4.2,-3.85,p.y);
 return factor*(1.-focal.y*(1.-local)*.95);}
  ${code}`,
       }),
@@ -145,7 +145,12 @@ return factor*(1.-focal.y*(1.-local)*.95);}
     vertexShader: `uniform float clock,sweep,plane;uniform vec2 resolution;attribute vec4 path;attribute vec3 tint;attribute vec3 edge;uniform vec3 selection,rise,focal;uniform float rowScope;varying vec3 color;
  void main(){
  vec3 p=position;float phase=fract(clock*path.z+path.w);
- if(path.x>=7.){p=mix(position,edge,phase);if(path.x==8.)p.y+=2.*path.y*phase*(1.-phase);}
+ if(path.x==9.){
+  float f=phase*path.y;
+  if(f>=1.){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
+  p=mix(position,edge,f);phase=.5;
+ }
+ else if(path.x>=7.){p=mix(position,edge,phase);if(path.x==8.)p.y+=2.*path.y*phase*(1.-phase);}
  else if(edge.x>0.){
    int bank=int(floor((edge.x-1.)/4.));
    bool solo=selection.x>0.&&int(floor((selection.x-1.)/4.))==bank;

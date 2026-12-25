@@ -139,9 +139,12 @@ export function inspect(
   const channel = select(
     "channel",
     Array.from({ length: 16 }, (_, i) => "Channel " + (i + 1)),
-    section === "Normalization" ? Math.max(0, keyIndex) : outputIndex,
+    ["Normalization", "Residual"].includes(section)
+      ? Math.max(0, keyIndex)
+      : outputIndex,
   );
-  if (section === "Output" || section === "Normalization" || ffn) keyIndex = -1;
+  if (["Output", "Normalization", "Residual"].includes(section) || ffn)
+    keyIndex = -1;
   function draw() {
     candidate.hidden = s.value !== "Output";
     outline(s.value === "Output" ? candidate.selectedIndex : -1);
@@ -164,7 +167,8 @@ export function inspect(
       k = l.selectedIndex;
     scalar.hidden = s.value !== "Quantization";
     neuron.hidden = s.value !== "Feed-forward";
-    channel.hidden = neuron.hidden && s.value !== "Normalization";
+    channel.hidden =
+      neuron.hidden && !["Normalization", "Residual"].includes(s.value);
     if (s.value === "Quantization") {
       if (bit >= model.layers[k].store.bits) bit = -1;
       onChannel(k, i, scalar.selectedIndex - 1, bit, s.value);
@@ -447,18 +451,33 @@ export function inspect(
           vector("Concatenate heads · project", row.attention);
         break;
       }
-      case "Residual":
+      case "Residual": {
+        const d = channel.selectedIndex;
+        const add = (a, b, c) =>
+          format(a[d]) + " + (" + format(b[d]) + ") = " + format(c[d]);
         html =
-          vector("x", x) +
-          vector("Attention", row.attention) +
-          vector("x + self-attention", row.selfResidual) +
+          "<dt>Channel " +
+          (d + 1) +
+          ' · residual additions</dt><dd id="residualEquation">Self · ' +
+          add(x, row.attention, row.selfResidual) +
           (row.cross
-            ? vector("Cross update", row.cross.update) +
-              vector("r after cross-attention", row.residual)
+            ? "<br>Cross · " +
+              add(row.selfResidual, row.cross.update, row.residual)
             : "") +
-          vector("MLP", row.down) +
-          vector("y = r + MLP", row.output);
+          "<br>MLP · " +
+          add(row.residual, row.down, row.output) +
+          "</dd><dd>Each strand carries one channel. Height at a junction gives its value on a shared scale. Amber, rose and violet show the attention, cross-attention and feed-forward updates.</dd>" +
+          vector("x", x, d) +
+          vector("Attention", row.attention, d) +
+          vector("x + self-attention", row.selfResidual, d) +
+          (row.cross
+            ? vector("Cross update", row.cross.update, d) +
+              vector("r after cross-attention", row.residual, d)
+            : "") +
+          vector("MLP", row.down, d) +
+          vector("y = r + MLP", row.output, d);
         break;
+      }
       case "Feed-forward": {
         const m = neuron.selectedIndex,
           d = channel.selectedIndex,

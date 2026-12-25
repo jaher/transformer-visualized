@@ -189,3 +189,16 @@ The candidate gradient and new 19 × 16 matrix are computed once per model or tr
 | Fold overview | 59.9 | 2 | 2 | 10.1 |
 | Fold zoom | 58.7 | 10.7 | 15545 | 5.06 |
 | Fold inside | 59.9 | 16 | 17330 | 5.06 |
+
+## Residual channel tracing
+
+The 16 paths use the instrument’s existing batches. A point shader moves the pulse between segments, reusing the stationary color and depth buffers. Segment heights in between operations are interpolated for motion. Only the labeled junctions are tensor values. Cross-attention introduces an additional junction. Channels near the rear can be partially hidden by closer strands, so the front bank provides 16 individual contacts.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.1 | 2 | 2 | 28.53 |
+| Desktop zoom | 58.6 | 12.1 | 18021 | 8.49 |
+| Desktop inside | 56.5 | 16 | 20025 | 8.49 |
+| Fold overview | 60.2 | 2 | 2 | 10.1 |
+| Fold zoom | 60 | 10.4 | 14942 | 5.06 |
+| Fold inside | 60 | 16 | 17364 | 5.06 |

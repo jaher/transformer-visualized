@@ -22,6 +22,10 @@ After you pause typing for 220 ms, the model updates the scene and inspector. Ru
 
 Select **Position** to compare the RoPE dials, sinusoidal offsets and no positional encoding. Click a dial to inspect the token and angle. At **Normalization**, switch between RMSNorm and LayerNorm. Pick any of the 16 channels to follow the raw input through centering, scaling and the normalized output. The channel and block selectors update both the readout and the 3D view.
 
+### Trace the residual stream
+
+In [Residual](https://jaher.github.io/transformer-visualized/#flight/6/2), pick a numbered contact to track one of 16 channels. At each junction the bright line reaches the updated value. The incoming branch starts at the prior value on the same vertical scale. The inspector shows each addition on the chosen token. Encoder–decoder mode inserts a cross-attention junction between self-attention and the MLP.
+
 ### Follow the feed-forward path
 
 At [Feed-forward](https://jaher.github.io/transformer-visualized/#flight/7/2), choose **SwiGLU** or **MoE**. Click one of the 32 Gate, Up or Product towers to follow a neuron, or a Down tower to compare the 32 terms contributing to one of 16 outputs. The white caps and overhead paths mark the selected scalars. A rose base means the value is negative. Each bank scales height to its own peak magnitude. In MoE mode the highest router probability selects one of four experts. That expert’s output is multiplied by its router probability before the residual addition.
@@ -98,6 +102,7 @@ node tests/chamber.cjs
 node tests/vault.cjs
 node tests/precision.cjs
 node tests/training.cjs
+node tests/residual.cjs
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local
 FULL=1 TRIALS=3 node tests/timing.cjs
 ```
