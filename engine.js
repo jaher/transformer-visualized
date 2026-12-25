@@ -198,7 +198,7 @@ export function engine(canvas) {
     rowScope,
     focal,
   );
-  const gates = instruments(scene, lens, focal);
+  const gates = instruments(scene, lens, focal, selection, rise);
   const gl = renderer.getContext(),
     debug = gl.getExtension("WEBGL_debug_renderer_info");
   const software =
@@ -972,7 +972,11 @@ export function engine(canvas) {
   let lift;
   function expand(layer = -1, instant = false) {
     const destination = V();
-    if (layer >= 0) destination.setComponent(layer, 3.12);
+    if (layer >= 0)
+      destination.setComponent(
+        layer,
+        innerWidth / innerHeight < 0.76 ? 7.81 : 3.12,
+      );
     if (instant || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       lift = null;
       rise.copy(destination);
@@ -1027,6 +1031,7 @@ export function engine(canvas) {
       if (selection.x === id && selection.y === token && selection.z === key)
         return;
       selection.set(id, token, key);
+      gates.edge();
       lens.refresh();
     },
     compose,

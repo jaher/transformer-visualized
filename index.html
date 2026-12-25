@@ -15,7 +15,7 @@
     </script>
     <title>Transformer Atlas</title>
     <link rel="icon" href="assets/logo.svg" />
-    <link rel="stylesheet" href="flight.css?v=frame1" />
+    <link rel="stylesheet" href="flight.css?v=ports1" />
   </head>
   <body>
     <canvas
@@ -143,6 +143,16 @@
     <footer>
       <div id="gatebar" aria-label="Stage variants" role="group" hidden></div>
       <div id="headbar" role="group" aria-label="Attention heads" hidden>
+        <select id="deck-attention" aria-label="Attention grouping">
+          <option>MHA</option>
+          <option>GQA</option>
+          <option>MQA</option>
+          <option>MLA</option>
+        </select>
+        <select id="deck-mask" aria-label="Attention mask">
+          <option>Causal</option>
+          <option>Window 4</option>
+        </select>
         <select id="rowScope" aria-label="Visible queries">
           <option>All queries</option>
           <option>Last query</option>
@@ -199,6 +209,6 @@
         ><button class="primary" id="run"><i data-icon="play"></i>Run</button>
       </form>
     </footer>
-    <script type="module" src="assets/flight.js?v=frame1"></script>
+    <script type="module" src="assets/flight.js?v=ports1"></script>
   </body>
 </html>

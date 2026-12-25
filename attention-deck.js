@@ -1,0 +1,276 @@
+import * as T from "three";
+const v = (...p) => new T.Vector3(...p);
+const dark = "#0c1932",
+  steel = "#233b61",
+  edge = "#4d628b",
+  gold = "#ffd18b";
+const tones = ["#50f6e3", "#66bcff", "#c894ff", "#ff84bd"];
+const xy = (d) => -1.08 + 0.72 * d;
+
+// The rails sit at the actual arc endpoints. Their token pitch is the
+// pitch of the input lanes, and their scalar lights read the chosen head.
+export function attentionDeck(
+  model,
+  l,
+  { box, hit, beam, packet },
+  plaque,
+  selection,
+) {
+  const { rows, cache } = model.layers[l];
+  const n = rows.length;
+  const pitch = Math.min(0.94, 6 / n),
+    span = n * pitch;
+  const solo = Math.floor((selection.x - 1) / 4) === l;
+  const head = solo ? (selection.x - 1) % 4 : 0;
+  const query =
+    solo && selection.y >= 0 && selection.y < n ? selection.y : n - 1;
+  const key = solo && selection.z >= 0 ? selection.z : -1;
+  const tone = tones[head];
+  const group = rows[query].heads[head].group;
+  const len = Math.max(span, 2);
+  for (let h = 0; h < 4; h++) {
+    const ax = xy(h),
+      on = !solo || h === head;
+    const c = on ? tones[h] : edge;
+    box(ax, -0.29, 0, 0.645, 0.31, len, steel);
+    box(ax, -0.135, 0, 0.612, 0.063, len, dark);
+    box(ax - 0.302, -0.118, 0, 0.024, 0.019, len, c, true);
+    if (on)
+      packet(
+        v(ax - 0.302, -0.089, -len / 2),
+        v(ax - 0.302, -0.089, len / 2),
+        c,
+        0.43,
+        0.21 * h,
+        0.42,
+      );
+    box(ax, -0.309, len * 0.5 + 0.017, 0.691, 0.44, 0.115, dark);
+    plaque("H" + (h + 1), c, ax, -0.299, len * 0.5 + 0.08, 0.601, 0.257);
+    hit(
+      ax,
+      -0.31,
+      0.66,
+      0.51,
+      {
+        section: "Attention",
+        l,
+        token: query,
+        head: h,
+        caption: "Inspect H" + (h + 1),
+      },
+      len * 0.5,
+      0.28,
+    );
+    for (let i = 0; i < n; i++) {
+      const z = (i - (n - 1) / 2) * pitch;
+      const selected = h === head && (query === i || key === i);
+      const depth = Math.min(0.355, pitch * 0.779);
+      box(ax, -0.079, z, 0.426, 0.079, depth, steel);
+      box(ax, -0.027, z, 0.312, 0.036, 0.67 * depth, selected ? gold : c, true);
+      box(ax, 0, z, 0.193, 0.093, 0.19, selected ? "#e4ffff" : c, true);
+      hit(
+        ax,
+        -0.041,
+        0.43,
+        0.31,
+        {
+          section: "Attention",
+          l,
+          token: i,
+          head: h,
+          caption: "H" + (h + 1) + " · " + model.tokens[i],
+        },
+        z,
+        depth,
+      );
+    }
+  }
+  const front = -1.536;
+  box(front + 0.049, -0.432, 0, 0.168, 0.862, len + 0.12, dark);
+  for (let i = 0; i < n; i++) {
+    const z = (i - (n - 1) / 2) * pitch;
+    const width = n === 1 ? 1.76 : pitch * 0.969;
+    const current = query === i || key === i;
+    const label = Array.from(model.tokens[i]);
+    const text =
+      n > 10
+        ? String(i + 1)
+        : label.length > 12
+          ? label.slice(0, 11).join("") + "…"
+          : model.tokens[i];
+    plaque(
+      text,
+      current ? gold : "#d9eaff",
+      front - 0.044,
+      -0.116,
+      z,
+      width,
+      Math.min(0.245, width * 0.55),
+      "left",
+    );
+    const data = [cache[i].Q[head], cache[i].K[group], cache[i].V[group]];
+    data.forEach((row, b) => {
+      row.forEach((value, d) => {
+        const y = -0.327 - b * 0.193;
+        const dz = z + width * (d - 1.5) * 0.213;
+        const a = 0.24 + 0.74 * Math.abs(Math.tanh(value));
+        const c = new T.Color(tones[b]).multiplyScalar(a);
+        box(front - 0.052, y, dz, 0.043, 0.117, 0.164 * width, c, true);
+      });
+    });
+    hit(
+      front,
+      -0.412,
+      0.176,
+      0.886,
+      {
+        section: "Attention",
+        l,
+        token: i,
+        head,
+        caption:
+          "Q" + (i + 1) + " · " + model.tokens[i] + " · KV " + (group + 1),
+      },
+      z,
+      width,
+    );
+  }
+  for (let band = 0; band < 3; band++)
+    plaque(
+      ["Q", "K", "V"][band],
+      tones[band],
+      front - 0.066,
+      -0.327 - band * 0.193,
+      -len * 0.5 - 0.188,
+      0.261,
+      0.191,
+      "left",
+    );
+  // The mask is a separate lit surface alongside the raised token bank.
+  // Masked entries have exactly zero softmax mass.
+  const narrow = innerWidth / innerHeight < 0.76;
+  const size = narrow ? Math.min(2.94, 2.22 + 0.095 * n) : n > 9 ? 2.74 : 2.36;
+  const center = narrow ? 0.816 : len * 0.5 + size * 0.5 + 0.53;
+  const panelX = narrow ? -2.63 : -0.37,
+    mid = narrow ? -size * 0.5 - 1.44 : 1.64,
+    step = size / n;
+  for (const side of [-1, 1]) {
+    const z = center + side * (size * 0.5 + 0.046);
+    box(panelX + 0.09, mid, z, 0.316, size + 0.176, 0.075, steel);
+    box(panelX - 0.071, mid, z, 0.022, size + 0.112, 0.019, tone, true);
+  }
+  box(panelX + 0.161, mid, center, 0.214, size + 0.105, size + 0.095, dark);
+  box(
+    panelX,
+    mid + size * 0.5 + 0.214,
+    center,
+    0.201,
+    0.421,
+    size + 0.246,
+    steel,
+  );
+  const title = "H" + (head + 1) + "   " + model.cfg.mask.toUpperCase();
+  plaque(
+    title,
+    tone,
+    panelX - 0.111,
+    mid + size * 0.5 + 0.208,
+    center,
+    size + 0.112,
+    0.283,
+    "left",
+  );
+  plaque(
+    n <= 5 ? "SOFTMAX  %" : "P = SOFTMAX",
+    gold,
+    panelX - 0.085,
+    mid - size * 0.5 - 0.193,
+    center,
+    size,
+    0.25,
+    "left",
+  );
+  if (narrow) {
+    for (const side of [-1, 1]) {
+      const z = center + side * size * 0.395;
+      beam(
+        v(panelX + 0.018, mid + size * 0.5, z),
+        v(-1.4, -0.725, z),
+        0.091,
+        steel,
+        false,
+      );
+    }
+  } else {
+    beam(
+      v(panelX, mid - 0.77, center - size * 0.5),
+      v(xy(1), -0.296, len * 0.5),
+      0.047,
+      steel,
+      false,
+    );
+  }
+  rows.forEach(({ heads }, i) =>
+    heads[head].weights.forEach((w, j) => {
+      const y = mid + ((n - 1) * 0.5 - i) * step,
+        z = center + (j - (n - 1) * 0.5) * step;
+      const chosen = i === query && j === key;
+      const strength = 0.078 + 0.81 * w;
+      const c = chosen
+        ? gold
+        : !w
+          ? "#71304e"
+          : new T.Color(tone).multiplyScalar(strength);
+      const height = 0.04 + Math.min(0.234, step) * w;
+      box(
+        panelX - height * 0.5,
+        y,
+        z,
+        height,
+        0.84 * step,
+        0.84 * step,
+        c,
+        true,
+      );
+      if (w && n <= 5) {
+        const value =
+          w < 0.0005 ? "<.1" : (100 * w).toFixed(w > 0.9995 ? 0 : 1);
+        plaque(
+          value,
+          chosen ? gold : "#ebffff",
+          panelX - height - 0.006,
+          y,
+          z,
+          Math.min(1.56, step * 0.755),
+          Math.min(0.64, step * 0.367),
+          "left",
+        );
+      }
+      if (!w && n <= 9) {
+        const k = step * 0.21;
+        beam(
+          v(panelX - height - 0.009, y - k, z - k),
+          v(panelX - height - 0.009, y + k, z + k),
+          step * 0.049,
+          "#d57c99",
+        );
+      }
+      const label =
+        "Q" +
+        (i + 1) +
+        " → K" +
+        (j + 1) +
+        " · " +
+        (w ? (w * 100).toFixed(2) + "%" : "Masked");
+      hit(
+        panelX - height / 2,
+        y,
+        height + 0.058,
+        step,
+        { section: "Attention", l, token: i, key: j, head, caption: label },
+        z,
+        step,
+      );
+    }),
+  );
+}

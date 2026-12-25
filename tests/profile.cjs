@@ -103,7 +103,22 @@ const { chromium } = require("playwright"),
         await p.waitForTimeout(3100);
         console.log(name, mode, await p.evaluate(() => metrics()));
       };
-      await measure("overview");
+      const extra = process.env.DETAIL;
+      if (extra) {
+        await p.evaluate((hash) => {
+          location.hash = hash;
+        }, extra);
+        await p.waitForTimeout(2200);
+        if (process.env.DENSE) {
+          await p.fill(
+            "#prompt",
+            Array.from({ length: 16 }, (_, i) => "t" + (i + 1)).join(" "),
+          );
+          await p.locator("#prompt").blur();
+          await p.waitForTimeout(2250);
+        }
+      }
+      await measure(extra ? "detail" : "overview");
       const prefix = "/tmp/proof/" + (process.argv[3] || "local") + "-" + name;
       await p.screenshot({ path: prefix + ".png" });
       await p.evaluate(() => {
@@ -121,6 +136,7 @@ const { chromium } = require("playwright"),
       });
       await measure("zoom");
       await p.evaluate(() => clearInterval(spin));
+      if (extra) continue;
       await p.click('[title="Attention"]');
       await p.waitForTimeout(1800);
       await p.screenshot({ path: prefix + "-attention.png" });

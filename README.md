@@ -34,6 +34,8 @@ At [Feed-forward](https://jaher.github.io/transformer-visualized/#flight/7/2), c
 
 Select **Attention** to raise that block’s four heads. Choose H1 through H4 to follow one head, or All to compare. Wider, brighter ribbons carry more probability. A pulse moves from each contributing value toward its query. Point at a ribbon to see the two tokens and weight, then click it to select the same pair in the inspector. In the matrix, rows are queries and columns are keys. Rose cells have zero probability. Select a cell to inspect its dot product, scaling, mask and weighted value. Changing the block in this view also moves the camera.
 
+The raised rails follow the token sequence. The three rows of lights under each word show the magnitudes of its four Q, K and V components for the selected head, using H1 in the All view. The key and value come from that head’s KV group. Click a token face to inspect its signed vectors. For short prompts, the softmax plate prints rounded percentages. On longer prompts hover a cell or tap it to read the weight. The plate moves below the rails on tall displays. The grouping and mask controls also live under Model on small screens.
+
 The **Visible queries** selector in the head controls switches between All queries and Last query. Model → Attention beams also offers Auto. Auto draws the final query above eight tokens to keep the long prompt legible. The full causal matrix stays in the scene and inspector. Choosing another heatmap row reveals that query’s paths.
 
 ### Open the KV vault
@@ -104,7 +106,9 @@ node tests/precision.cjs
 node tests/training.cjs
 node tests/residual.cjs
 node tests/continuity.cjs
+node tests/ports.cjs
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local
+DETAIL=flight/4/2 DENSE=1 node tests/profile.cjs http://localhost:8080/ dense
 FULL=1 TRIALS=3 node tests/timing.cjs
 ```
 

@@ -220,3 +220,37 @@ The stationary refinement test samples 22 real frames with a controlled clock af
 | Fold overview | 59.9 | 2 | 2 | 10.1 |
 | Fold zoom | 60 | 10.5 | 15211 | 5.06 |
 | Fold inside | 59.2 | 16 | 17295 | 5.06 |
+
+## Raised attention rails
+
+The 3D mask and token faces share the instrument meshes, a 1024 × 512 lettering atlas and one packet batch. The atlas is allocated on demand and then reused when visiting other instruments. It costs 2 MiB at the base level and remains allocated after leaving the rack. The desktop overview and zoom measurements precede its allocation. The in-flight samples follow the visit to Attention.
+
+The default five-token prompt shows percentages rounded to one decimal place. With more than five tokens the lights retain the full weights and the exact pair is available on inspection. Narrow screens place the grid below the rails. A compacted text label is only a display abbreviation. The model and inspector use the complete string.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 28.53 |
+| Desktop zoom | 57 | 10.9 | 17114 | 7 |
+| Desktop inside | 60.1 | 15 | 20131 | 9 |
+| Fold overview | 60.3 | 2 | 2 | 10.1 |
+| Fold zoom | 60 | 10.7 | 15615 | 5.06 |
+| Fold inside | 58.3 | 16 | 17321 | 7.06 |
+
+For isolated inspection, set `DETAIL=flight/4/2` on the profile command. Add `DENSE=1` for 16 tokens. This measures zoom after the selected instrument is fully deployed. The long prompt uses the automatic last-query filter on the ribbons and computes and draws the entire 16 × 16 mask.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Previous, 5 | Desktop detail | 59.9 | 2 | 2 | 28.53 |
+| Previous, 5 | Desktop zoom | 59.9 | 10.5 | 12548 | 7 |
+| Previous, 5 | Fold detail | 59.9 | 2 | 2 | 10.1 |
+| Previous, 5 | Fold zoom | 60 | 10.8 | 11003 | 5.06 |
+| Raised, 5 | Desktop detail | 59.9 | 3 | 2 | 30.53 |
+| Raised, 5 | Desktop zoom | 59.3 | 13.3 | 14958 | 9 |
+| Raised, 5 | Fold detail | 60 | 3 | 2 | 12.1 |
+| Raised, 5 | Fold zoom | 59.9 | 14 | 15247 | 7.06 |
+| Raised, 16 | Desktop detail | 59.9 | 3 | 2 | 30.53 |
+| Raised, 16 | Desktop zoom | 60 | 13.4 | 21005 | 8.35 |
+| Raised, 16 | Fold detail | 59.9 | 3 | 2 | 12.1 |
+| Raised, 16 | Fold zoom | 60 | 14.6 | 22973 | 7.06 |
+
+The 16-token desktop sample scaled to 697 × 435 during movement. The five-token run used 788 × 492. This change in resolution helps maintain frame cadence. It does not indicate that the denser mask is cheaper to draw.

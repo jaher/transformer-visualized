@@ -52,9 +52,14 @@ float spot(vec3 p){float factor=1.;
  for(int i=0;i<3;i++){
    float activeHead=smoothstep(0.,3.12,rise[i]);
    float center=-7.97+7.*float(i);
-   float selected=(1.-smoothstep(1.31,1.86,abs(p.x-center)))*smoothstep(2.75,3.66,p.y)*(1.-smoothstep(3.,3.5,abs(p.z)));
+   float y=p.y-max(0.,rise[i]-3.12);
+   float selected=(1.-smoothstep(1.79,1.99,abs(p.x-center)))*smoothstep(2.68,3.04,y)*(1.-smoothstep(3.03,3.4,abs(p.z)));
+   float maskPlate=(1.-smoothstep(.57,.86,abs(p.x-center+.37)))*smoothstep(3.1,3.51,y)*smoothstep(.65,1.02,p.z)*(1.-smoothstep(6.28,6.56,p.z));
+   float foldMask=(1.-smoothstep(.31,.42,abs(p.x-center+2.63)))*smoothstep(-1.48,-1.23,y)*(1.-smoothstep(2.89,3.13,y))*(1.-smoothstep(1.62,1.73,abs(p.z-.816)));
+   selected=max(selected,mix(maskPlate,foldMask,smoothstep(3.12,4.85,rise[i])));
    factor*=1.-activeHead*(1.-selected)*.94;
  }
+if(focal.z==4.)return factor;
 float radius=focal.z==7.?3.52:.34;
 float depth=focal.z==7.?3.19:3.7;
 float local=(1.-smoothstep(radius,radius+.31,abs(p.x-focal.x)))*smoothstep(2.84,3.1,p.y)*(1.-smoothstep(depth,depth+.2,abs(p.z)));
@@ -176,9 +181,9 @@ return factor*(1.-focal.y*(1.-local)*.95);}
  else if(path.x==3.){p.y+=2.*phase;}
  float wake=exp(-abs(sweep-p.x))*step(abs(p.z-plane),6.);
  color=tint*(.58+1.8*wake)*(.5+.5*sin(3.14159*phase));
- if(path.x>=7.)color*=2.4*focal.y;else color*=1.-.92*focal.y;
+ if(path.x>=7.)color*=2.4*focal.y;else if(focal.z!=4.)color*=1.-.92*focal.y;
  if(path.x==6.)color*=1.8;
- if(edge.x<1.)color*=1.-.8*smoothstep(0.,3.12,max(max(rise.x,rise.y),rise.z));
+ if(edge.x<1.&&path.x<7.)color*=1.-.8*smoothstep(0.,3.12,max(max(rise.x,rise.y),rise.z));
  vec4 eye=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*eye;
  gl_PointSize=clamp((path.x==3.? .12:path.x==7.?path.y:.50)*resolution.y/max(.1,-eye.z),1.,85.);

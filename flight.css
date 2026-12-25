@@ -1131,7 +1131,7 @@ body.riding #prediction {
     display: none;
   }
 }
-#rowScope {
+#headbar select {
   font-size: 12px;
   padding: 0 7px;
   height: 33px;
@@ -1142,13 +1142,13 @@ body.riding #prediction {
     padding: 0 6px;
     min-width: 35px;
   }
-  #rowScope {
+  #headbar select {
     padding: 0 3px;
     font-size: 11px;
   }
 }
 @media (max-height: 460px) {
-  #rowScope {
+  #headbar select {
     height: 26px;
   }
 }
@@ -1316,4 +1316,14 @@ footer:has(#gatebar:not([hidden])):has(#scrub[hidden]) #readout {
 #learn-reset:disabled {
   opacity: 0.47;
   cursor: default;
+}
+
+#deck-attention {
+  order: -1;
+}
+@media (max-width: 558px) {
+  #deck-mask,
+  #deck-attention {
+    display: none;
+  }
 }

@@ -94,6 +94,14 @@ function beginRide() {
 }
 $("#ride").onclick = beginRide;
 $("#rowScope").onchange = setScope;
+for (const key of ["mask", "attention"]) {
+  const mode = $("#deck-" + key);
+  mode.onchange = () => {
+    cfg[key] = mode.value;
+    build();
+    $("#phase").textContent = mode.value + " active";
+  };
+}
 let model,
   start = null,
   selected = 0,
@@ -237,6 +245,8 @@ function latest() {
   );
 }
 function syncScope() {
+  for (const key of ["mask", "attention"])
+    $("#deck-" + key).value = model.cfg[key];
   world.scope(latest() ? model.tokens.length - 1 : -1);
   $("#rowScope").value = latest() ? "Last query" : "All queries";
   $("#rowScope").title =
@@ -251,6 +261,7 @@ function setScope(e) {
 function updateMeta() {
   const count = model.tokens.length;
   const name = stages[selected][0];
+  const unit = count === 1 ? " token" : " tokens";
   $("#meta").textContent =
     bank >= 0
       ? "Block " +
@@ -259,9 +270,9 @@ function updateMeta() {
         model.cfg.attention +
         " · " +
         count +
-        " tokens"
+        unit
       : selected
-        ? "Decoder / " + name + " · " + count + " tokens"
+        ? "Decoder / " + name + " · " + count + unit
         : model.encoder
           ? "3 + 3 blocks · " +
             model.encoder.tokens.length +
@@ -449,7 +460,7 @@ function go(i, instant = false, position = null, offset = null) {
   world.expand(bank, instant);
   gateLayer = layer;
   const instrument = !current && [2, 3, 5, 6, 7, 9, 10].includes(i);
-  world.gates(instrument ? i : 0, layer, instant);
+  world.gates(instrument || elevated ? i : 0, layer, instant);
   if (instrument && i === 6) {
     position = V(-7.9 + 7 * layer, -1.35, 7.63);
     offset = V(-4.5, 6.9, 14.3).multiplyScalar(
@@ -502,18 +513,38 @@ function go(i, instant = false, position = null, offset = null) {
   }
   switchesForStage();
   if (elevated) {
-    const n = model.tokens.length;
-    const span = (n - 1) * Math.min(0.94, 6 / n);
-    const narrow = innerWidth / innerHeight < 0.72;
+    const n = model.tokens.length,
+      span = (n - 1) * Math.min(0.94, 6 / n);
     const extra = Math.max(0, span - 3.76);
-    const zoom = Math.max(0.75, Math.min(1, 0.68 + span * 0.1)) + extra * 0.105;
-    position ??= V(-8, 0, 0);
-    position.y =
-      n === 1 ? 4.04 : 5.43 + 0.39 * extra - Math.max(0, 3.76 - span) * 0.28;
-    offset ??= V(...shots[4]).multiplyScalar(
-      narrow ? Math.max(1.4, (0.67 * innerHeight) / innerWidth) : 1,
+    const zoom = Math.min(1, 0.802 + 0.072 * span) + extra * 0.068;
+    position = V(
+      -7.97 + 7 * layer,
+      4.92 + 0.37 * extra - 0.18 * Math.max(0, 3.76 - span),
+      1.12,
     );
-    offset.multiplyScalar(zoom);
+    offset = V(-11.9, 3.75, 5.9).multiplyScalar(
+      zoom *
+        Math.max(
+          1,
+          ((1.016 + 0.046 * extra) * innerHeight) / (innerWidth - 56),
+          Math.min(1.31, 742 / innerHeight),
+        ),
+    );
+    if (innerWidth / innerHeight < 0.76) {
+      position = V(
+        -7.97 + 7 * layer,
+        8.18 + 0.28 * extra - (n === 1 ? 1.42 : 0),
+        0.06,
+      );
+      offset = V(-14.22, 3.84, 4.18).multiplyScalar(
+        Math.max(
+          1.48,
+          1.612 * Math.pow(790 / innerHeight, 0.69),
+          (0.717 * innerHeight) / innerWidth,
+        ) *
+          ((n === 1 ? 0.81 : 0.97) + extra * 0.069),
+      );
+    }
     if (start === null) $("#readout").hidden = true;
   }
   if (!i && model.encoder && !position) {
@@ -1169,11 +1200,12 @@ window.onhashchange = () => route();
 $("#search").hidden = false;
 $("#search").onclick = () => search();
 $("#browse").onclick = () => search(selected);
-let down;
+let down, tap;
 let multitouch = false;
 const pointers = new Set();
 const canvas = $("#world");
 canvas.addEventListener("pointerdown", (e) => {
+  tap = null;
   pointers.add(e.pointerId);
   multitouch = pointers.size > 1;
   down = [e.clientX, e.clientY];
@@ -1183,7 +1215,15 @@ canvas.addEventListener("pointerup", (e) => {
   pointers.delete(e.pointerId);
   if (multitouch || e.button !== 0) return;
   if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
-  const hit = world.pick(e.clientX, e.clientY),
+  tap = { x: e.clientX, y: e.clientY };
+});
+// Touch browsers dispatch a click after pointerup. Open the inspector
+// on that click so it cannot hit a new control under the same finger.
+canvas.addEventListener("click", () => {
+  if (!tap) return;
+  const { x, y } = tap;
+  tap = null;
+  const hit = world.pick(x, y),
     entry = entries[hit?.entry];
   $("#tip").hidden = true;
   if (hit && !entry) {
@@ -1206,6 +1246,12 @@ canvas.addEventListener("pointerup", (e) => {
   }
 });
 canvas.addEventListener("pointermove", (e) => {
+  if (
+    pointers.has(e.pointerId) &&
+    down &&
+    Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6
+  )
+    down = null;
   const hit = !e.buttons && world.pick(e.clientX, e.clientY),
     entry = entries[hit?.entry];
   world.highlight(entry || current);
