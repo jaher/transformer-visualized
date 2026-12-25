@@ -24,6 +24,12 @@ A colored diamond marks a catalog entry. Select it or use **Search atlas** to ap
 
 Use ↑ or ↓ to move through search results and Enter to open one. Exact names, slugs and aliases rank first. Select a tag to search across all districts. **Related stations** links variants of the same method across collections, then other entries with a shared source, tags or family. **Fly to** opens the component for this bank. Use the browser’s Back command to return from that flight. When available, **Try** also changes the model. Expand **Original record** for the unchanged stored fields.
 
+### Inspect an embedding
+
+Open [Embedding](https://jaher.github.io/transformer-visualized/#flight/1) to lift one column per input token. Each extended bar encodes a signed component of the 16-value embedding. Mint means positive and rose means negative. Select a bar or choose the token and channel below it. The highlighted line connects the selected value to the calculation at the entrance. **E** is the embedding, **P** is the positional offset and **IN** is their sum. Sinusoidal mode adds the offset. RoPE rotates queries and keys during attention, so P is zero.
+
+The tensor inspector gives the original token count, active position, omitted prefix length and unrounded scalar values on hover. The display numbers tokens and channels from one. Positions begin at zero in the active context.
+
 ### Position and normalization
 
 Select **Position** to compare the RoPE dials, sinusoidal offsets and no positional encoding. Click a dial to inspect the token and angle. At **Normalization**, switch between RMSNorm and LayerNorm. Pick any of the 16 channels to follow the raw input through centering, scaling and the normalized output. The channel and block selectors update both the readout and the 3D view.
@@ -117,6 +123,8 @@ node tests/faces.cjs
 node tests/reader.cjs
 node tests/paths.cjs
 node tests/overview.cjs
+node tests/lookup.cjs
+node tests/contact.cjs
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local
 DETAIL=flight/4/2 DENSE=1 node tests/profile.cjs http://localhost:8080/ dense
 FULL=1 TRIALS=3 node tests/timing.cjs

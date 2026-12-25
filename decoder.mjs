@@ -69,7 +69,9 @@ export const defaults = {
 };
 export function decode(prompt, options = {}, previous = null) {
   const cfg = { ...defaults, ...options };
-  const tokens = (prompt.match(/[\p{L}\p{N}]+|[^\s]/gu) || ["∅"]).slice(-16);
+  const terms = prompt.match(/[\p{L}\p{N}]+|[^\s]/gu) || [];
+  const tokens = terms.length ? terms.slice(-16) : ["∅"];
+  const tokenCount = terms.length;
   const vocab =
     "the future is built with light we explore a world of machines learn to see through time and space".split(
       " ",
@@ -259,6 +261,9 @@ export function decode(prompt, options = {}, previous = null) {
   if (encoding)
     return {
       tokens,
+      tokenCount,
+      embeddings,
+      offsets,
       input,
       cfg,
       layers,
@@ -275,6 +280,7 @@ export function decode(prompt, options = {}, previous = null) {
   );
   return {
     tokens,
+    tokenCount,
     encoder,
     embeddings,
     offsets,

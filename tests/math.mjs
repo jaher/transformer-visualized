@@ -255,3 +255,32 @@ for (const precision of ["FP32", "FP8", "INT8", "INT4"]) {
 console.log(
   "All 256 E4M3FN codes, adjacent midpoints, saturation and per-scalar storage traces passed",
 );
+
+for (const position of ["RoPE", "Sinusoidal", "None"]) {
+  const m = decode("雪 🌱 ! 雪", { position });
+  assert.deepEqual(m.tokens, ["雪", "🌱", "!", "雪"]);
+  assert.equal(m.tokenCount, 4);
+  assert.deepEqual(m.embeddings[0], m.embeddings[3]);
+  m.tokens.forEach((_, t) =>
+    m.input[t].forEach((x, d) => {
+      const phase = t / 10000 ** ((2 * Math.floor(d / 2)) / 16);
+      const offset =
+        position === "Sinusoidal"
+          ? d % 2
+            ? Math.cos(phase)
+            : Math.sin(phase)
+          : 0;
+      close(m.offsets[t][d], offset);
+      close(x, m.embeddings[t][d] + offset);
+    }),
+  );
+}
+const large = decode(Array.from({ length: 21 }, (_, i) => "t" + i).join(" "));
+assert.equal(large.tokenCount, 21);
+assert.equal(large.tokens.length, 16);
+assert.equal(large.tokens[0], "t5");
+assert.equal(decode("").tokenCount, 0);
+assert.deepEqual(decode(" ").tokens, ["∅"]);
+console.log(
+  "Unicode token boundaries, truncation, repeated embeddings and position sums passed",
+);

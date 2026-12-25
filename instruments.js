@@ -1,3 +1,4 @@
+import { lookup } from "./lookup.js";
 import { attentionDeck } from "./attention-deck.js";
 import { residual } from "./residual.js";
 import { trainingBay } from "./training-bay.js";
@@ -378,12 +379,13 @@ export function instruments(scene, lens, focus, selection, rise) {
   }
   function build() {
     clear();
-    if (![2, 3, 4, 5, 6, 7, 9, 10].includes(stage)) return;
+    if (![1, 2, 3, 4, 5, 6, 7, 9, 10].includes(stage)) return;
     object = new T.Group();
     object.userData.instrument = stage;
     object.userData.narrow = innerWidth / innerHeight < 0.76;
     object.rotation.y = stage >= 4 ? 0 : -Math.PI / 2;
-    if (stage === 4) object.position.set(-7.97 + layer * 7, 3.74, 0);
+    if (stage === 1) object.position.set(-13, 0.862, 0);
+    else if (stage === 4) object.position.set(-7.97 + layer * 7, 3.74, 0);
     else if (stage === 6) object.position.set(-7.9 + 7 * layer, -3.45, 7.63);
     else if (stage === 9) object.position.set(2.65, -3.75, 7.45);
     else if (stage === 10) object.position.set(-3.5 + 7 * layer, -3.75, 7.45);
@@ -401,6 +403,7 @@ export function instruments(scene, lens, focus, selection, rise) {
     else if (stage === 2) positionFace(model, tool, atlas.plaque);
     else {
       const assemble = {
+        1: lookup,
         3: normFace,
         5: vault,
         6: residual,
@@ -426,7 +429,7 @@ export function instruments(scene, lens, focus, selection, rise) {
     draw(amount);
   }
   function set(next, bank = 0, instant = false) {
-    if (![2, 3, 4, 5, 6, 7, 9, 10].includes(next)) next = 0;
+    if (![1, 2, 3, 4, 5, 6, 7, 9, 10].includes(next)) next = 0;
     const narrow = innerWidth / innerHeight < 0.76;
     const change =
       stage !== next ||
@@ -489,7 +492,7 @@ export function instruments(scene, lens, focus, selection, rise) {
       neuron = nextNeuron;
       row = nextRow;
       index = nextIndex;
-      if (stage >= 3 && stage !== 4) build();
+      if (stage === 1 || (stage >= 3 && stage !== 4)) build();
     },
     load(next) {
       model = next;

@@ -139,11 +139,11 @@ export function inspect(
   const channel = select(
     "channel",
     Array.from({ length: 16 }, (_, i) => "Channel " + (i + 1)),
-    ["Normalization", "Residual"].includes(section)
+    ["Input", "Normalization", "Residual"].includes(section)
       ? Math.max(0, keyIndex)
       : outputIndex,
   );
-  if (["Output", "Normalization", "Residual"].includes(section) || ffn)
+  if (["Output", "Input", "Normalization", "Residual"].includes(section) || ffn)
     keyIndex = -1;
   function draw() {
     candidate.hidden = s.value !== "Output";
@@ -168,7 +168,8 @@ export function inspect(
     scalar.hidden = s.value !== "Quantization";
     neuron.hidden = s.value !== "Feed-forward";
     channel.hidden =
-      neuron.hidden && !["Normalization", "Residual"].includes(s.value);
+      neuron.hidden &&
+      !["Input", "Normalization", "Residual"].includes(s.value);
     if (s.value === "Quantization") {
       if (bit >= model.layers[k].store.bits) bit = -1;
       onChannel(k, i, scalar.selectedIndex - 1, bit, s.value);
@@ -242,11 +243,47 @@ export function inspect(
         }
         break;
       }
-      case "Input":
+      case "Input": {
+        const d = channel.selectedIndex;
+        const skipped = Math.max(0, model.tokenCount - model.tokens.length);
+        const value = model.embeddings[i][d],
+          offset = model.offsets[i][d];
+        const count = model.tokenCount
+          ? "Token " +
+            (skipped + i + 1) +
+            " of " +
+            model.tokenCount +
+            (skipped ? " · " + skipped + " earlier tokens omitted" : "")
+          : "Empty prompt · ∅ placeholder";
         html =
-          vector("Embedding input · " + model.cfg.position, model.input[i]) +
-          vector("Block input", x);
+          "<dt>" +
+          count +
+          "</dt><dd>Position " +
+          i +
+          " · Channel " +
+          (d + 1) +
+          "</dd>" +
+          '<dd id="lookup">E ' +
+          value.toFixed(6) +
+          " + P (" +
+          offset.toFixed(6) +
+          ") = " +
+          model.input[i][d].toFixed(6) +
+          "</dd>" +
+          "<dd>" +
+          (model.cfg.position === "Sinusoidal"
+            ? "The sinusoidal position vector is added before the first block."
+            : model.cfg.position === "RoPE"
+              ? "RoPE rotates queries and keys inside attention. The input offset is zero."
+              : "Position is disabled. The input offset is zero.") +
+          "</dd>" +
+          vector("Token embedding E", model.embeddings[i], d) +
+          vector("Position offset P", model.offsets[i], d) +
+          vector("Embedding input · " + model.cfg.position, model.input[i], d) +
+          vector("Block input", x, d) +
+          "<dt>Reading the columns</dt><dd>One column per token. Longer bars show larger embedding magnitudes. Mint is positive and rose is negative. The first channel is at the top.</dd><dd>This demo groups consecutive letters and digits, splits punctuation into separate tokens and ignores spaces. It keeps the last 16 tokens. A fixed seed maps each distinct spelling to a 16‑value vector, so repeated words share the same embedding.</dd>";
         break;
+      }
       case "Normalization": {
         const d = channel.selectedIndex,
           center = norm === "LayerNorm" ? pre.mean : 0,

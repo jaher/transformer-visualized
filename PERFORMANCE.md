@@ -324,3 +324,42 @@ The station test now includes 13 initial screen sizes. The projected center of e
 | Fold overview | 60.2 | 2 | 2 | 10.1 |
 | Fold zoom | 60.3 | 11.3 | 17324 | 5.06 |
 | Fold inside | 60 | 16 | 17035 | 7.06 |
+
+## Input channels and position offsets
+
+The entrance now exposes 16 live signed scalars per token. Full rows remain selectable on dense prompts by shortening the protruding contacts as the column pitch shrinks. The browser suite projects every contact on a 16-token input with every possible column selected, for 8,192 ray checks over the two screens. Five-token entrance measurements use `DETAIL=flight/1`. The extra 2 MiB is the 1024 × 512 lettering texture. The third stationary draw sends signals between the chosen input and its sum.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Token tray, 5 | Desktop detail | 59.6 | 2 | 2 | 28.53 |
+| Token tray, 5 | Desktop zoom | 49.2 | 10.9 | 12923 | 7 |
+| Token tray, 5 | Fold detail | 59.9 | 2 | 2 | 10.1 |
+| Token tray, 5 | Fold zoom | 59.9 | 11.5 | 7581 | 5.06 |
+| Lookup, 5 | Desktop detail | 60 | 3 | 2 | 30.53 |
+| Lookup, 5 | Desktop zoom | 43.8 | 14.2 | 21012 | 9 |
+| Lookup, 5 | Fold detail | 60.2 | 3 | 2 | 12.1 |
+| Lookup, 5 | Fold zoom | 59.1 | 15.4 | 21794 | 7.06 |
+
+The first standard profile fell below target on desktop. These are the original results, including the slow interior run. No entrance contact geometry is active in the overview or the flight.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 58 | 2 | 2 | 28.53 |
+| Desktop zoom | 44.7 | 10.4 | 16859 | 7 |
+| Desktop inside | 37.7 | 15 | 19917 | 9 |
+| Fold overview | 59.9 | 2 | 2 | 10.1 |
+| Fold zoom | 59.8 | 10.8 | 16449 | 5.06 |
+| Fold inside | 60 | 16 | 17034 | 7.06 |
+
+I repeated the desktop motion samples in a single browser in A–B–B–A order, with fresh navigations. This time the browser skipped the visit to the attention deck before the inside measurement, saving its 2 MiB label texture. The host load varied during testing. The initial slowdown did not reproduce at the same magnitude, and 60 FPS is still a target.
+
+| Build | Motion | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Gate frames | zoom | 57.7 | 9.7 | 15419 | 7 |
+| Gate frames | inside | 58.7 | 15 | 20249 | 7 |
+| Input channels | zoom | 56.7 | 10.2 | 16421 | 7 |
+| Input channels | inside | 56.1 | 15 | 20261 | 7 |
+| Input channels | zoom | 59.9 | 9.9 | 15818 | 7 |
+| Input channels | inside | 58.2 | 15 | 20297 | 7 |
+| Gate frames | zoom | 59.2 | 10 | 15990 | 7 |
+| Gate frames | inside | 58.7 | 15 | 20438 | 7 |

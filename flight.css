@@ -1523,3 +1523,50 @@ body:has(aside:not([hidden]) .neighbors) #hud {
     margin-bottom: 16px;
   }
 }
+
+#gatebar #lane {
+  width: clamp(92px, 24vw, 170px);
+}
+#gatebar #component {
+  width: 82px;
+}
+#gatebar #embeddingMode,
+#gatebar #sum {
+  display: none;
+}
+@media (max-width: 640px) {
+  #gatebar:has(#lane) {
+    width: min(317px, calc(100vw - 16px));
+    justify-content: space-between;
+  }
+  #gatebar:has(#lane) button {
+    display: none;
+  }
+  #gatebar #embeddingMode {
+    display: block;
+    flex: 0 1 99px;
+  }
+  #gatebar #lane {
+    flex: 1;
+    min-width: 60px;
+  }
+  #gatebar #component {
+    width: 74px;
+  }
+}
+@media (max-width: 640px) and (min-height: 630px) {
+  #gatebar #sum {
+    display: block;
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    width: min(300px, calc(100vw - 36px));
+    transform: translateX(-50%);
+    text-align: center;
+    font:
+      11px ui-monospace,
+      monospace;
+    color: var(--mint);
+    text-shadow: 0 1px 4px #000;
+  }
+}

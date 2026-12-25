@@ -237,7 +237,9 @@ function build(previous) {
                 scalar: $("#scalar").selectedIndex - 1,
                 bit: Number($("#bits")?.dataset.bit ?? -1),
               }
-            : ["Normalization", "Residual"].includes($("#section").value)
+            : ["Input", "Normalization", "Residual"].includes(
+                  $("#section").value,
+                )
               ? $("#channel").selectedIndex
               : -1,
     );
@@ -347,7 +349,10 @@ function inspect(model, panel, layer, token, head, section, key = -1) {
     },
     world.outline,
     (l, i, d, n, operation) => {
-      if (operation && operation !== stages[selected][0]) {
+      if (
+        operation &&
+        operation !== (selected === 1 ? "Input" : stages[selected][0])
+      ) {
         world.selectChannel();
         return;
       }
@@ -355,12 +360,73 @@ function inspect(model, panel, layer, token, head, section, key = -1) {
         go(selected, false, V(-9.6 + l * 7, 0, 0));
         history.replaceState(null, "", "#flight/" + selected + "/" + (l + 1));
       }
-      world.selectChannel(i, d, n);
+      if (selected === 1 && operation === "Input") updateEmbedding(i, d);
+      else world.selectChannel(i, d, n);
     },
     adjustLesson,
   );
 }
 let gateLayer = 0;
+let lane = -1,
+  component = 0;
+function selectedToken() {
+  return model.tokens[lane] ? lane : model.tokens.length - 1;
+}
+function updateEmbedding(t, d) {
+  lane = t < model.tokens.length ? t : -1;
+  component = d;
+  const token = selectedToken();
+  world.selectChannel(token, d);
+  if ($("#lane")) {
+    $("#lane").selectedIndex = token;
+    $("#component").selectedIndex = d;
+    const fmt = (n) => n.toFixed(4);
+    $("#sum").textContent =
+      "E " +
+      fmt(model.embeddings[token][d]) +
+      " + P (" +
+      fmt(model.offsets[token][d]) +
+      ") = " +
+      fmt(model.input[token][d]);
+  }
+}
+function embeddingControls(bar) {
+  function select(id, label, values) {
+    const select = document.createElement("select");
+    select.id = id;
+    select.setAttribute("aria-label", label);
+    values.forEach((v) => select.add(new Option(v)));
+    bar.append(select);
+    return select;
+  }
+  const words = select(
+    "lane",
+    "Input token",
+    model.tokens.map((t, i) => i + 1 + " · " + t),
+  );
+  const dimensions = select(
+    "component",
+    "Embedding channel",
+    Array.from({ length: 16 }, (_, j) => "Ch " + (j + 1)),
+  );
+  const sum = document.createElement("output");
+  sum.id = "sum";
+  bar.append(sum);
+  words.onchange = dimensions.onchange = () =>
+    updateEmbedding(words.selectedIndex, dimensions.selectedIndex);
+  updateEmbedding(lane, component);
+  const positions = select("embeddingMode", "Position encoding", [
+    "RoPE",
+    "Sinusoidal",
+    "None",
+  ]);
+  positions.value = model.cfg.position;
+  positions.onchange = () => {
+    cfg.position = positions.value;
+    build();
+    $("#phase").textContent = "Embedding · " + cfg.position;
+  };
+}
 function adjustLesson(action) {
   if (start !== null) stop();
   if (prompt.value.trim() !== activePrompt) build();
@@ -386,6 +452,7 @@ function adjustLesson(action) {
 }
 function switchesForStage() {
   const choices = {
+    1: ["position", "RoPE", "Sinusoidal", "None"],
     2: ["position", "RoPE", "Sinusoidal", "None"],
     3: ["norm", "RMSNorm", "LayerNorm"],
     5: ["layout", "Dense", "Paged"],
@@ -402,6 +469,7 @@ function switchesForStage() {
   bar.hidden = !choice || !!current;
   if (bar.hidden) return;
   bar.replaceChildren();
+  if (selected === 1) embeddingControls(bar);
   const [key, ...modes] = choice;
   if (selected === 5) {
     for (const [key, title, modes] of [
@@ -458,6 +526,11 @@ function go(i, instant = false, position = null, offset = null) {
   finishRide();
   selected = i;
   if (!current) world.dock(null, instant);
+  if (i !== 1 && (lane >= 0 || component !== 0)) {
+    lane = -1;
+    component = 0;
+    world.selectChannel();
+  }
   manualView = false;
   world.outline();
   $("#prediction").hidden = i !== 8 || !!current;
@@ -471,9 +544,17 @@ function go(i, instant = false, position = null, offset = null) {
   selectHead(-1);
   world.expand(bank, instant);
   gateLayer = layer;
-  const instrument = !current && [2, 3, 5, 6, 7, 9, 10].includes(i);
+  const instrument = !current && [1, 2, 3, 5, 6, 7, 9, 10].includes(i);
   world.gates(instrument || elevated ? i : 0, layer, instant);
-  if (instrument && i === 6) {
+  if (instrument && i === 1) {
+    const wide = innerWidth / innerHeight;
+    position = V(-13.48, 2.82, 0);
+    offset = (
+      wide < 0.76 ? V(-11.8, 1.64, 0.92) : V(-12.56, 2.46, 3.76)
+    ).multiplyScalar(
+      Math.max(1, 1.03 / wide, Math.min(1.41, 720 / innerHeight)),
+    );
+  } else if (instrument && i === 6) {
     position = V(-7.9 + 7 * layer, -1.35, 7.63);
     offset = V(-4.5, 6.9, 14.3).multiplyScalar(
       Math.max(
@@ -625,7 +706,8 @@ function panel(title, html) {
 }
 function close() {
   world.highlight(null);
-  world.selectChannel();
+  if (selected === 1 && !current) updateEmbedding(lane, component);
+  else world.selectChannel();
   world.outline();
   world.selectEdge(bank, solo);
   tour.end();
@@ -1237,17 +1319,20 @@ $("#inspect").onclick = () => {
             0,
             Math.min(2, Math.floor((world.controls.target.x + 10) / 7)),
           ),
-    model.tokens.length - 1,
+    selected === 1 ? selectedToken() : model.tokens.length - 1,
     Math.max(0, solo),
     model.encoder && location.hash === "#flight/encoder"
       ? "Encoder"
       : model.encoder && location.hash === "#flight/cross"
         ? "Cross-attention"
-        : selected === 5
-          ? "KV cache"
-          : !selected
-            ? "Attention"
-            : stages[selected][0],
+        : selected === 1
+          ? "Input"
+          : selected === 5
+            ? "KV cache"
+            : !selected
+              ? "Attention"
+              : stages[selected][0],
+    selected === 1 ? component : -1,
   );
 };
 
