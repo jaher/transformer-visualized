@@ -176,3 +176,16 @@ The precision dial and comparison bars share the existing instrument batches and
 | Fold overview | 60.3 | 2 | 2 | 10.1 |
 | Fold zoom | 58.5 | 10.5 | 15270 | 5.06 |
 | Fold inside | 60 | 16 | 17333 | 5.06 |
+
+## Supervised output step
+
+The candidate gradient and new 19 × 16 matrix are computed once per model or training change. They do not run in the animation loop. The training view adds three batches and its own stream of particles. A single example can raise one word’s score dramatically without improving the model’s language ability. Reset returns to the original weights.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 28.53 |
+| Desktop zoom | 58 | 11.2 | 16413 | 8.49 |
+| Desktop inside | 54.3 | 16 | 19927 | 8.49 |
+| Fold overview | 59.9 | 2 | 2 | 10.1 |
+| Fold zoom | 58.7 | 10.7 | 15545 | 5.06 |
+| Fold inside | 59.9 | 16 | 17330 | 5.06 |

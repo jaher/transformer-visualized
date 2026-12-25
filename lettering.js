@@ -48,6 +48,8 @@ export function lettering(height = 1024) {
       const a = (width * u) / 2,
         b = (height * v) / 2;
       if (face === "up") vertices.push(x + a, y, z - b);
+      else if (face === "ramp")
+        vertices.push(x - b, y + a * 0.5, z - a * Math.sqrt(0.75));
       else if (face === "left") vertices.push(x, y + b, z + a);
       else vertices.push(x + a, y + b, z);
       uv.push(

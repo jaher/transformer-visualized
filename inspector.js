@@ -1,3 +1,4 @@
+import { trainingControls, trainingRecord } from "./coach.js";
 import { read, precisionTrace, unpackFP8 } from "./cache.mjs";
 import { field } from "./precision.js";
 import { dot, angles, strongest } from "./decoder.mjs";
@@ -53,6 +54,7 @@ export function inspect(
   trace = () => {},
   outline = () => {},
   onChannel = () => {},
+  adjustLesson = () => {},
 ) {
   const sections = [
     "Input",
@@ -64,11 +66,12 @@ export function inspect(
     "Feed-forward",
     "Output",
     "Quantization",
+    "Training",
     ...(model.encoder ? ["Encoder", "Cross-attention"] : []),
   ];
   panel(
     "Tensor inspector",
-    '<div class="pickers"><select id="layer" aria-label="Block"></select><select id="token" aria-label="Token"></select><select id="head" aria-label="Head"></select></div><select id="section" aria-label="Operation"></select><select id="sourceToken" aria-label="Source token" hidden></select><select id="candidate" aria-label="Predicted token" hidden></select><select id="scalar" hidden aria-label="Stored scalar"></select><select id="neuron" hidden aria-label="Hidden neuron"></select><select id="channel" hidden aria-label="Residual channel"></select><dl id="data"></dl><small>Untrained decoder · ε = 0.00001 · hover a value for full precision.</small>',
+    '<div class="pickers"><select id="layer" aria-label="Block"></select><select id="token" aria-label="Token"></select><select id="head" aria-label="Head"></select></div><select id="section" aria-label="Operation"></select><select id="sourceToken" aria-label="Source token" hidden></select><select id="candidate" aria-label="Predicted token" hidden></select><select id="scalar" hidden aria-label="Stored scalar"></select><select id="neuron" hidden aria-label="Hidden neuron"></select><select id="channel" hidden aria-label="Residual channel"></select><dl id="data"></dl><small>Seeded decoder · ε = 0.00001 · hover a value for full precision.</small>',
   );
   const select = (id, values, index) => {
     const el = document.getElementById(id);
@@ -142,9 +145,13 @@ export function inspect(
   function draw() {
     candidate.hidden = s.value !== "Output";
     outline(s.value === "Output" ? candidate.selectedIndex : -1);
-    l.disabled = s.value === "Output";
+    l.disabled = ["Output", "Training"].includes(s.value);
+    if (l.disabled) {
+      l.selectedIndex = 2;
+      t.selectedIndex = model.tokens.length - 1;
+    }
     source.hidden = !["Encoder", "Cross-attention"].includes(s.value);
-    t.disabled = s.value === "Encoder" || s.value === "Output";
+    t.disabled = s.value === "Encoder" || l.disabled;
     h.disabled = ![
       "Attention",
       "Position",
@@ -261,6 +268,9 @@ export function inspect(
           stats("Pre-MLP · " + norm, row.post);
         break;
       }
+      case "Training":
+        html = trainingRecord(model, vector);
+        break;
       case "Quantization": {
         const layer = model.layers[k],
           { store } = layer;
@@ -545,6 +555,19 @@ export function inspect(
     else trace();
     const output = document.getElementById("data");
     output.innerHTML = html;
+    if (s.value === "Training") {
+      trainingControls(
+        document.getElementById("trainingControls"),
+        model,
+        (action) => {
+          const id = document.activeElement?.id;
+          adjustLesson(action);
+          draw();
+          if (id) document.getElementById(id)?.focus({ preventScroll: true });
+        },
+        true,
+      );
+    }
     if (s.value === "Quantization") {
       output.querySelectorAll("#bits button").forEach(
         (b, j) =>

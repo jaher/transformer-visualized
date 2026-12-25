@@ -1,3 +1,5 @@
+import { trainer } from "./training.mjs";
+import { trainingControls } from "./coach.js";
 import { tracking } from "./ride.js";
 import { navigation } from "./navigation.js";
 import { director } from "./tours.js";
@@ -56,6 +58,7 @@ function createWorld() {
   }
 }
 let current;
+const tutor = trainer();
 const cfg = { ...defaults },
   world = createWorld(),
   prompt = $("#prompt");
@@ -189,7 +192,7 @@ function build(previous) {
     cancelAnimationFrame(rescale);
     rescale = 0;
     const before = model?.tokens.length;
-    model = decode(activePrompt, cfg, previous);
+    model = tutor.attach(decode(activePrompt, cfg, previous));
     world.build(model);
     if (bank >= 0 && before !== model.tokens.length && !manualView) {
       const head = solo;
@@ -272,6 +275,8 @@ function updateMeta() {
             " entries";
   if (latest() && (bank >= 0 || !selected))
     $("#meta").textContent += " · Q" + count;
+  if (model.lesson.steps > 0)
+    $("#meta").textContent += " · " + model.lesson.steps + " SGD";
 }
 let manualView = false;
 world.controls.addEventListener("start", () => {
@@ -330,9 +335,33 @@ function inspect(model, panel, layer, token, head, section, key = -1) {
       }
       world.selectChannel(i, d, n);
     },
+    adjustLesson,
   );
 }
 let gateLayer = 0;
+function adjustLesson(action) {
+  if (start !== null) stop();
+  if (prompt.value.trim() !== activePrompt) build();
+  const lesson = model.lesson;
+  tutor.change(model, action);
+  world.build(model);
+  leaders();
+  updateMeta();
+  switchesForStage();
+  $("#readout").hidden = true;
+  $("#phase").textContent =
+    action === "step"
+      ? "Loss " +
+        lesson.before.toFixed(3) +
+        " → " +
+        model.lesson.before.toFixed(3)
+      : action === "reset"
+        ? "Seeded weights restored"
+        : "Target “" +
+          model.vocab[model.lesson.target] +
+          "” · " +
+          model.lesson.method;
+}
 function switchesForStage() {
   const choices = {
     2: ["position", "RoPE", "Sinusoidal", "None"],
@@ -343,6 +372,11 @@ function switchesForStage() {
   };
   const bar = $("#gatebar");
   const choice = choices[selected];
+  if (selected === 9 && !current) {
+    bar.hidden = false;
+    trainingControls(bar, model, adjustLesson);
+    return;
+  }
   bar.hidden = !choice || !!current;
   if (bar.hidden) return;
   bar.replaceChildren();
@@ -414,9 +448,18 @@ function go(i, instant = false, position = null, offset = null) {
   selectHead(-1);
   world.expand(bank, instant);
   gateLayer = layer;
-  const instrument = !current && [2, 3, 5, 7, 10].includes(i);
+  const instrument = !current && [2, 3, 5, 7, 9, 10].includes(i);
   world.gates(instrument ? i : 0, layer, instant);
-  if (instrument && i === 10) {
+  if (instrument && i === 9) {
+    position = V(2.65, -2.15, 7.45);
+    offset = V(-2.62, 8.17, 15.12).multiplyScalar(
+      Math.max(
+        1,
+        (1.04 * innerHeight) / innerWidth,
+        Math.min(1.3, 732 / innerHeight),
+      ),
+    );
+  } else if (instrument && i === 10) {
     position = V(-3.5 + layer * 7, -1.34, 7.94);
     offset = V(-3.55, 4.52, 12.44).multiplyScalar(
       Math.max(
@@ -547,7 +590,7 @@ $("#minus").onclick = () => zoom(1.3);
 $("#help").onclick = () =>
   panel(
     "Flight controls",
-    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the timeline to inspect a stage. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Fixed untrained demo weights · 16 channels · 16-token context · word and punctuation tokens.</p>",
+    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the timeline to inspect a stage. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Seeded demo weights · 16 channels · 16-token context · word and punctuation tokens.</p>",
   );
 $("#settings").onclick = () => {
   const choices = {
@@ -587,7 +630,7 @@ $("#settings").onclick = () => {
           "</select></label>",
       )
       .join("") +
-      '<label>ATTENTION BEAMS<select id="beamScope"><option>Auto</option><option>All queries</option><option>Last query</option></select></label><label>RENDERING<select id="quality"><option>Auto</option><option>Performance</option><option>Cinematic</option></select></label><div id="sourceForm" hidden><label>Source<input id="sourceText" maxlength="180" aria-label="Source sequence"></label><button id="applySource">Encode source</button><button id="bridge">Cross-attention</button></div><p id="bytes"></p><button id="vault">View KV cache ↗</button><p>Fixed untrained weights. The last 16 tokens are used. MLA demonstrates low-rank KV projection. MoE uses top-1 routing. Auto shows the last query’s beams above eight tokens. The mask and inspector keep every query.</p>',
+      '<label>ATTENTION BEAMS<select id="beamScope"><option>Auto</option><option>All queries</option><option>Last query</option></select></label><label>RENDERING<select id="quality"><option>Auto</option><option>Performance</option><option>Cinematic</option></select></label><div id="sourceForm" hidden><label>Source<input id="sourceText" maxlength="180" aria-label="Source sequence"></label><button id="applySource">Encode source</button><button id="bridge">Cross-attention</button></div><p id="bytes"></p><button id="vault">View KV cache ↗</button><p>Seeded weights. Training updates only the output matrix until reset or reload. The last 16 tokens are used. MLA demonstrates low-rank KV projection. MoE uses top-1 routing. Auto shows the last query’s beams above eight tokens. The mask and inspector keep every query.</p>',
   );
   $("#beamScope").value = scope;
   $("#beamScope").onchange = setScope;
@@ -965,6 +1008,8 @@ const switches = {
   layernorm: ["norm", "LayerNorm"],
   swiglu: ["mlp", "SwiGLU"],
   fp8: ["precision", "FP8"],
+  "grad-clipping": ["training", "Clip 1.0"],
+  "label-smoothing": ["training", "Smooth 0.1"],
   "switch-moe": ["mlp", "MoE"],
   pagedattention: ["layout", "Paged"],
 };
@@ -1033,6 +1078,11 @@ function openNode(entry, instant = false) {
     tryIt.className = "primary try";
     tryIt.textContent = "Try " + value;
     tryIt.onclick = () => {
+      if (setting === "training") {
+        navigate(9);
+        adjustLesson({ method: value });
+        return;
+      }
       cfg[setting] = value;
       build();
       if (setting === "architecture" && raw.id === "cross-attention")
@@ -1114,6 +1164,7 @@ canvas.addEventListener("pointerup", (e) => {
   $("#tip").hidden = true;
   if (hit && !entry) {
     close();
+    if (hit.section === "Training") adjustLesson({ target: hit.key });
     inspect(
       model,
       panel,

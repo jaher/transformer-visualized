@@ -55,7 +55,7 @@ float spot(vec3 p){float factor=1.;
 float radius=focal.z==7.?3.52:.34;
 float depth=focal.z==7.?3.19:3.7;
 float local=(1.-smoothstep(radius,radius+.31,abs(p.x-focal.x)))*smoothstep(2.84,3.1,p.y)*(1.-smoothstep(depth,depth+.2,abs(p.z)));
-if(focal.z==5.||focal.z==10.)local=smoothstep(4.56,5.1,p.z)*(1.-smoothstep(4.8,5.3,abs(p.x-focal.x)))*smoothstep(-4.2,-3.85,p.y);
+if(focal.z==5.||focal.z>=9.)local=smoothstep(4.56,5.1,p.z)*(1.-smoothstep(4.8,5.3,abs(p.x-focal.x)))*smoothstep(-4.2,-3.85,p.y);
 return factor*(1.-focal.y*(1.-local)*.95);}
  ${code}`,
       }),

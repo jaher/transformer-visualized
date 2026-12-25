@@ -1,3 +1,4 @@
+import { trainingBay } from "./training-bay.js";
 import { precisionDeck } from "./precision.js";
 import { vault } from "./vault.js";
 import * as T from "three";
@@ -349,11 +350,12 @@ export function instruments(scene, lens, focus) {
   }
   function build() {
     clear();
-    if (![2, 3, 5, 7, 10].includes(stage)) return;
+    if (![2, 3, 5, 7, 9, 10].includes(stage)) return;
     object = new T.Group();
     object.userData.instrument = stage;
     object.rotation.y = stage >= 5 ? 0 : -Math.PI / 2;
-    if (stage === 10) object.position.set(-3.5 + 7 * layer, -3.75, 7.45);
+    if (stage === 9) object.position.set(2.65, -3.75, 7.45);
+    else if (stage === 10) object.position.set(-3.5 + 7 * layer, -3.75, 7.45);
     else if (stage === 5) object.position.set(-8 + 7 * layer, -3.75, 7.45);
     else
       object.position.set(
@@ -366,9 +368,13 @@ export function instruments(scene, lens, focus) {
     atlas.begin();
     if (stage === 2) positionFace(model, tool, atlas.plaque);
     else {
-      const assemble = { 3: normFace, 5: vault, 7: chamber, 10: precisionDeck }[
-        stage
-      ];
+      const assemble = {
+        3: normFace,
+        5: vault,
+        7: chamber,
+        9: trainingBay,
+        10: precisionDeck,
+      }[stage];
       assemble(
         model,
         layer,
@@ -387,7 +393,7 @@ export function instruments(scene, lens, focus) {
     draw(amount);
   }
   function set(next, bank = 0, instant = false) {
-    if (![2, 3, 5, 7, 10].includes(next)) next = 0;
+    if (![2, 3, 5, 7, 9, 10].includes(next)) next = 0;
     const change = stage !== next || layer !== bank;
     if (!next && !object) return;
     stage = next;

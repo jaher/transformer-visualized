@@ -42,6 +42,12 @@ In [Quantization](https://jaher.github.io/transformer-visualized/#flight/10), co
 
 FP8 uses [E4M3FN](https://onnx.ai/onnx/technical/float8.html#e4m3fn-and-e5m2), rounds to nearest with ties to even and saturates at ±448. Each token’s scale is its largest absolute projection divided by 448 and stored as a float32. All-zero records use a scale of 1. The error display isolates rounding in this record. Earlier blocks also use the selected format, so the input to later blocks can change when precision changes.
 
+### Train the output projection
+
+In [Training](https://jaher.github.io/transformer-visualized/#flight/9), choose a target word. Its blue column shows its probability now and the green column previews the next step. The inspector compares cross-entropy and the gradient with 19 predicted probabilities at temperature 1. Choose a learning rate, plain SGD, a 10% mixture with the uniform target distribution or gradient clipping at a global norm of 1.
+
+**Train ×1** applies the update to the 19 × 16 output matrix. New prompts, sampling and the output skyline use those weights in the current tab. Other parameters stay fixed. The Output temperature slider still controls sampling independently. **Reset** in Training or reloading the page discards all updates.
+
 ### Follow the output projection
 
 In [Output](https://jaher.github.io/transformer-visualized/#flight/8), point at a tower for its word and probability. Select a tower or one of the leading tokens to inspect all 16 signed contributions to that logit. Each column of the projection wall represents one word. Amber and violet indicate positive and negative terms. The height above each plinth scales linearly with probability relative to the leader. The temperature control redistributes probability using softmax(logits / T) and changes the distribution used by the sampler. The raw logits stay fixed.
@@ -51,7 +57,7 @@ In [Output](https://jaher.github.io/transformer-visualized/#flight/8), point at 
 Select **Model → Encoder–decoder** or [open both stacks](https://jaher.github.io/transformer-visualized/#flight/dual). Enter a separate source and choose **Encode source**. Three bidirectional encoder blocks feed each decoder block through full four-head cross-attention between self-attention and the MLP. The source and projected memory are reused on prefix extension. The storage readout covers decoder self-attention only. The model draws the final source and target queries in the extra bank. The inspector exposes every source and target position.
 
 
-The browser computes three pre-normalized blocks, four heads of width four, 16 residual channels and a 32-channel SwiGLU expansion. The last 16 word and punctuation tokens form the context. Seeded, untrained weights project to 19 output words. Samples demonstrate categorical decoding. They have no trained language quality.
+The browser computes three pre-normalized blocks, four heads of width four, 16 residual channels and a 32-channel SwiGLU expansion. The last 16 word and punctuation tokens form the context. The initial projection uses untrained, seeded weights for 19 output words. Samples demonstrate categorical decoding. They have no trained language quality.
 
 RoPE operates on query and key pairs. MHA, GQA and MQA provide four, two and one KV groups respectively. The simplified MLA path stores four latent channels and reconstructs per-head K and V. MoE takes the highest-probability expert of four and multiplies its result by the routing probability. The window mask limits each query to four positions including itself.
 
@@ -91,6 +97,7 @@ node tests/gates.cjs
 node tests/chamber.cjs
 node tests/vault.cjs
 node tests/precision.cjs
+node tests/training.cjs
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local
 FULL=1 TRIALS=3 node tests/timing.cjs
 ```
