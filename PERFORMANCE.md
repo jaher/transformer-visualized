@@ -810,3 +810,29 @@ The following figures use the real frame clock on the same two displays.
 | Shared light, 3 + 5 | Fold zoom | 58 | 10.3 | 13754 | 5.07 |
 
 The desktop zoom rate in the decoder-only browser run dropped from 59.6 FPS to 56.4. In five paired throughput trials at identical drawing buffer sizes, the median time per frame went from 10.521 to 10.768 ms in the decoder zoom, 12.333 to 12.894 ms inside the machine and 16.156 to 16.831 ms with two 16-token stacks. The last test is sensitive to other work on the software renderer.
+
+## Context loss at the boundary between preview and full detail
+
+The normal restoration test sometimes caught a WebGL error when the full-resolution station image replaced a preview. A deterministic test now interrupts the blend after a wheel event. Running this test against the previous revision caught a framebuffer and texture from the lost context being deleted in the restored one. The same fault could be triggered by a later prompt change or resize.
+
+The renderer now releases the existing scene resources on loss, then uploads from the original model, geometry arrays and text canvases on restore. The recovery test forces five interruptions on each geometry path, including a resize while paused. It checks both the GL error state and the context that created each released object. There is no new per-frame work in this change.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 2 | 2 | 28.81 |
+| Desktop zoom | 58.6 | 9.7 | 10318 | 7.04 |
+| Desktop inside | 59.7 | 18 | 17556 | 10.04 |
+| Fold overview | 60 | 2 | 2 | 10.17 |
+| Fold zoom | 58.3 | 10.2 | 9629 | 5.07 |
+| Fold inside | 58.8 | 19 | 13549 | 8.07 |
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before, 3 + 5 | Desktop detail | 60.2 | 2 | 2 | 28.81 |
+| Before, 3 + 5 | Desktop zoom | 59 | 9.8 | 15009 | 7.04 |
+| Before, 3 + 5 | Fold detail | 60 | 2 | 2 | 10.17 |
+| Before, 3 + 5 | Fold zoom | 58 | 10.3 | 13754 | 5.07 |
+| After, 3 + 5 | Desktop detail | 60 | 2 | 2 | 28.81 |
+| After, 3 + 5 | Desktop zoom | 59.9 | 9.7 | 14929 | 7.04 |
+| After, 3 + 5 | Fold detail | 59.9 | 2 | 2 | 10.17 |
+| After, 3 + 5 | Fold zoom | 59.9 | 10.3 | 13739 | 5.07 |

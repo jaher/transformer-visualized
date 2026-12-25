@@ -53,7 +53,7 @@ Turn on the loop next to **Run** for autoregression. A gold trail connects the s
 
 The same light volumes and bloom follow the machine in the moving preview and at rest. The renderer integrates each volume up to the nearest surface, combines it with scattered light and then shades the full-resolution geometry. The settled view also uses depth of field, contact shadows and a contrast-sensitive edge filter.
 
-If WebGL loses its context, the renderer shows a recovery banner and holds playback. When the browser restores the context, the site recreates the cached view and preserves the selected record, prompt and playback state.
+If WebGL loses its context, the renderer shows a recovery banner and holds playback. It releases graphics handles while the old context is still lost, keeping the backing arrays and canvases for the next upload. When the browser restores the context, the site recreates the cached view and preserves the selected record, prompt and playback state.
 
 ### Find a station
 
@@ -183,6 +183,7 @@ node tests/overview.cjs
 node tests/lookup.cjs
 node tests/contact.cjs
 node tests/restore.cjs
+node tests/recovery.cjs
 node tests/displays.cjs
 node tests/packets.cjs
 node tests/source.cjs

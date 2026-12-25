@@ -1253,6 +1253,7 @@ screenCanvas.addEventListener("webglcontextlost", (event) => {
   event.preventDefault();
   if (lostAt !== null) return;
   lostAt = performance.now();
+  world.release();
   $("#boot").firstChild.textContent = "Restoring the 3D view… ";
   $("#boot").hidden = false;
   $("#fps").textContent = "";

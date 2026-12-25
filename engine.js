@@ -1171,6 +1171,7 @@ export function engine(canvas) {
     camera,
     controls,
     renderer,
+    release: lens.release,
     recover(elapsed) {
       // A new GL context has no cached scene or depth buffer. Keep the
       // model, selection and in-flight transforms at the interrupted pose.

@@ -1,3 +1,4 @@
+import { releaseGraphics } from "./recovery.js";
 import { airPass, lightPass, filmPass } from "./illumination.js";
 import { feedback } from "./feedback.js";
 import { packets as transport } from "./packets.js";
@@ -401,6 +402,12 @@ return factor*(1.-focal.y*(1.-local)*.95);}
     load,
     packets,
     render,
+    release() {
+      releaseGraphics(
+        [scene, particles, bright, veil, lens, preview, playback],
+        [view, glow, air, film, hold],
+      );
+    },
     restore() {
       uniforms.held.value = film.texture;
       uniforms.blend.value = 1;
