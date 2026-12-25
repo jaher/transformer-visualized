@@ -22,6 +22,10 @@ After you pause typing for 220 ms, the model updates the scene and inspector. Ru
 
 Select **Position** to compare the RoPE dials, sinusoidal offsets and no positional encoding. Click a dial to inspect the token and angle. At **Normalization**, switch between RMSNorm and LayerNorm. Pick any of the 16 channels to follow the raw input through centering, scaling and the normalized output. The channel and block selectors update both the readout and the 3D view.
 
+### Follow the feed-forward path
+
+At [Feed-forward](https://jaher.github.io/transformer-visualized/#flight/7/2), choose **SwiGLU** or **MoE**. Click one of the 32 Gate, Up or Product towers to follow a neuron, or a Down tower to compare the 32 terms contributing to one of 16 outputs. The white caps and overhead paths mark the selected scalars. A rose base means the value is negative. Each bank scales height to its own peak magnitude. In MoE mode the highest router probability selects one of four experts. That expert’s output is multiplied by its router probability before the residual addition.
+
 ### Read an attention edge
 
 Select **Attention** to raise that block’s four heads. Choose H1 through H4 to follow one head, or All to compare. Wider, brighter ribbons carry more probability. A pulse moves from each contributing value toward its query. Point at a ribbon to see the two tokens and weight, then click it to select the same pair in the inspector. In the matrix, rows are queries and columns are keys. Rose cells have zero probability. Select a cell to inspect its dot product, scaling, mask and weighted value. Changing the block in this view also moves the camera.
@@ -74,6 +78,7 @@ node tests/beams.cjs
 node tests/output.cjs
 node tests/dense.cjs
 node tests/gates.cjs
+node tests/chamber.cjs
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local
 FULL=1 TRIALS=3 node tests/timing.cjs
 ```

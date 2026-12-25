@@ -135,3 +135,16 @@ The two instruments open only at their stations. Their illuminated parts share a
 | Fold overview | 60 | 2 | 2 | 10.1 |
 | Fold zoom | 58.4 | 10.9 | 15908 | 5.06 |
 | Fold inside | 60 | 16 | 17332 | 5.06 |
+
+## Feed-forward chamber
+
+Selecting a feed-forward block adds three meshes and one point cloud. Only the animated points draw over the cached scene when the camera is stationary. The chamber shares the 1 MiB lettering atlas with the gates. The ordinary flight numbers below exclude the opened chamber. The two-column arrangement can hide short towers behind taller neighbors. The inspector selectors reach every scalar regardless of the viewing angle.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 28.53 |
+| Desktop zoom | 58.7 | 12 | 17883 | 8.49 |
+| Desktop inside | 55.4 | 16 | 19985 | 8.49 |
+| Fold overview | 60 | 2 | 2 | 10.1 |
+| Fold zoom | 58.6 | 10.8 | 15683 | 5.06 |
+| Fold inside | 60 | 16 | 17361 | 5.06 |

@@ -52,7 +52,9 @@ float spot(vec3 p){float factor=1.;
    float selected=(1.-smoothstep(1.31,1.86,abs(p.x-center)))*smoothstep(2.75,3.66,p.y)*(1.-smoothstep(3.,3.5,abs(p.z)));
    factor*=1.-activeHead*(1.-selected)*.94;
  }
-float local=(1.-smoothstep(.34,.65,abs(p.x-focal.x)))*smoothstep(2.84,3.1,p.y)*(1.-smoothstep(3.7,4.,abs(p.z)));
+float radius=focal.z==7.?3.52:.34;
+float depth=focal.z==7.?3.19:3.7;
+float local=(1.-smoothstep(radius,radius+.31,abs(p.x-focal.x)))*smoothstep(2.84,3.1,p.y)*(1.-smoothstep(depth,depth+.2,abs(p.z)));
 return factor*(1.-focal.y*(1.-local)*.95);}
  ${code}`,
       }),
@@ -142,7 +144,8 @@ return factor*(1.-focal.y*(1.-local)*.95);}
     vertexShader: `uniform float clock,sweep,plane;uniform vec2 resolution;attribute vec4 path;attribute vec3 tint;attribute vec3 edge;uniform vec3 selection,rise,focal;uniform float rowScope;varying vec3 color;
  void main(){
  vec3 p=position;float phase=fract(clock*path.z+path.w);
- if(edge.x>0.){
+ if(path.x>=7.){p=mix(position,edge,phase);if(path.x==8.)p.y+=2.*path.y*phase*(1.-phase);}
+ else if(edge.x>0.){
    int bank=int(floor((edge.x-1.)/4.));
    bool solo=selection.x>0.&&int(floor((selection.x-1.)/4.))==bank;
    if(path.x==1. && rowScope>=0. && edge.y!=rowScope && !(selection.x==edge.x && selection.y==edge.y)){
@@ -161,12 +164,12 @@ return factor*(1.-focal.y*(1.-local)*.95);}
  else if(path.x==3.){p.y+=2.*phase;}
  float wake=exp(-abs(sweep-p.x))*step(abs(p.z-plane),6.);
  color=tint*(.58+1.8*wake)*(.5+.5*sin(3.14159*phase));
- color*=1.-.92*focal.y;
+ if(path.x>=7.)color*=2.4*focal.y;else color*=1.-.92*focal.y;
  if(path.x==6.)color*=1.8;
  if(edge.x<1.)color*=1.-.8*smoothstep(0.,3.12,max(max(rise.x,rise.y),rise.z));
  vec4 eye=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*eye;
- gl_PointSize=clamp((path.x==3.? .12:.50)*resolution.y/max(.1,-eye.z),1.,85.);
+ gl_PointSize=clamp((path.x==3.? .12:path.x==7.?path.y:.50)*resolution.y/max(.1,-eye.z),1.,85.);
  }`,
     fragmentShader: `uniform sampler2D depthMap;uniform vec2 resolution;varying vec3 color;
  void main(){
@@ -190,9 +193,7 @@ return factor*(1.-focal.y*(1.-local)*.95);}
     slow = 0;
   const prev = new T.Matrix4(),
     priorProjection = new T.Matrix4();
-  function load(seeds, tokens) {
-    // Extra token geometry reduces the fill budget on software WebGL only.
-    motionBudget = 420000 - Math.max(0, tokens - 8) * 14500;
+  function fill(points, seeds) {
     points.dispose();
     for (const [key, size, offset] of [
       ["position", 3, 0],
@@ -208,6 +209,27 @@ return factor*(1.-focal.y*(1.-local)*.95);}
         ),
       );
     }
+  }
+  let pulses;
+  function packets(paths, object) {
+    if (pulses) {
+      particles.remove(pulses);
+      pulses.geometry.dispose();
+      pulses = null;
+    }
+    if (!paths?.length) return;
+    const shape = new T.BufferGeometry();
+    fill(shape, paths);
+    pulses = new T.Points(shape, material);
+    pulses.matrixAutoUpdate = false;
+    pulses.frustumCulled = false;
+    pulses.matrix = object.matrix;
+    particles.add(pulses);
+  }
+  function load(seeds, tokens) {
+    // Extra token geometry reduces the fill budget on software WebGL only.
+    motionBudget = 420000 - Math.max(0, tokens - 8) * 14500;
+    fill(points, seeds);
     dirty = true;
   }
   function render(time, progress, plane, clip) {
@@ -275,6 +297,7 @@ return factor*(1.-focal.y*(1.-local)*.95);}
   }
   return {
     load,
+    packets,
     render,
     refresh() {
       dirty = true;

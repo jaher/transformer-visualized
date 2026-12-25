@@ -1,7 +1,7 @@
 import { read } from "./cache.mjs";
-import { dot, angles } from "./decoder.mjs";
+import { dot, angles, strongest } from "./decoder.mjs";
 const format = (v) => (v === -Infinity ? "−∞" : v.toFixed(4));
-function vector(title, x) {
+function vector(title, x, active = -1) {
   return (
     "<dt>" +
     title +
@@ -9,7 +9,9 @@ function vector(title, x) {
     x
       .map(
         (v, i) =>
-          '<span title="[' +
+          "<span " +
+          (active === i ? 'class="term" ' : "") +
+          'title="[' +
           i +
           "] " +
           v +
@@ -64,7 +66,7 @@ export function inspect(
   ];
   panel(
     "Tensor inspector",
-    '<div class="pickers"><select id="layer" aria-label="Block"></select><select id="token" aria-label="Token"></select><select id="head" aria-label="Head"></select></div><select id="section" aria-label="Operation"></select><select id="sourceToken" aria-label="Source token" hidden></select><select id="candidate" aria-label="Predicted token" hidden></select><select id="channel" hidden aria-label="Residual channel"></select><dl id="data"></dl><small>Untrained decoder · ε = 0.00001 · hover a value for full precision.</small>',
+    '<div class="pickers"><select id="layer" aria-label="Block"></select><select id="token" aria-label="Token"></select><select id="head" aria-label="Head"></select></div><select id="section" aria-label="Operation"></select><select id="sourceToken" aria-label="Source token" hidden></select><select id="candidate" aria-label="Predicted token" hidden></select><select id="neuron" hidden aria-label="Hidden neuron"></select><select id="channel" hidden aria-label="Residual channel"></select><dl id="data"></dl><small>Untrained decoder · ε = 0.00001 · hover a value for full precision.</small>',
   );
   const select = (id, values, index) => {
     const el = document.getElementById(id);
@@ -96,12 +98,29 @@ export function inspect(
     model.ranking.map((r) => r.token + " · " + (100 * r.p).toFixed(3) + "%"),
     section === "Output" ? Math.max(0, keyIndex) : 0,
   );
+  const ffn = section === "Feed-forward";
+  const outputIndex = ffn
+    ? (keyIndex?.index ?? (keyIndex >= 32 ? keyIndex - 32 : 0))
+    : 0;
+  const neuron = select(
+    "neuron",
+    Array.from({ length: 32 }, (_, i) => "Neuron " + (i + 1)),
+    ffn
+      ? (keyIndex?.neuron ??
+          (keyIndex >= 0 && keyIndex < 32
+            ? keyIndex
+            : strongest(
+                model.layers[layer].rows[token],
+                keyIndex >= 32 ? outputIndex : -1,
+              )))
+      : 0,
+  );
   const channel = select(
     "channel",
     Array.from({ length: 16 }, (_, i) => "Channel " + (i + 1)),
-    section === "Normalization" ? Math.max(0, keyIndex) : 0,
+    section === "Normalization" ? Math.max(0, keyIndex) : outputIndex,
   );
-  if (section === "Output" || section === "Normalization") keyIndex = -1;
+  if (section === "Output" || section === "Normalization" || ffn) keyIndex = -1;
   function draw() {
     candidate.hidden = s.value !== "Output";
     outline(s.value === "Output" ? candidate.selectedIndex : -1);
@@ -118,9 +137,16 @@ export function inspect(
     const i = t.selectedIndex,
       j = h.selectedIndex,
       k = l.selectedIndex;
-    channel.hidden = s.value !== "Normalization";
+    neuron.hidden = s.value !== "Feed-forward";
+    channel.hidden = neuron.hidden && s.value !== "Normalization";
     if (channel.hidden) onChannel();
-    else onChannel(k, i, channel.selectedIndex);
+    else
+      onChannel(
+        k,
+        i,
+        channel.selectedIndex,
+        neuron.hidden ? -1 : neuron.selectedIndex,
+      );
     const { cache, rows } = model.layers[k],
       row = rows[i],
       { pre, Q } = cache[i],
@@ -290,16 +316,58 @@ export function inspect(
           vector("MLP", row.down) +
           vector("y = r + MLP", row.output);
         break;
-      case "Feed-forward":
+      case "Feed-forward": {
+        const m = neuron.selectedIndex,
+          d = channel.selectedIndex,
+          w = row.downWeights[d];
+        const terms = w.map((c, p) => c * row.product[p]),
+          gate = row.gate[m],
+          silu = gate / (1 + Math.exp(-gate));
         html =
+          "<dt>" +
+          model.cfg.mlp +
+          " · neuron " +
+          (m + 1) +
+          " → channel " +
+          (d + 1) +
+          '</dt><dd id="mlpEquation">SiLU(' +
+          format(gate) +
+          ") = " +
+          format(silu) +
+          "<br>" +
+          format(silu) +
+          " × " +
+          format(row.up[m]) +
+          " = " +
+          format(row.product[m]) +
+          "<br>× W↓ = " +
+          format(row.product[m]) +
+          " × " +
+          format(w[m]) +
+          " = " +
+          format(terms[m]) +
+          "<br>Σ₃₂ × route = " +
+          format(dot(w, row.product)) +
+          " × " +
+          format(row.routing[row.expert]) +
+          " = " +
+          format(row.down[d]) +
+          "</dd><dd>Each bank scales height by its own peak magnitude. A rose base marks a negative value. Follow the bright path from one neuron into the selected channel.</dd>" +
           (row.routing.length > 1
-            ? vector("Router · expert " + (row.expert + 1), row.routing)
+            ? vector(
+                "Router · expert " + (row.expert + 1),
+                row.routing,
+                row.expert,
+              )
             : "") +
-          vector("Gate", row.gate) +
-          vector("Up", row.up) +
-          vector("SiLU(gate) ⊙ up", row.product) +
-          vector("Down · weighted output", row.down);
+          vector("Gate", row.gate, m) +
+          vector("Up", row.up, m) +
+          vector("SiLU(gate) ⊙ up", row.product, m) +
+          vector("Down row · weights", w, m) +
+          vector("Terms before routing", terms, m) +
+          vector("Down · weighted output", row.down, d);
         break;
+      }
       case "Output": {
         const item = model.ranking[candidate.selectedIndex],
           channel = model.vocab.indexOf(item.token);

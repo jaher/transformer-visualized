@@ -39,6 +39,15 @@ for (const attention of ["MHA", "GQA", "MQA", "MLA"])
                 (row.up[d] * row.gate[d]) / (1 + Math.exp(-row.gate[d])),
               ),
             );
+            assert.equal(
+              row.expert,
+              row.routing.indexOf(Math.max(...row.routing)),
+            );
+            assert.equal(row.downWeights.length, 16);
+            row.downWeights.forEach((w, d) => {
+              assert.equal(w.length, 32);
+              close(dot(w, row.product) * row.routing[row.expert], row.down[d]);
+            });
             row.output.forEach((v, d) =>
               close(v, row.residual[d] + row.down[d]),
             );

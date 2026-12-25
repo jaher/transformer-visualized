@@ -1,5 +1,6 @@
 import * as T from "three";
 import { lettering } from "./lettering.js";
+import { chamber } from "./chamber.js";
 import { angles } from "./decoder.mjs";
 
 const steel = "#25395b",
@@ -18,7 +19,8 @@ function hardware() {
   const meshes = [[], []],
     colors = [[], []],
     normals = [[], []],
-    zones = [];
+    zones = [],
+    packets = [];
   const matrix = new T.Matrix4(),
     rot = new T.Quaternion(),
     vertex = v(),
@@ -28,7 +30,11 @@ function hardware() {
   const boxGeo = new T.BoxGeometry();
   function stamp(geo, x, y, z, w, h, d, color, lit = false, a = 0) {
     const channel = Number(lit);
-    matrix.compose(v(x, y, z), rot.setFromAxisAngle(zAxis, a), v(w, h, d));
+    matrix.compose(
+      v(x, y, z),
+      a?.isQuaternion ? a : rot.setFromAxisAngle(zAxis, a),
+      v(w, h, d),
+    );
     nm.getNormalMatrix(matrix);
     const tint = new T.Color(color);
     const attrs = geo.attributes,
@@ -62,13 +68,44 @@ function hardware() {
     stamp(geo, x, y, z, 1, 1, 1, color);
     geo.dispose();
   };
-  const hit = (x, y, w, h, data) =>
+  const vertical = v(0, 1, 0);
+  function beam(a, b, width, color, lit = true) {
+    const axis = b.clone().sub(a),
+      length = axis.length();
+    if (length < 1e-5) return;
+    box(
+      (a.x + b.x) / 2,
+      (a.y + b.y) / 2,
+      (a.z + b.z) / 2,
+      width,
+      length,
+      width,
+      color,
+      lit,
+      rot.setFromUnitVectors(vertical, axis.normalize()),
+    );
+  }
+  function packet(a, b, color, rate = 0.8, phase = 0, size = 0.48, arc = 0) {
+    packets.push([
+      ...a.toArray(),
+      arc ? 8 : 7,
+      arc || size,
+      rate,
+      phase,
+      ...new T.Color(color).toArray(),
+      ...b.toArray(),
+    ]);
+  }
+  const hit = (x, y, w, h, data, z = 0, depth = 0.7) =>
     zones.push({
-      box: new T.Box3().setFromCenterAndSize(v(x, y, 0), v(w, h, 0.7)),
+      box: new T.Box3().setFromCenterAndSize(v(x, y, z), v(w, h, depth)),
       data,
     });
   return {
     box,
+    beam,
+    packet,
+    packets,
     dial,
     ring,
     hit,
@@ -291,11 +328,13 @@ export function instruments(scene, lens, focus) {
     amount = 0,
     transition;
   let row = -1,
-    index = -1;
+    index = -1,
+    neuron = -1;
   const base = 2.99;
   function clear() {
     if (!object) return;
     scene.remove(object);
+    lens.packets();
     object.traverse((child) => child.geometry?.dispose());
     object = null;
     zones = [];
@@ -303,15 +342,20 @@ export function instruments(scene, lens, focus) {
   function draw(t) {
     amount = t;
     object.scale.setScalar(Math.max(0.0001, t));
-    focus.set(object.position.x, t, 0);
+    focus.set(object.position.x, t, object.userData.instrument);
     lens.refresh();
   }
   function build() {
     clear();
-    if (![2, 3].includes(stage)) return;
+    if (![2, 3, 7].includes(stage)) return;
     object = new T.Group();
-    object.rotation.y = -Math.PI / 2;
-    object.position.set(stage === 2 ? -10.75 : -9.6 + layer * 7, base, 0);
+    object.userData.instrument = stage;
+    object.rotation.y = stage === 7 ? 0 : -Math.PI / 2;
+    object.position.set(
+      stage === 2 ? -10.75 : (stage === 7 ? -4.7 : -9.6) + layer * 7,
+      base,
+      0,
+    );
     const tool = hardware();
     atlas ??= lettering(256);
     atlas.begin();
@@ -325,14 +369,25 @@ export function instruments(scene, lens, focus) {
         model.tokens[row] ? row : model.tokens.length - 1,
         index,
       );
+    if (stage === 7)
+      chamber(
+        model,
+        layer,
+        tool,
+        atlas.plaque,
+        model.tokens[row] ? row : model.tokens.length - 1,
+        index,
+        neuron,
+      );
     tool.finish(object, materials);
+    if (tool.packets.length) lens.packets(tool.packets, object);
     object.add(atlas.finish());
     scene.add(object);
     zones = tool.zones;
     draw(amount);
   }
   function set(next, bank = 0, instant = false) {
-    if (![2, 3].includes(next)) next = 0;
+    if (![2, 3, 7].includes(next)) next = 0;
     const change = stage !== next || layer !== bank;
     if (!next && !object) return;
     stage = next;
@@ -378,11 +433,13 @@ export function instruments(scene, lens, focus) {
     set,
     animate,
     pick,
-    channel(nextRow = -1, nextIndex = -1) {
-      if (row === nextRow && index === nextIndex) return;
+    channel(nextRow = -1, nextIndex = -1, nextNeuron = -1) {
+      if (row === nextRow && index === nextIndex && neuron === nextNeuron)
+        return;
+      neuron = nextNeuron;
       row = nextRow;
       index = nextIndex;
-      if (stage === 3) build();
+      if (stage === 3 || stage === 7) build();
     },
     load(next) {
       model = next;

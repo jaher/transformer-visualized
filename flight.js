@@ -210,7 +210,16 @@ function build(previous) {
       Math.min(model.tokens.length - 1, $("#token").selectedIndex),
       $("#head").selectedIndex,
       $("#section").value,
-      $("#section").value === "Output" ? $("#candidate")?.selectedIndex : -1,
+      $("#section").value === "Output"
+        ? $("#candidate").selectedIndex
+        : $("#section").value === "Feed-forward"
+          ? {
+              index: $("#channel").selectedIndex,
+              neuron: $("#neuron").selectedIndex,
+            }
+          : $("#section").value === "Normalization"
+            ? $("#channel").selectedIndex
+            : -1,
     );
   updateMeta();
 }
@@ -305,12 +314,12 @@ function inspect(model, panel, layer, token, head, section, key = -1) {
       }
     },
     world.outline,
-    (l, i, d) => {
-      if (l != null && selected === 3 && gateLayer !== l) {
-        go(3, false, V(-9.6 + l * 7, 0, 0));
-        history.replaceState(null, "", "#flight/3/" + (l + 1));
+    (l, i, d, n) => {
+      if (l != null && [3, 7].includes(selected) && gateLayer !== l) {
+        go(selected, false, V(-9.6 + l * 7, 0, 0));
+        history.replaceState(null, "", "#flight/" + selected + "/" + (l + 1));
       }
-      world.selectChannel(i, d);
+      world.selectChannel(i, d, n);
     },
   );
 }
@@ -319,6 +328,7 @@ function switchesForStage() {
   const choices = {
     2: ["position", "RoPE", "Sinusoidal", "None"],
     3: ["norm", "RMSNorm", "LayerNorm"],
+    7: ["mlp", "SwiGLU", "MoE"],
   };
   const bar = $("#gatebar");
   const choice = choices[selected];
@@ -368,16 +378,21 @@ function go(i, instant = false, position = null, offset = null) {
   const elevated = i === 4 && !current && (position?.z ?? 0) > -4;
   const layer = Math.max(
     0,
-    Math.min(2, Math.floor(((position?.x ?? -8) + 10) / 7)),
+    Math.min(2, Math.floor(((position?.x ?? stages[i][1]) + 10) / 7)),
   );
   bank = elevated ? layer : -1;
   $("#headbar").hidden = bank < 0;
   selectHead(-1);
   world.expand(bank, instant);
   gateLayer = layer;
-  const instrument = !current && [2, 3].includes(i);
+  const instrument = !current && [2, 3, 7].includes(i);
   world.gates(instrument ? i : 0, layer, instant);
-  if (instrument) {
+  if (instrument && i === 7) {
+    position = V(-4.7 + layer * 7, 4.36, 0);
+    offset = V(-3.25, 9.25, 14.05).multiplyScalar(
+      Math.max(1, (0.94 * innerHeight) / innerWidth),
+    );
+  } else if (instrument) {
     const x = i === 2 ? -10.75 : -9.6 + layer * 7;
     const wide = innerWidth / innerHeight;
     position = V(x, i === 3 ? 4.78 : model.tokens.length > 6 ? 4.74 : 4.02, 0);
@@ -1122,7 +1137,7 @@ $("#inspect").onclick = () => {
   inspect(
     model,
     panel,
-    selected === 3
+    [3, 7].includes(selected)
       ? gateLayer
       : bank >= 0
         ? bank

@@ -111,8 +111,8 @@ export function decode(prompt, options = {}, previous = null) {
           })
       : null;
   const layers = vec(3, (l) => {
-    const linear = (x, n, key) =>
-      project(x, n, (encoding ? "source/" : "") + l + "/" + key);
+    const prefix = (encoding ? "source/" : "") + l + "/";
+    const linear = (x, n, key) => project(x, n, prefix + key);
     const pos = (x, i) => (cfg.position === "RoPE" ? rotate(x, i) : x);
     const old = previous?.layers[l];
     const store = allocate(
@@ -230,9 +230,8 @@ export function decode(prompt, options = {}, previous = null) {
       const gate = linear(post.output, 32, "gate" + expert),
         up = linear(post.output, 32, "up" + expert);
       const product = gate.map((v, j) => (v / (1 + Math.exp(-v))) * up[j]);
-      const down = linear(product, 16, "down" + expert).map(
-        (v) => v * routing[expert],
-      );
+      const downWeights = basis(product, 16, prefix + "down" + expert);
+      const down = downWeights.map((w) => dot(w, product) * routing[expert]);
       return {
         heads,
         attention,
@@ -245,6 +244,7 @@ export function decode(prompt, options = {}, previous = null) {
         gate,
         up,
         product,
+        downWeights,
         down,
         output: add(residual, down),
       };
@@ -299,4 +299,13 @@ export function distribution({ vocab, logits }, temperature = 1) {
 export function sample(result, r = Math.random()) {
   for (const item of result.ranking) if ((r -= item.p) <= 0) return item.token;
   return result.ranking.at(-1).token;
+}
+
+// Pick a useful initial path through the feed-forward network.
+// With an output selected, compare actual contributions to that output.
+export function strongest(row, channel = -1) {
+  const magnitude = row.product.map((v, i) =>
+    Math.abs(v * (row.downWeights[channel]?.[i] ?? 1)),
+  );
+  return magnitude.indexOf(Math.max(...magnitude));
 }
