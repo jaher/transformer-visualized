@@ -1661,3 +1661,30 @@ body:has(aside:not([hidden]) .neighbors) #hud {
     height: 32px;
   }
 }
+#gatebar:has(#sourceHead) select {
+  height: 34px;
+  font-size: 13px;
+  padding: 0 7px;
+  max-width: 129px;
+}
+@media (max-width: 600px) {
+  #gatebar:has(#sourceHead) {
+    width: calc(100vw - 24px);
+    max-width: 460px;
+  }
+  #gatebar:has(#sourceHead) select {
+    font-size: 11px;
+    padding: 0 2px;
+    min-width: 0;
+  }
+  #sourceHead {
+    width: 16%;
+  }
+  #sourceLayer {
+    width: 23%;
+  }
+  #sourceLane,
+  #sourceKey {
+    width: 30%;
+  }
+}

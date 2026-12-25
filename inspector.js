@@ -1,3 +1,4 @@
+import { link } from "./links.mjs";
 import { trainingControls, trainingRecord } from "./coach.js";
 import { read, precisionTrace, unpackFP8 } from "./cache.mjs";
 import { field } from "./precision.js";
@@ -55,6 +56,7 @@ export function inspect(
   outline = () => {},
   onChannel = () => {},
   adjustLesson = () => {},
+  onLink = () => {},
 ) {
   const sections = [
     "Input",
@@ -71,7 +73,7 @@ export function inspect(
   ];
   panel(
     "Tensor inspector",
-    '<div class="pickers"><select id="layer" aria-label="Block"></select><select id="token" aria-label="Token"></select><select id="head" aria-label="Head"></select></div><select id="section" aria-label="Operation"></select><select id="sourceToken" aria-label="Source token" hidden></select><select id="candidate" aria-label="Predicted token" hidden></select><select id="scalar" hidden aria-label="Stored scalar"></select><select id="neuron" hidden aria-label="Hidden neuron"></select><select id="channel" hidden aria-label="Residual channel"></select><dl id="data"></dl><small>Seeded decoder · ε = 0.00001 · hover a value for full precision.</small>',
+    '<div class="pickers"><select id="layer" aria-label="Block"></select><select id="token" aria-label="Token"></select><select id="head" aria-label="Head"></select></div><select id="section" aria-label="Operation"></select><select id="sourceToken" aria-label="Source token" hidden></select><select id="originKey" aria-label="Source key" hidden></select><select id="candidate" aria-label="Predicted token" hidden></select><select id="scalar" hidden aria-label="Stored scalar"></select><select id="neuron" hidden aria-label="Hidden neuron"></select><select id="channel" hidden aria-label="Residual channel"></select><dl id="data"></dl><small>Seeded decoder · ε = 0.00001 · hover a value for full precision.</small>',
   );
   const select = (id, values, index) => {
     const el = document.getElementById(id);
@@ -91,13 +93,22 @@ export function inspect(
     ),
     h = select("head", ["Head 1", "Head 2", "Head 3", "Head 4"], head),
     s = select("section", sections, Math.max(0, sections.indexOf(section)));
+  const sourceData = model.encoder?.tokens || [];
+  const fallback = sourceData.length - 1;
+  const sourcePosition = (j) => (sourceData[j] !== undefined ? j : fallback);
+  const originKey = select(
+    "originKey",
+    sourceData.map((name, i) => "Key " + (i + 1) + " · " + name),
+    sourcePosition(keyIndex?.key),
+  );
   const source = select(
     "sourceToken",
     (model.encoder?.tokens || []).map(
       (v, i) => "Source " + (i + 1) + " · " + v,
     ),
-    model.encoder ? model.encoder.tokens.length - 1 : 0,
+    sourcePosition(section === "Encoder" ? keyIndex?.query : keyIndex?.key),
   );
+  if (["Encoder", "Cross-attention"].includes(section)) keyIndex = -1;
   const candidate = select(
     "candidate",
     model.ranking.map((r) => r.token + " · " + (100 * r.p).toFixed(3) + "%"),
@@ -153,6 +164,11 @@ export function inspect(
       l.selectedIndex = 2;
       t.selectedIndex = model.tokens.length - 1;
     }
+    originKey.hidden = s.value !== "Encoder";
+    source.setAttribute(
+      "aria-label",
+      s.value === "Encoder" ? "Encoder query" : "Source key",
+    );
     source.hidden = !["Encoder", "Cross-attention"].includes(s.value);
     t.disabled = s.value === "Encoder" || l.disabled;
     h.disabled = ![
@@ -191,33 +207,63 @@ export function inspect(
     const norm = model.cfg.norm;
     let html = "";
     switch (s.value) {
-      case "Encoder": {
-        const enc = model.encoder.layers[k],
-          idx = source.selectedIndex,
-          r = enc.rows[idx],
-          head = r.heads[j];
-        html =
-          vector("Source query", enc.cache[idx].Q[j]) +
-          vector("Full scores · all positions", head.scores) +
-          vector("Bidirectional weights", head.weights) +
-          vector("Value mixture", head.value) +
-          vector("After attention", r.residual) +
-          vector("Block output", r.output) +
-          vector("Final source memory", model.encoder.context[idx]);
-        break;
-      }
+      case "Encoder":
       case "Cross-attention": {
-        const head = row.cross.heads[j],
-          m = model.layers[k].memory[source.selectedIndex];
+        const cross = s.value === "Cross-attention";
+        const query = cross ? i : source.selectedIndex;
+        const key = cross ? source.selectedIndex : originKey.selectedIndex;
+        const edge = link(model, cross, k, query, j, key);
+        const w = edge.weights[key],
+          score = edge.scores[key];
+        const sum = edge.weights.reduce((a, b) => a + b, 0);
+        onLink(cross, k, query, j, key);
         html =
-          vector("Decoder Q", head.q) +
-          vector("Encoder K", m.K[j]) +
-          vector("Encoder V", m.V[j]) +
-          vector("QKᵀ / √4", head.scores) +
-          vector("Weights over source", head.weights) +
-          vector("Context", head.value) +
-          vector("Cross update", row.cross.update) +
-          vector("Residual", row.residual);
+          '<dt id="sourceRead">H' +
+          (j + 1) +
+          " · Q" +
+          (query + 1) +
+          " → K" +
+          (key + 1) +
+          " · " +
+          (100 * w).toFixed(3) +
+          "%</dt><dd>" +
+          (cross
+            ? "A target query reads every source position. This projection uses four KV heads."
+            : "Each source query can read earlier and later positions. KV group " +
+              (edge.group + 1) +
+              " of " +
+              model.encoder.groups +
+              ".") +
+          " The highlighted beam carries the chosen key’s weight. Faint lines mark the strongest key at each other head. The four bars show the signed value mixture, with mint above zero and pink below.</dd>" +
+          vector(cross ? "Decoder Q" : "Source query", edge.Q) +
+          vector("Encoder K", edge.K) +
+          vector("Encoder V", edge.V) +
+          vector("Products / √4", edge.scaled) +
+          vector("QKᵀ / √4", edge.scores, key) +
+          "<dt>Score = " +
+          format(score) +
+          " · softmax sum = " +
+          format(sum) +
+          "</dt>" +
+          vector(
+            cross ? "Weights over source" : "Bidirectional weights",
+            edge.weights,
+            key,
+          ) +
+          vector("Weighted V from K" + (key + 1), edge.contribution) +
+          vector("Value mixture", edge.value);
+        if (cross)
+          html +=
+            stats(norm + " before cross-attention", row.cross.pre) +
+            vector("Cross update", row.cross.update) +
+            vector("Residual", row.residual);
+        else {
+          const r = model.encoder.layers[k].rows[query];
+          html +=
+            vector("After attention", r.residual) +
+            vector("Block output", r.output) +
+            vector("Final source memory", model.encoder.context[query]);
+        }
         break;
       }
       case "Position": {

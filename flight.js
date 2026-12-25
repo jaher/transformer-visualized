@@ -1,3 +1,4 @@
+import { link } from "./links.mjs";
 import { signalView } from "./signal.js";
 import { playback } from "./trace.mjs";
 import { overview } from "./overview.mjs";
@@ -238,23 +239,26 @@ function build(previous) {
       Math.min(model.tokens.length - 1, $("#token").selectedIndex),
       $("#head").selectedIndex,
       $("#section").value,
-      $("#section").value === "Output"
-        ? $("#candidate").selectedIndex
-        : $("#section").value === "Feed-forward"
-          ? {
-              index: $("#channel").selectedIndex,
-              neuron: $("#neuron").selectedIndex,
-            }
-          : $("#section").value === "Quantization"
+      ["Encoder", "Cross-attention"].includes($("#section").value) &&
+        selectedLink
+        ? { query: selectedLink.q, key: selectedLink.k }
+        : $("#section").value === "Output"
+          ? $("#candidate").selectedIndex
+          : $("#section").value === "Feed-forward"
             ? {
-                scalar: $("#scalar").selectedIndex - 1,
-                bit: Number($("#bits")?.dataset.bit ?? -1),
+                index: $("#channel").selectedIndex,
+                neuron: $("#neuron").selectedIndex,
               }
-            : ["Input", "Normalization", "Residual"].includes(
-                  $("#section").value,
-                )
-              ? $("#channel").selectedIndex
-              : -1,
+            : $("#section").value === "Quantization"
+              ? {
+                  scalar: $("#scalar").selectedIndex - 1,
+                  bit: Number($("#bits")?.dataset.bit ?? -1),
+                }
+              : ["Input", "Normalization", "Residual"].includes(
+                    $("#section").value,
+                  )
+                ? $("#channel").selectedIndex
+                : -1,
     );
   updateMeta();
 }
@@ -278,6 +282,17 @@ function setScope(e) {
   syncScope();
 }
 function updateMeta() {
+  if (bridgeView && model.encoder) {
+    $("#meta").textContent =
+      "Block " +
+      (gateLayer + 1) +
+      " / " +
+      model.encoder.tokens.length +
+      " source · " +
+      model.tokens.length +
+      " target";
+    return;
+  }
   const count = model.tokens.length;
   const name = stages[selected][0];
   const unit = count === 1 ? " token" : " tokens";
@@ -377,9 +392,18 @@ function inspect(model, panel, layer, token, head, section, key = -1) {
       else world.selectChannel(i, d, n);
     },
     adjustLesson,
+    (cross, l, q, h, k) => {
+      if (!model.encoder || !bridgeView) return;
+      const mode = cross ? "cross" : "encoder";
+      if (bridgeView !== mode || l !== gateLayer)
+        showBank(mode, false, l, true);
+      setLink(q, h, k);
+    },
   );
 }
-let gateLayer = 0;
+let gateLayer = 0,
+  bridgeView = null,
+  selectedLink = null;
 let lane = -1,
   component = 0;
 function selectedToken() {
@@ -473,6 +497,11 @@ function switchesForStage() {
     10: ["precision", "FP32", "FP8", "INT8", "INT4"],
   };
   const bar = $("#gatebar");
+  if (bridgeView && model.encoder && !current) {
+    bar.hidden = false;
+    bridgeControls(bar);
+    return;
+  }
   const choice = choices[selected];
   if (selected === 9 && !current) {
     bar.hidden = false;
@@ -535,7 +564,9 @@ const shots = [
   [-2, 1, 8],
   [-2, 1, 6],
 ];
-function go(i, instant = false, position = null, offset = null) {
+function go(i, instant = false, position = null, offset = null, view = null) {
+  bridgeView = view;
+  if (!view) selectedLink = null;
   finishRide();
   selected = i;
   if (!current) world.dock(null, instant);
@@ -558,7 +589,17 @@ function go(i, instant = false, position = null, offset = null) {
   world.expand(bank, instant);
   gateLayer = layer;
   const instrument = !current && [1, 2, 3, 5, 6, 7, 9, 10].includes(i);
-  world.gates(instrument || elevated ? i : 0, layer, instant);
+  world.gates(
+    bridgeView
+      ? bridgeView === "cross"
+        ? 12
+        : 11
+      : instrument || elevated
+        ? i
+        : 0,
+    layer,
+    instant,
+  );
   if (instrument && i === 1) {
     const wide = innerWidth / innerHeight;
     position = V(-13.48, 2.82, 0);
@@ -736,7 +777,11 @@ function close() {
 $("#close").onclick = close;
 $("#home").onclick = () => navigate(0);
 $("#sourceNav").onclick = () =>
-  showBank(location.hash === "#flight/encoder" ? "cross" : "encoder");
+  showBank(
+    bridgeView === "encoder" ? "cross" : "encoder",
+    false,
+    bridgeView ? gateLayer : 1,
+  );
 $("#plus").onclick = () => zoom(0.77);
 $("#minus").onclick = () => zoom(1.3);
 $("#help").onclick = () =>
@@ -940,11 +985,8 @@ window.onresize = () => {
   world.resize();
   if (tour.active()) tour.refocus();
   else if (current) focusNode(current);
-  else if (
-    model.encoder &&
-    ["#flight/encoder", "#flight/cross"].includes(location.hash)
-  )
-    showBank(location.hash.split("/")[1]);
+  else if (model.encoder && bridgeView)
+    showBank(bridgeView, false, gateLayer, true);
   else if (bank >= 0) {
     const head = solo;
     go(4, false, V(-8 + bank * 7, 5.43, 0));
@@ -1165,19 +1207,75 @@ function navigate(i) {
   const next = "#flight/" + (!i && model.encoder ? "dual" : i);
   if (location.hash !== next) history.pushState(null, "", next);
 }
-function showBank(which, instant = false) {
-  close();
+function setLink(query, h, k) {
+  const cross = bridgeView === "cross";
+  const edge = link(model, cross, gateLayer, query, h, k);
+  selectedLink = edge;
+  world.selectSource(edge.q, edge.h, edge.k);
+  if ($("#sourceLane")) {
+    $("#sourceLane").selectedIndex = edge.q;
+    $("#sourceHead").selectedIndex = edge.h;
+    $("#sourceLayer").selectedIndex = gateLayer;
+    $("#sourceKey").selectedIndex = edge.k;
+  }
+}
+function bridgeControls(bar) {
+  bar.replaceChildren();
+  const cross = bridgeView === "cross";
+  function field(id, title, options) {
+    const control = document.createElement("select");
+    control.id = id;
+    control.setAttribute("aria-label", title);
+    options.forEach((x) => control.add(new Option(x)));
+    bar.append(control);
+    return control;
+  }
+  const layer = field("sourceLayer", "Attention block", [
+    "Block 1",
+    "Block 2",
+    "Block 3",
+  ]);
+  const head = field("sourceHead", "Attention head", ["H1", "H2", "H3", "H4"]);
+  const tags = (pre) => (word, i) => pre + (i + 1) + " · " + word;
+  const query = field(
+    "sourceLane",
+    cross ? "Target query" : "Source query",
+    (cross ? model : model.encoder).tokens.map(tags("Q")),
+  );
+  const key = field(
+    "sourceKey",
+    "Source key",
+    model.encoder.tokens.map(tags("K")),
+  );
+  layer.onchange = () => showBank(bridgeView, false, layer.selectedIndex);
+  head.onchange = query.onchange = () =>
+    setLink(query.selectedIndex, head.selectedIndex, -1);
+  key.onchange = () =>
+    setLink(query.selectedIndex, head.selectedIndex, key.selectedIndex);
+  setLink(selectedLink?.q ?? -1, selectedLink?.h ?? 0, selectedLink?.k ?? -1);
+}
+function showBank(which, instant = false, l = 1, keepPanel = false) {
+  if (!keepPanel) close();
+  if (bridgeView !== which) selectedLink = null;
   const source = which === "encoder";
+  const narrow = innerWidth / innerHeight < 0.76;
+  const factor = Math.max(
+    1,
+    (1.219 * innerHeight) / innerWidth,
+    Math.min(1.36, 720 / innerHeight),
+  );
   go(
     source ? 0 : 4,
     instant,
-    source ? V(-0.7, 3, -11) : V(-0.8, 3, -5.2),
-    source ? V(-9, 12, 15) : V(-9, 6, 0.4),
+    V(-7.94 + 7 * l, narrow ? 11.97 : 10.05, source ? -11 : -5.77),
+    (narrow ? V(-11.7, 1.68, 1.48) : V(-12.99, 2.5, 3.28)).multiplyScalar(
+      factor,
+    ),
+    which,
   );
+  document.body.classList.add("detail-view");
   $("#crumb").textContent = source ? "Encoder" : "Cross-attention";
-  $("#meta").textContent =
-    "Source / " + model.encoder.tokens.length + " tokens · 4 heads";
-  history.replaceState(null, "", "#flight/" + which);
+  history.replaceState(null, "", "#flight/" + which + "/" + (l + 1));
 }
 function route(instant = false) {
   if (signal) close();
@@ -1192,7 +1290,7 @@ function route(instant = false) {
       build();
     }
     if (id === "dual") go(0, instant);
-    else showBank(id, instant);
+    else showBank(id, instant, [1, 2, 3].includes(+block) ? +block - 1 : 1);
     return;
   }
   const entry = path === "node" && entries.find((x) => x.id === id);
@@ -1266,6 +1364,8 @@ canvas.addEventListener("click", () => {
   if (hit && !entry) {
     close();
     if (hit.section === "Training") adjustLesson({ target: hit.key });
+    if (["Encoder", "Cross-attention"].includes(hit.section) && !bridgeView)
+      showBank(hit.section === "Encoder" ? "encoder" : "cross", false, hit.l);
     inspect(
       model,
       panel,
@@ -1352,6 +1452,19 @@ window.addEventListener("keydown", (e) => {
 
 $("#inspect").onclick = () => {
   close();
+  if (bridgeView && selectedLink) {
+    const { cross, q, k, h } = selectedLink;
+    inspect(
+      model,
+      panel,
+      gateLayer,
+      cross ? q : model.tokens.length - 1,
+      h,
+      cross ? "Cross-attention" : "Encoder",
+      { query: q, key: k },
+    );
+    return;
+  }
   inspect(
     model,
     panel,
@@ -1365,17 +1478,13 @@ $("#inspect").onclick = () => {
           ),
     selected === 1 ? selectedToken() : model.tokens.length - 1,
     Math.max(0, solo),
-    model.encoder && location.hash === "#flight/encoder"
-      ? "Encoder"
-      : model.encoder && location.hash === "#flight/cross"
-        ? "Cross-attention"
-        : selected === 1
-          ? "Input"
-          : selected === 5
-            ? "KV cache"
-            : !selected
-              ? "Attention"
-              : stages[selected][0],
+    selected === 1
+      ? "Input"
+      : selected === 5
+        ? "KV cache"
+        : !selected
+          ? "Attention"
+          : stages[selected][0],
     selected === 1 ? component : -1,
   );
 };

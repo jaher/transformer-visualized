@@ -1,3 +1,4 @@
+import { bridge } from "./bridge.js";
 import { lookup } from "./lookup.js";
 import { attentionDeck } from "./attention-deck.js";
 import { residual } from "./residual.js";
@@ -355,6 +356,7 @@ export function instruments(scene, lens, focus, selection, rise) {
     }),
     new T.MeshBasicMaterial({ vertexColors: true }),
   ];
+  let link = { query: -1, h: 0, key: -1 };
   let atlas,
     object,
     zones = [],
@@ -387,12 +389,21 @@ export function instruments(scene, lens, focus, selection, rise) {
   }
   function build() {
     clear();
-    if (![1, 2, 3, 4, 5, 6, 7, 9, 10].includes(stage)) return;
+    if (![1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12].includes(stage)) return;
+    if (stage >= 11 && !model.encoder) {
+      stage = 0;
+      transition = null;
+      focus.set(0, 0, 0);
+      return;
+    }
     object = new T.Group();
     object.userData.instrument = stage;
     object.userData.narrow = innerWidth / innerHeight < 0.76;
     object.rotation.y = stage >= 4 ? 0 : -Math.PI / 2;
-    if (stage === 1) object.position.set(-13, 0.862, 0);
+    if (stage >= 11) {
+      object.position.set(-7.94 + 7 * layer, 8.35, stage === 11 ? -11 : -5.77);
+      object.rotation.y = -Math.PI / 2;
+    } else if (stage === 1) object.position.set(-13, 0.862, 0);
     else if (stage === 4) object.position.set(-7.97 + layer * 7, 3.74, 0);
     else if (stage === 6) object.position.set(-7.9 + 7 * layer, -3.45, 7.63);
     else if (stage === 9) object.position.set(2.65, -3.75, 7.45);
@@ -407,7 +418,19 @@ export function instruments(scene, lens, focus, selection, rise) {
     const tool = hardware();
     atlas ??= lettering(512);
     atlas.begin();
-    if (stage === 4) attentionDeck(model, layer, tool, atlas.plaque, selection);
+    if (stage >= 11)
+      bridge(
+        model,
+        layer,
+        tool,
+        atlas.plaque,
+        link.query,
+        link.h,
+        link.key,
+        stage === 12,
+      );
+    else if (stage === 4)
+      attentionDeck(model, layer, tool, atlas.plaque, selection);
     else if (stage === 2) positionFace(model, tool, atlas.plaque);
     else {
       const assemble = {
@@ -437,12 +460,12 @@ export function instruments(scene, lens, focus, selection, rise) {
     draw(amount);
   }
   function set(next, bank = 0, instant = false) {
-    if (![1, 2, 3, 4, 5, 6, 7, 9, 10].includes(next)) next = 0;
+    if (![1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12].includes(next)) next = 0;
     const narrow = innerWidth / innerHeight < 0.76;
     const change =
       stage !== next ||
       layer !== bank ||
-      (next === 4 && object?.userData.narrow !== narrow);
+      ((next === 4 || next >= 11) && object?.userData.narrow !== narrow);
     if (!next && !object) return;
     stage = next;
     if (next) layer = bank;
@@ -494,6 +517,11 @@ export function instruments(scene, lens, focus, selection, rise) {
     delay(ms) {
       if (transition) transition.start += ms;
     },
+    source(query, h, key) {
+      if (query === link.query && h === link.h && key === link.key) return;
+      link = { query, h, key };
+      if (stage >= 11) build();
+    },
     edge() {
       if (stage === 4) build();
     },
@@ -503,7 +531,7 @@ export function instruments(scene, lens, focus, selection, rise) {
       neuron = nextNeuron;
       row = nextRow;
       index = nextIndex;
-      if (stage === 1 || (stage >= 3 && stage !== 4)) build();
+      if (stage === 1 || (stage >= 3 && stage !== 4 && stage < 11)) build();
     },
     load(next) {
       model = next;

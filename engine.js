@@ -1066,6 +1066,7 @@ export function engine(canvas) {
       lens.refresh();
     },
     gates: gates.set,
+    selectSource: gates.source,
     selectChannel: gates.channel,
     expand,
     selectEdge(layer = -1, head = -1, token = -1, key = -1) {

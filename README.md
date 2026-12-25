@@ -62,6 +62,12 @@ The raised rails follow the token sequence. The three rows of lights under each 
 
 The **Visible queries** selector in the head controls switches between All queries and Last query. Model → Attention beams also offers Auto. Auto draws the final query above eight tokens to keep the long prompt legible. The full causal matrix stays in the scene and inspector. Choosing another heatmap row reveals that query’s paths.
 
+### Follow an encoder key
+
+Open [encoder self-attention](https://jaher.github.io/transformer-visualized/#flight/encoder/2) or [cross-attention](https://jaher.github.io/transformer-visualized/#flight/cross/2). Choose a block, head, query and source key. The four controls work on touch screens too. In self-attention, both positions are in the source. In cross-attention, the query comes from the target. Both can read all source positions.
+
+The brightest beam marks the selected key. Each other head shows its strongest connection faintly. The four bars on each port represent its signed value mixture. Select a source, beam or head to see the projected vectors, each product divided by √4, the source softmax and the selected value’s contribution. Long sources show key numbers above the controls, where the full token text remains available.
+
 ### Open the KV vault
 
 At the [KV cache](https://jaher.github.io/transformer-visualized/#flight/5), the four connections at the top show which heads share a KV group. Choose **Dense** or **Paged** to see the allocated slots. Each drawer represents one token and group. Blue lamps show the key, violet lamps the value and amber lamps the low-rank latent in MLA mode. Click a drawer or head to see the corresponding token, vectors, storage and padding. Choose **Block** to fly to another vault.
@@ -84,7 +90,7 @@ In [Output](https://jaher.github.io/transformer-visualized/#flight/8), point at 
 
 ## The demonstration model
 
-Select **Model → Encoder–decoder** or [open both stacks](https://jaher.github.io/transformer-visualized/#flight/dual). Enter a separate source and choose **Encode source**. Three bidirectional encoder blocks feed each decoder block through full four-head cross-attention between self-attention and the MLP. The source and projected memory are reused on prefix extension. The storage readout covers decoder self-attention only. The model draws the final source and target queries in the extra bank. The inspector exposes every source and target position.
+Select **Model → Encoder–decoder** or [open both stacks](https://jaher.github.io/transformer-visualized/#flight/dual). Enter a separate source and choose **Encode source**. Three bidirectional encoder blocks feed each decoder block through full four-head cross-attention between self-attention and the MLP. The source and projected memory are reused on prefix extension. The storage readout covers decoder self-attention only. The overview draws the final source and target queries. The raised connections and inspector can show any pair.
 
 
 The browser computes three pre-normalized blocks, four heads of width four, 16 residual channels and a 32-channel SwiGLU expansion. The last 16 word and punctuation tokens form the context. The initial projection uses untrained, seeded weights for 19 output words. Samples demonstrate categorical decoding. They have no trained language quality.
@@ -140,6 +146,7 @@ node tests/contact.cjs
 node tests/restore.cjs
 node tests/displays.cjs
 node tests/packets.cjs
+node tests/source.cjs
 HD=1 DPR=2 RIDE=1 node tests/profile.cjs http://localhost:8080/ high-density
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local
 DETAIL=flight/4/2 DENSE=1 node tests/profile.cjs http://localhost:8080/ dense

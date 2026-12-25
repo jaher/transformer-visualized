@@ -432,3 +432,29 @@ The stationary scene and the first frame stay on the previous path. During Run a
 At each operation the browser test reads the actual four vertex attribute buffers and compares every instance to the model. It covers 2,096 decoder scalars at 1360 × 850 and 4,112 encoder–decoder scalars at 344 × 790. Debug readback is confined to the test and excluded from profiling.
 
 One live context-loss test on the previous revision caught a 4/1000 discrepancy between a throttled slider and the frozen frame. The retry passed. Pause now synchronizes the slider to the displayed frame before control returns to the browser. A separate test clicks between two rate-limited slider updates. An opaque panel header also produced a mirrored blank patch in Chromium software rendering. A composited screenshot assertion covers that patch.
+
+## Source and target connections
+
+Measured `DETAIL=flight/cross` with three source and five target tokens. The previous camera looked down the full corridor. The new camera frames four query ports and one source drawer per key. Camera placement changes the visible triangle set, especially on the fold. A 1024 × 512 texture adds 2 MiB and a point draw animates the value flow.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Corridor, 3 | Desktop detail | 60.2 | 2 | 2 | 28.53 |
+| Corridor, 3 | Desktop zoom | 59.6 | 9.9 | 14017 | 6.87 |
+| Corridor, 3 | Fold detail | 59.9 | 2 | 2 | 10.1 |
+| Corridor, 3 | Fold zoom | 59.9 | 11.4 | 5558 | 5.06 |
+| Raised ports, 3 | Desktop detail | 59.9 | 3 | 2 | 30.53 |
+| Raised ports, 3 | Desktop zoom | 59 | 13.2 | 14492 | 9 |
+| Raised ports, 3 | Fold detail | 59.9 | 3 | 2 | 12.1 |
+| Raised ports, 3 | Fold zoom | 60 | 15.9 | 19674 | 7.06 |
+
+The active head shows every source key. The other heads show just their highest-weight connections to keep the selected weights legible. Above nine keys, plates show the index and percentage with full words in the selectors. The numerical tests check 1,920 source and cross links. The standard decoder route still dips below 60 FPS on zoom and inside.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 2 | 2 | 28.53 |
+| Desktop zoom | 56.7 | 9.8 | 15534 | 7 |
+| Desktop inside | 59.4 | 16 | 20404 | 10 |
+| Fold overview | 60.2 | 2 | 2 | 10.1 |
+| Fold zoom | 60 | 10.7 | 16300 | 5.06 |
+| Fold inside | 58.8 | 17 | 17554 | 8.06 |
