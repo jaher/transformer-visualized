@@ -15,7 +15,7 @@
     </script>
     <title>Transformer Atlas</title>
     <link rel="icon" href="assets/logo.svg" />
-    <link rel="stylesheet" href="flight.css?v=bridge1" />
+    <link rel="stylesheet" href="flight.css?v=map1" />
   </head>
   <body>
     <canvas
@@ -46,7 +46,12 @@
     </header>
     <nav id="map"></nav>
     <section id="hud">
-      <div id="crumb"></div>
+      <button
+        id="crumb"
+        aria-expanded="false"
+        aria-controls="content"
+        title="Flight map · M"
+      ></button>
       <div id="meta"></div>
       <button id="browse">Browse district ↗</button>
       <div id="tip" hidden></div>
@@ -209,6 +214,6 @@
         ><button class="primary" id="run"><i data-icon="play"></i>Run</button>
       </form>
     </footer>
-    <script type="module" src="assets/flight.js?v=bridge1"></script>
+    <script type="module" src="assets/flight.js?v=map1"></script>
   </body>
 </html>

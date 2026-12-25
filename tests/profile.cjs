@@ -111,6 +111,11 @@ const { chromium } = require("playwright"),
           location.hash = hash;
         }, extra);
         await p.waitForTimeout(2200);
+        if (process.env.MAP) {
+          await p.click("#crumb");
+          await p.waitForSelector("#destinations");
+          await p.waitForTimeout(2200);
+        }
         if (process.env.DENSE) {
           await p.fill(
             "#prompt",

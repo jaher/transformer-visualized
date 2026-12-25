@@ -1,3 +1,4 @@
+import { locator } from "./map.js";
 import { density } from "./resolution.mjs";
 import { overview } from "./overview.mjs";
 import { portals, mountBanks } from "./hull.js";
@@ -1065,6 +1066,7 @@ export function engine(canvas) {
       rowScope.value = index;
       lens.refresh();
     },
+    locate: locator(scene, lens),
     gates: gates.set,
     selectSource: gates.source,
     selectChannel: gates.channel,

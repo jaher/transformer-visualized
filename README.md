@@ -12,11 +12,18 @@ Drag to orbit. Pinch or scroll to zoom. Right-drag or use two fingers to pan. Us
 | Arrows | Orbit |
 | [ and ] | Previous and next district or tour stop |
 | Home, Escape | Reset camera, close a panel or tour |
+| M | Open or close the flight map |
 | R, Space | Start a tracking shot, pause or resume playback |
 | /, I, T | Search, inspect tensors, start or end a tour |
 | Gamepad | Sticks fly and orbit, triggers change elevation, bumpers step, A inspects, B closes, Y tours, Start resets |
 
 After you pause typing for 220 ms, the model updates the scene and inspector. Run plays the forward pass. **Fly through** follows a camera path along the token lanes. Drag in the scene to take back control or scrub the playback bar to hold a stage. Select **Model → Rendering** to override adaptive resolution with Performance or Cinematic mode. The loop button feeds each sample back. Tour captions use the current prompt and weights. Optional narration uses the browser's speech synthesis service when available.
+
+### Choose a destination
+
+Select the location name or press **M**. The camera flies above the same machine. Hover or move with arrow keys to highlight a district, then press Enter to fly to it. The adjacent list button opens its records. The numbers across all eleven lists add up to 256. Use the three block buttons or brackets to choose a layer. Escape restores the previous view.
+
+On a gamepad, **X** opens the map, the D-pad navigates, the bumpers change the block, **A** selects and **B** closes. The D-pad also navigates search results. While reading, up and down scroll, left and right switch records and **A** expands the original fields.
 
 ### Follow a token
 
@@ -147,8 +154,10 @@ node tests/restore.cjs
 node tests/displays.cjs
 node tests/packets.cjs
 node tests/source.cjs
+node tests/map.cjs
 HD=1 DPR=2 RIDE=1 node tests/profile.cjs http://localhost:8080/ high-density
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local
+MAP=1 DETAIL=flight/4/2 node tests/profile.cjs http://localhost:8080/ map
 DETAIL=flight/4/2 DENSE=1 node tests/profile.cjs http://localhost:8080/ dense
 FULL=1 TRIALS=3 node tests/timing.cjs
 ```

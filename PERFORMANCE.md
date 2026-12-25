@@ -458,3 +458,25 @@ The active head shows every source key. The other heads show just their highest-
 | Fold overview | 60.2 | 2 | 2 | 10.1 |
 | Fold zoom | 60 | 10.7 | 16300 | 5.06 |
 | Fold inside | 58.8 | 17 | 17554 | 8.06 |
+
+## Flight map
+
+The previous section gives the baseline with no open map. In the map, the camera rises and the shader dims everything outside the selected volume. A frame captured after the camera settles includes the highlight. The zoom sample moves the camera with the highlight present. Open the selector with M or the location heading. The map reuses the scene geometry. Visiting the attention deck first loads its 2 MiB text atlas.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Map, 5 | Desktop detail | 59.9 | 2 | 2 | 30.53 |
+| Map, 5 | Desktop zoom | 58.3 | 10.9 | 16513 | 8.87 |
+| Map, 5 | Fold detail | 59.9 | 2 | 2 | 12.1 |
+| Map, 5 | Fold zoom | 60 | 10.5 | 14847 | 7.06 |
+
+The normal route with the map closed is below. The extra map controls cost scrolling on a tall phone. The selection highlights one district in one layer at a time. Comparing a pair of layers requires switching the block selector. On cancel, a before and after image test measured a 0.084 mean channel difference on a 0–255 scale.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 2 | 2 | 28.53 |
+| Desktop zoom | 57.4 | 11.1 | 18138 | 7 |
+| Desktop inside | 60 | 16 | 20900 | 9.43 |
+| Fold overview | 59.9 | 2 | 2 | 10.1 |
+| Fold zoom | 60 | 11.3 | 17281 | 5.06 |
+| Fold inside | 59.3 | 17 | 17573 | 8.06 |

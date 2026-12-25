@@ -1,3 +1,4 @@
+import { destinationMap } from "./map.js";
 import { link } from "./links.mjs";
 import { signalView } from "./signal.js";
 import { playback } from "./trace.mjs";
@@ -747,7 +748,64 @@ function zoom(f) {
   world.camera.position.sub(t).multiplyScalar(f).add(t);
   world.controls.update();
 }
+let destinations = null,
+  departure;
+function dismissMap(restore = true) {
+  if (!destinations) return;
+  destinations.end();
+  destinations = null;
+  document.body.classList.remove("mapping");
+  $("#crumb").setAttribute("aria-expanded", "false");
+  if (restore) {
+    const instrument = bridgeView
+      ? bridgeView === "cross"
+        ? 12
+        : 11
+      : [1, 2, 3, 4, 5, 6, 7, 9, 10].includes(selected)
+        ? selected
+        : 0;
+    world.gates(instrument, gateLayer);
+    world.expand(bank);
+    world.fly(departure.target, departure.offset);
+    $("#crumb").focus({ preventScroll: true });
+  }
+}
+function showMap() {
+  if (destinations) {
+    close();
+    return;
+  }
+  if (current) {
+    close();
+    go(selected, true);
+  }
+  panel("Flight map", "");
+  const target = world.controls.target.clone();
+  departure = { target, offset: world.camera.position.clone().sub(target) };
+  document.body.classList.add("mapping");
+  $("#crumb").setAttribute("aria-expanded", "true");
+  world.gates(0);
+  world.expand(-1);
+  world.selectEdge();
+  destinations = destinationMap({
+    stages,
+    entries,
+    world,
+    block: gateLayer,
+    current: bridgeView ?? selected,
+    dual: !!model.encoder,
+    leave: close,
+    library: search,
+    visit(hash) {
+      dismissMap(false);
+      if (location.hash !== hash) history.pushState(null, "", hash);
+      route();
+    },
+  });
+}
+$("#crumb").onclick = showMap;
 function panel(title, html, preserveRide = false) {
+  dismissMap();
   signal = null;
   world.selectChannel();
   world.outline();
@@ -760,6 +818,7 @@ function panel(title, html, preserveRide = false) {
   $("aside").scrollTop = 0;
 }
 function close() {
+  dismissMap();
   signal = null;
   world.highlight(null);
   if (selected === 1 && !current) updateEmbedding(lane, component);
@@ -787,7 +846,7 @@ $("#minus").onclick = () => zoom(1.3);
 $("#help").onclick = () =>
   panel(
     "Flight controls",
-    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the timeline to inspect a stage. Select a moving token or Values to freeze the current vector. Use brackets to step through the math. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Seeded demo weights · 16 channels · 16-token context · word and punctuation tokens.</p>",
+    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the timeline to inspect a stage. Select a moving token or Values to freeze the current vector. Use brackets to step through the math. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>M opens the flight map. Use arrows to choose a destination or its records. Brackets select the block. Gamepad X opens the map. Select with the D-pad and A.</p><p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Seeded demo weights · 16 channels · 16-token context · word and punctuation tokens.</p>",
   );
 $("#settings").onclick = () => {
   const choices = {
@@ -977,13 +1036,16 @@ const move = navigation(world, {
   close,
   tour: () => $("#tour").click(),
   step: stepStage,
+  map: showMap,
+  board: () => destinations,
   jump,
 });
 $("#phase").textContent = "●  Ready for input";
 
 window.onresize = () => {
   world.resize();
-  if (tour.active()) tour.refocus();
+  if (destinations) destinations.view();
+  else if (tour.active()) tour.refocus();
   else if (current) focusNode(current);
   else if (model.encoder && bridgeView)
     showBank(bridgeView, false, gateLayer, true);
@@ -1278,6 +1340,7 @@ function showBank(which, instant = false, l = 1, keepPanel = false) {
   history.replaceState(null, "", "#flight/" + which + "/" + (l + 1));
 }
 function route(instant = false) {
+  dismissMap(false);
   if (signal) close();
   tour.end();
   const [path, id, block] = location.hash.slice(1).split("/");

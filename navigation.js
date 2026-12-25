@@ -10,7 +10,17 @@ export function navigation(world, actions) {
   const typing = (e) => e.target.matches("input,select,textarea");
   addEventListener("keydown", (e) => {
     if (typing(e) || e.metaKey || e.altKey || e.ctrlKey) return;
+    if (e.defaultPrevented) return;
     const k = e.key.toLowerCase();
+    if (k === "m" && !e.repeat) {
+      e.preventDefault();
+      actions.map();
+      return;
+    }
+    if (actions.board()?.key(e.key)) {
+      e.preventDefault();
+      return;
+    }
     if (k.startsWith("arrow") || "wasdqe".split("").includes(k)) {
       e.preventDefault();
       pressed.add(k);
@@ -53,13 +63,48 @@ export function navigation(world, actions) {
     if (pad) {
       const held = pad.buttons.map((x) => x.pressed);
       const once = (i) => held[i] && !buttons[i];
-      if (once(0)) actions.inspect();
-      if (once(1)) actions.close();
-      if (once(3)) actions.tour();
-      if (once(4) || once(5)) actions.step(once(4) ? -1 : 1);
-      if (once(9)) actions.home();
+      if (once(2)) actions.map();
+      else if (once(9)) actions.home();
+      else if (actions.board()) actions.board().pad(once);
+      else if (!panel.hidden && panel.querySelector("#matches")) {
+        // Browsing every station from a controller does not require a
+        // virtual keyboard. A activates the focused search result.
+        if (once(1)) actions.close();
+        if (once(12) || once(13) || once(0)) {
+          const results = Array.from(panel.querySelectorAll(".result"));
+          const cursor = results.indexOf(document.activeElement);
+          const next = once(0)
+            ? Math.max(cursor, 0)
+            : cursor < 0
+              ? 0
+              : clamp(cursor + (once(12) ? -1 : 1), 0, results.length - 1);
+          if (once(0)) results[next]?.click();
+          else results[next]?.focus();
+        }
+      } else {
+        if (!panel.hidden) {
+          panel.scrollTop +=
+            ((held[13] ? 1 : 0) - (held[12] ? 1 : 0)) * dt * 415;
+          if (panel.querySelector(".neighbors") && (once(14) || once(15)))
+            actions.step(once(14) ? -1 : 1);
+        }
+        if (once(0)) {
+          const record = panel.hidden
+            ? null
+            : panel.querySelector("#source-record");
+          if (record) {
+            record.open = !record.open;
+            if (record.open) record.scrollIntoView({ block: "center" });
+          } else if (!panel.hidden && panel.querySelector("#resumeSignal"))
+            panel.querySelector("#resumeSignal").click();
+          else actions.inspect();
+        }
+        if (once(1)) actions.close();
+        if (once(3)) actions.tour();
+        if (once(4) || once(5)) actions.step(once(4) ? -1 : 1);
+      }
       buttons = held;
-    }
+    } else buttons = [];
     if (x || z || y || yaw || pitch) {
       world.interrupt();
       const move = V(x, y, -z)
