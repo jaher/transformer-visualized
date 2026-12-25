@@ -13,7 +13,7 @@ const { chromium } = require("playwright-core"),
       if (m.type() === "error") errors.push(m.text());
     });
     const goto = async (hash) => {
-      await p.goto((process.argv[2] || "http://localhost:8080/") + "#" + hash);
+      await p.goto((process.argv[2] || "http://localhost:8080/reference.html") + "#" + hash);
       await p.waitForTimeout(120);
     };
     await goto("catalog");
