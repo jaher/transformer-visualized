@@ -17,6 +17,8 @@ Drag to orbit. Pinch or scroll to zoom. Right-drag or use two fingers to pan. Us
 | /, I, T | Search, inspect tensors, start or end a tour |
 | Gamepad | Sticks fly and orbit, triggers change elevation, bumpers step, A inspects, B closes, Y tours, Start resets |
 
+Click the prompt to edit multiple lines. Use **Shift+Enter** for a line break, **Enter** to run, or **Escape** to fold the editor without running. On narrow screens the flight and loop buttons move above the prompt. When the editor closes, it shows the end of the text. The model reads the last 16 tokens.
+
 After you pause typing for 220 ms, the model updates the scene and inspector. Run plays the forward pass. **Fly through** follows a camera path along the token lanes. Drag in the scene to take back control or scrub the playback bar to hold a stage. Select **Model → Rendering** to override adaptive resolution with Performance or Cinematic mode. The loop button feeds each sample back. Tour captions use the current prompt and weights. Optional narration uses the browser's speech synthesis service when available.
 
 ### Take a narrated tour
@@ -202,6 +204,7 @@ node tests/compass.cjs
 node tests/lens.cjs
 node tests/mirror.cjs
 node tests/source-ride.cjs
+node tests/composer.cjs
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
 SOURCE=16 DENSE=1 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ long
 node tests/throughput.cjs http://localhost:8080/

@@ -1,3 +1,4 @@
+import { composer } from "./compose.js";
 import { twinMarkers } from "./markers.js";
 import { twinView } from "./duplex.mjs";
 import { tourView } from "./tour-view.js";
@@ -77,6 +78,7 @@ const tutor = trainer();
 const cfg = { ...defaults },
   world = createWorld(),
   prompt = $("#prompt");
+const inputBar = composer(prompt);
 const ride = tracking(world);
 let duration = 8000,
   pausedAt = null,
@@ -190,7 +192,7 @@ function emit(time = performance.now(), back = false) {
   $("#phase").disabled = false;
   $("#phase").title = "Inspect the random draw";
   prompt.value = (activePrompt ? activePrompt + " " : "") + next;
-  prompt.scrollLeft = prompt.scrollWidth;
+  inputBar.settle();
   const p = result.p;
   $("#phase").textContent =
     "Sampled “" + next + "” · " + (100 * p).toFixed(2) + "%";
@@ -201,15 +203,17 @@ function emit(time = performance.now(), back = false) {
   $("#readout").hidden = false;
 }
 let pendingPrompt;
-prompt.addEventListener("input", () => {
+prompt.addEventListener("input", editPrompt);
+prompt.addEventListener("compositionend", editPrompt);
+function editPrompt(e) {
   clearSample();
   if (start !== null) stop();
   if (tour.active()) tour.end();
   clearTimeout(pendingPrompt);
-  pendingPrompt = setTimeout(() => build(model), 220);
+  if (!e.isComposing) pendingPrompt = setTimeout(() => build(model), 220);
   $("#readout").hidden = true;
   $("#phase").textContent = "●  Ready for input";
-});
+}
 world.install(entries, stages);
 function memory() {
   if (!$("#bytes")) return;
@@ -913,6 +917,7 @@ function refreshComparison() {
     },
     example(text) {
       prompt.value = text;
+      inputBar.settle();
       build();
       $("#phase").textContent = cfg.checkpoint + " weights";
     },
@@ -1726,7 +1731,7 @@ window.addEventListener("keydown", (e) => {
     close();
     return;
   }
-  if (e.target.matches("input,select")) return;
+  if (e.target.matches("input,select,textarea")) return;
   if (
     e.key.toLowerCase() === "r" &&
     !e.ctrlKey &&

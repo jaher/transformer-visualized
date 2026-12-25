@@ -15,7 +15,7 @@
     </script>
     <title>Transformer Atlas</title>
     <link rel="icon" href="assets/logo.svg" />
-    <link rel="stylesheet" href="flight.css?v=voyage1" />
+    <link rel="stylesheet" href="flight.css?v=composer1" />
   </head>
   <body>
     <canvas
@@ -249,12 +249,15 @@
       </div>
       <form>
         <i data-icon="terminal"></i
-        ><input
+        ><textarea
           id="prompt"
           aria-label="Prompt"
           maxlength="260"
-          value="The future of intelligence is"
-        /><button
+          enterkeyhint="go"
+          rows="1"
+          spellcheck="false"
+          placeholder="Type a prompt"
+        >The future of intelligence is</textarea><button
           type="button"
           id="loop"
           title="Autoregression"
@@ -265,6 +268,6 @@
         ><button class="primary" id="run"><i data-icon="play"></i>Run</button>
       </form>
     </footer>
-    <script type="module" src="assets/flight.js?v=voyage1"></script>
+    <script type="module" src="assets/flight.js?v=composer1"></script>
   </body>
 </html>

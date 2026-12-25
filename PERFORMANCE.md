@@ -923,3 +923,31 @@ The start rows measure the first 3 seconds of the flight from the two-stack over
 | Encoder flight, 3 + 5 | Fold source | 59 | 17 | 9065 | 7.8 |
 
 The earlier route left the camera stationary during most of the first three seconds, allowing the lit background to be reused. The moving approach fell below the 60 FPS goal on the software renderer. The tracking shot over the encoder was closer at 58.4 FPS on desktop and 59 on the fold.
+
+## Expanding the prompt on focus
+
+At 344 pixels the earlier single-line field clipped the last words of the default prompt. On narrow screens the controls now share the status row and the whole lower row is available to the prompt and Run. The text area grows within a height limit while editing. It scrolls to the most recent sample when playback takes over. Twelve viewport changes from 320 × 568 to 1360 × 850 kept the default prompt in view and the controls separated.
+
+The previous tables cover the original controls. The following runs repeat the decoder route and the two-stack zoom. The frame samples are for playback and flight. They exclude the time spent editing and showing a software keyboard.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 30.39 |
+| Desktop zoom | 57.4 | 9.8 | 10328 | 8.62 |
+| Desktop inside | 56.8 | 18 | 17977 | 12.62 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 58.4 | 10.2 | 9612 | 6.47 |
+| Fold inside | 58.8 | 19 | 13593 | 10.47 |
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Single line, 3 + 5 | Desktop detail | 60 | 2 | 2 | 30.39 |
+| Single line, 3 + 5 | Desktop zoom | 57.7 | 9.8 | 15032 | 8.62 |
+| Single line, 3 + 5 | Fold detail | 60 | 2 | 2 | 11.56 |
+| Single line, 3 + 5 | Fold zoom | 58.7 | 10.3 | 13708 | 6.47 |
+| Expandable, 3 + 5 | Desktop detail | 60.2 | 2 | 2 | 30.39 |
+| Expandable, 3 + 5 | Desktop zoom | 59 | 9.8 | 15013 | 8.62 |
+| Expandable, 3 + 5 | Fold detail | 59.9 | 2 | 2 | 11.56 |
+| Expandable, 3 + 5 | Fold zoom | 60 | 10.3 | 13698 | 6.47 |
+
+Desktop flight measured 56.8 FPS here, down from 60 in the previous run, while the fold flight stayed at 58.8. Changes to the input leave the scene and its shaders unchanged. The mobile tests exercise Chromium touch events and viewport changes, and do not drive a physical keyboard.

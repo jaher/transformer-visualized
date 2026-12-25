@@ -2450,3 +2450,87 @@ body:has(#narrator:not([hidden])) #prediction {
     height: 29px;
   }
 }
+
+#prompt {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  resize: none;
+  height: 38px;
+  color: inherit;
+  font: inherit;
+  line-height: 22px;
+  padding: 8px 2px;
+  outline-color: var(--mint);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#prompt:not(:focus) {
+  white-space: pre;
+  overflow: hidden;
+}
+#prompt:focus {
+  overflow-wrap: anywhere;
+}
+#prompt.tail:not(:focus) {
+  mask-image: linear-gradient(to right, transparent, #000 23px);
+}
+@media (max-height: 460px) and (max-width: 720px) {
+  footer {
+    width: min(94%, max(342px, 55vw));
+  }
+  form > svg {
+    display: none;
+  }
+  form {
+    gap: 5px;
+  }
+}
+
+@media (max-width: 600px) {
+  #prompt {
+    font-size: 16px;
+  }
+}
+@media (max-width: 490px), (max-height: 460px) and (max-width: 720px) {
+  #status {
+    gap: 5px;
+  }
+  #status #loop {
+    height: 29px;
+    width: 32px;
+    flex: none;
+    font-size: 12px;
+  }
+  #status #ride {
+    height: 29px;
+    min-width: 32px;
+  }
+  #status #ride[aria-pressed="false"]::after {
+    content: "Fly";
+  }
+  #status:has(#hold:not([hidden])) #ride::after {
+    display: none;
+  }
+  button#phase {
+    white-space: normal;
+    line-height: 12px;
+    max-height: 25px;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+  }
+  #run {
+    min-width: 68px;
+    padding: 0 10px;
+    gap: 5px;
+  }
+}
+@media (max-height: 460px) {
+  #prompt {
+    height: 30px;
+    padding: 4px 2px;
+  }
+}
