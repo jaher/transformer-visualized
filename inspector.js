@@ -1,4 +1,5 @@
-import { read } from "./cache.mjs";
+import { read, precisionTrace, unpackFP8 } from "./cache.mjs";
+import { field } from "./precision.js";
 import { dot, angles, strongest } from "./decoder.mjs";
 const format = (v) => (v === -Infinity ? "−∞" : v.toFixed(4));
 function vector(title, x, active = -1) {
@@ -62,11 +63,12 @@ export function inspect(
     "Residual",
     "Feed-forward",
     "Output",
+    "Quantization",
     ...(model.encoder ? ["Encoder", "Cross-attention"] : []),
   ];
   panel(
     "Tensor inspector",
-    '<div class="pickers"><select id="layer" aria-label="Block"></select><select id="token" aria-label="Token"></select><select id="head" aria-label="Head"></select></div><select id="section" aria-label="Operation"></select><select id="sourceToken" aria-label="Source token" hidden></select><select id="candidate" aria-label="Predicted token" hidden></select><select id="neuron" hidden aria-label="Hidden neuron"></select><select id="channel" hidden aria-label="Residual channel"></select><dl id="data"></dl><small>Untrained decoder · ε = 0.00001 · hover a value for full precision.</small>',
+    '<div class="pickers"><select id="layer" aria-label="Block"></select><select id="token" aria-label="Token"></select><select id="head" aria-label="Head"></select></div><select id="section" aria-label="Operation"></select><select id="sourceToken" aria-label="Source token" hidden></select><select id="candidate" aria-label="Predicted token" hidden></select><select id="scalar" hidden aria-label="Stored scalar"></select><select id="neuron" hidden aria-label="Hidden neuron"></select><select id="channel" hidden aria-label="Residual channel"></select><dl id="data"></dl><small>Untrained decoder · ε = 0.00001 · hover a value for full precision.</small>',
   );
   const select = (id, values, index) => {
     const el = document.getElementById(id);
@@ -98,6 +100,22 @@ export function inspect(
     model.ranking.map((r) => r.token + " · " + (100 * r.p).toFixed(3) + "%"),
     section === "Output" ? Math.max(0, keyIndex) : 0,
   );
+  const width = model.layers[0].store.width;
+  const initial = section === "Quantization" ? keyIndex : null;
+  const scalar = select(
+    "scalar",
+    [
+      "Largest absolute error",
+      ...Array.from({ length: width }, (_, d) =>
+        model.cfg.attention === "MLA"
+          ? "Latent " + (d + 1)
+          : (d < width / 2 ? "Key " : "Value ") + ((d % (width / 2)) + 1),
+      ),
+    ],
+    Math.min(width, (initial?.scalar ?? -1) + 1),
+  );
+  let bit = initial?.bit ?? -1;
+  if (section === "Quantization") keyIndex = -1;
   const ffn = section === "Feed-forward";
   const outputIndex = ffn
     ? (keyIndex?.index ?? (keyIndex >= 32 ? keyIndex - 32 : 0))
@@ -137,9 +155,13 @@ export function inspect(
     const i = t.selectedIndex,
       j = h.selectedIndex,
       k = l.selectedIndex;
+    scalar.hidden = s.value !== "Quantization";
     neuron.hidden = s.value !== "Feed-forward";
     channel.hidden = neuron.hidden && s.value !== "Normalization";
-    if (s.value === "KV cache") onChannel(k, i, j, -1, s.value);
+    if (s.value === "Quantization") {
+      if (bit >= model.layers[k].store.bits) bit = -1;
+      onChannel(k, i, scalar.selectedIndex - 1, bit, s.value);
+    } else if (s.value === "KV cache") onChannel(k, i, j, -1, s.value);
     else if (channel.hidden) onChannel();
     else
       onChannel(
@@ -239,6 +261,94 @@ export function inspect(
           stats("Pre-MLP · " + norm, row.post);
         break;
       }
+      case "Quantization": {
+        const layer = model.layers[k],
+          { store } = layer;
+        const {
+          d,
+          binary,
+          raw,
+          packet,
+          pageByte,
+          name,
+          maximum,
+          rmse,
+          errors,
+          reference,
+        } = precisionTrace(layer, i, scalar.selectedIndex - 1);
+        const fmt = (v) => v.toPrecision(7);
+        const role =
+          bit < 0
+            ? "Choose a bit to trace it."
+            : field(store, bit) +
+              " · bit " +
+              (store.bits - 1 - bit) +
+              " = " +
+              binary[bit];
+        const shift = d % 2 ? "upper" : "lower";
+        html =
+          "<dt>" +
+          (store.precision === "FP8" ? "FP8 · E4M3FN" : store.precision) +
+          " · " +
+          name +
+          '</dt><dd id="quantEquation">Before storage ' +
+          fmt(reference[d]) +
+          "<br>" +
+          (store.header
+            ? (store.precision === "FP8"
+                ? unpackFP8(packet.codes[d])
+                : packet.codes[d]) +
+              " × " +
+              fmt(packet.scale) +
+              " = "
+            : "Stored ") +
+          fmt(packet.values[d]) +
+          "<br>Signed error " +
+          fmt(errors[d]) +
+          '</dd><dd id="bits" data-bit="' +
+          bit +
+          '">' +
+          [...binary]
+            .map(
+              (b, j) =>
+                '<button data-kind="' +
+                field(store, j) +
+                '" aria-pressed="' +
+                (bit === j) +
+                '" aria-label="' +
+                field(store, j) +
+                " bit " +
+                (store.bits - 1 - j) +
+                " equals " +
+                b +
+                '">' +
+                b +
+                "</button>",
+            )
+            .join("") +
+          '</dd><dd id="bitDetail">' +
+          role +
+          "<br>Page " +
+          (1 + Math.floor(i / store.pageSize)) +
+          " · byte offset " +
+          pageByte +
+          (store.bits === 4
+            ? " · " + shift + " half of 0x" + raw.toString(16).padStart(2, "0")
+            : store.bits === 32
+              ? " · little-endian storage"
+              : "") +
+          "</dd><dd>Largest error " +
+          fmt(maximum) +
+          " · RMS error " +
+          fmt(rmse) +
+          " over " +
+          reference.length +
+          " stored values.</dd><dd>Blue shows the original magnitude and amber the stored magnitude. Rose lamps mark negative values. Read the dial clockwise from the top. Rose is the sign, gold the exponent, blue the fraction and mint the remaining integer bits. A raised light is a one.</dd>" +
+          vector("Before storage", reference, d) +
+          vector("After storage", packet.values, d) +
+          vector("Signed errors", errors, d);
+        break;
+      }
       case "KV cache": {
         const store = model.layers[k].store,
           packet = read(store, i);
@@ -276,12 +386,17 @@ export function inspect(
               (a.group + 1) +
               ". Blue lamps show keys and violet lamps show values.") +
           " Each lamp gets brighter with magnitude.</dd>";
-        if (store.bits !== 32)
+        if (store.header)
           html +=
             "<dt>Per-token scale</dt><dd>" +
             packet.scale +
             "</dd>" +
-            vector("Signed codes", packet.codes);
+            vector(
+              store.precision === "FP8"
+                ? "E4M3FN · unsigned bytes"
+                : "Signed codes",
+              packet.codes,
+            );
         html +=
           vector(
             cache[i].latent ? "Latent KV" : "All keys, then values",
@@ -430,6 +545,18 @@ export function inspect(
     else trace();
     const output = document.getElementById("data");
     output.innerHTML = html;
+    if (s.value === "Quantization") {
+      output.querySelectorAll("#bits button").forEach(
+        (b, j) =>
+          (b.onclick = () => {
+            bit = j;
+            draw();
+            output
+              .querySelectorAll("#bits button")
+              [j].focus({ preventScroll: true });
+          }),
+      );
+    }
     if (s.value === "Output") {
       output.querySelectorAll(".prob").forEach(
         (node, index) =>

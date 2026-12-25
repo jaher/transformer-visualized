@@ -1,3 +1,4 @@
+import { precisionDeck } from "./precision.js";
 import { vault } from "./vault.js";
 import * as T from "three";
 import { lettering } from "./lettering.js";
@@ -348,11 +349,12 @@ export function instruments(scene, lens, focus) {
   }
   function build() {
     clear();
-    if (![2, 3, 5, 7].includes(stage)) return;
+    if (![2, 3, 5, 7, 10].includes(stage)) return;
     object = new T.Group();
     object.userData.instrument = stage;
     object.rotation.y = stage >= 5 ? 0 : -Math.PI / 2;
-    if (stage === 5) object.position.set(-8 + 7 * layer, -3.75, 7.45);
+    if (stage === 10) object.position.set(-3.5 + 7 * layer, -3.75, 7.45);
+    else if (stage === 5) object.position.set(-8 + 7 * layer, -3.75, 7.45);
     else
       object.position.set(
         stage === 2 ? -10.75 : (stage === 7 ? -4.7 : -9.6) + layer * 7,
@@ -363,26 +365,11 @@ export function instruments(scene, lens, focus) {
     atlas ??= lettering(512);
     atlas.begin();
     if (stage === 2) positionFace(model, tool, atlas.plaque);
-    if (stage === 3)
-      normFace(
-        model,
-        layer,
-        tool,
-        atlas.plaque,
-        model.tokens[row] ? row : model.tokens.length - 1,
-        index,
-      );
-    if (stage === 5)
-      vault(
-        model,
-        layer,
-        tool,
-        atlas.plaque,
-        model.tokens[row] ? row : model.tokens.length - 1,
-        index,
-      );
-    if (stage === 7)
-      chamber(
+    else {
+      const assemble = { 3: normFace, 5: vault, 7: chamber, 10: precisionDeck }[
+        stage
+      ];
+      assemble(
         model,
         layer,
         tool,
@@ -391,6 +378,7 @@ export function instruments(scene, lens, focus) {
         index,
         neuron,
       );
+    }
     tool.finish(object, materials);
     if (tool.packets.length) lens.packets(tool.packets, object);
     object.add(atlas.finish());
@@ -399,7 +387,7 @@ export function instruments(scene, lens, focus) {
     draw(amount);
   }
   function set(next, bank = 0, instant = false) {
-    if (![2, 3, 5, 7].includes(next)) next = 0;
+    if (![2, 3, 5, 7, 10].includes(next)) next = 0;
     const change = stage !== next || layer !== bank;
     if (!next && !object) return;
     stage = next;

@@ -36,6 +36,12 @@ The **Visible queries** selector in the head controls switches between All queri
 
 At the [KV cache](https://jaher.github.io/transformer-visualized/#flight/5), the four connections at the top show which heads share a KV group. Choose **Dense** or **Paged** to see the allocated slots. Each drawer represents one token and group. Blue lamps show the key, violet lamps the value and amber lamps the low-rank latent in MLA mode. Click a drawer or head to see the corresponding token, vectors, storage and padding. Choose **Block** to fly to another vault.
 
+### Trace a stored scalar
+
+In [Quantization](https://jaher.github.io/transformer-visualized/#flight/10), compare the same prompt with FP32, FP8, INT8 and INT4 KV storage. Each pair of bars compares the projection before storage with the value actually consumed downstream. The default scalar has the largest absolute error in the selected record. Select a pair or bit to read the error, packed byte offset and reconstructed value.
+
+FP8 uses [E4M3FN](https://onnx.ai/onnx/technical/float8.html#e4m3fn-and-e5m2), rounds to nearest with ties to even and saturates at ±448. Each token’s scale is its largest absolute projection divided by 448 and stored as a float32. All-zero records use a scale of 1. The error display isolates rounding in this record. Earlier blocks also use the selected format, so the input to later blocks can change when precision changes.
+
 ### Follow the output projection
 
 In [Output](https://jaher.github.io/transformer-visualized/#flight/8), point at a tower for its word and probability. Select a tower or one of the leading tokens to inspect all 16 signed contributions to that logit. Each column of the projection wall represents one word. Amber and violet indicate positive and negative terms. The height above each plinth scales linearly with probability relative to the leader. The temperature control redistributes probability using softmax(logits / T) and changes the distribution used by the sampler. The raw logits stay fixed.
@@ -84,6 +90,7 @@ node tests/dense.cjs
 node tests/gates.cjs
 node tests/chamber.cjs
 node tests/vault.cjs
+node tests/precision.cjs
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local
 FULL=1 TRIALS=3 node tests/timing.cjs
 ```

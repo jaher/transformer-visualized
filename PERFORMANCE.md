@@ -163,3 +163,16 @@ The previous chamber release 599d89a passed the complete public browser suite. T
 | Fold overview | 60 | 2 | 2 | 10.1 |
 | Fold zoom | 58.7 | 11 | 16095 | 5.06 |
 | Fold inside | 60 | 16 | 17333 | 5.06 |
+
+## Bit-level KV precision
+
+The precision dial and comparison bars share the existing instrument batches and atlas. Retaining pre-storage values for the inspector uses CPU memory, separate from the actual typed KV records. Math tests compare full and incremental evaluation on a five-token prompt across 48 combinations of KV grouping, precision and position method. Small rounding differences are easiest to read from the digits. At FP32 the two bars normally look identical.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 28.53 |
+| Desktop zoom | 58 | 10.8 | 15718 | 8.49 |
+| Desktop inside | 55.6 | 16 | 20047 | 8.49 |
+| Fold overview | 60.3 | 2 | 2 | 10.1 |
+| Fold zoom | 58.5 | 10.5 | 15270 | 5.06 |
+| Fold inside | 60 | 16 | 17333 | 5.06 |

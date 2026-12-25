@@ -56,14 +56,24 @@ for (const attention of ["MHA", "GQA", "MQA", "MLA"])
 console.log(
   "32 decoder configurations and incremental cache equivalence passed",
 );
-import { allocate, read, write } from "../cache.mjs";
-for (const precision of ["FP32", "INT8", "INT4"]) {
+import {
+  allocate,
+  read,
+  write,
+  packFP8,
+  unpackFP8,
+  precisionTrace,
+} from "../cache.mjs";
+for (const precision of ["FP32", "FP8", "INT8", "INT4"]) {
   const store = allocate(5, 4, { layout: "Paged", precision });
   const values = [-1, 0.37, -0.5, 1];
   write(store, 4, values);
   const packet = read(store, 4);
   packet.values.forEach((v, i) =>
-    assert(Math.abs(v - values[i]) <= packet.scale * 0.500001),
+    assert(
+      Math.abs(v - values[i]) <=
+        packet.scale * (precision === "FP8" ? 16.0001 : 0.500001),
+    ),
   );
   if (precision === "INT4") assert.equal(store.stride, 6);
   for (const attention of ["MHA", "GQA", "MQA", "MLA"])
@@ -92,7 +102,7 @@ for (const precision of ["FP32", "INT8", "INT4"]) {
 }
 assert.equal(decode("😄 + 𐐀").tokens.length, 3);
 console.log(
-  "36 KV precision / position / sharing cases match dense and paged outputs",
+  "48 KV precision / position / sharing cases match dense and paged outputs",
 );
 const dual = { architecture: "Encoder–decoder", source: "Reach for the stars" };
 const seq = decode("we learn", dual);
@@ -188,4 +198,60 @@ for (const kind of ["LayerNorm", "RMSNorm"]) {
 }
 console.log(
   "Position rings, all sinusoidal offsets and normalized channels passed",
+);
+
+for (let b = 0; b < 256; b++) {
+  const f = unpackFP8(b);
+  if ((b & 127) === 127) {
+    assert(Number.isNaN(f));
+    continue;
+  }
+  assert.equal(packFP8(f), b);
+  if ((b & 127) < 126) {
+    const midway = (f + unpackFP8(b + 1)) * 0.5;
+    assert.equal(packFP8(midway), b + (b % 2));
+  }
+}
+assert.equal(packFP8(-0), 128);
+assert.equal(unpackFP8(1), 2 ** -9);
+assert.equal(unpackFP8(8), 2 ** -6);
+assert.equal(unpackFP8(0x38), 1);
+assert.equal(unpackFP8(126), 448);
+assert.equal(packFP8(Infinity), 126);
+assert.equal(packFP8(-9e8), 254);
+assert(Number.isNaN(unpackFP8(packFP8(NaN))));
+for (const precision of ["FP32", "FP8", "INT8", "INT4"]) {
+  const m = decode("a b c d e f", { precision, layout: "Paged" });
+  for (const layer of m.layers) {
+    const { store } = layer;
+    const t = precisionTrace(layer, 5);
+    close(Math.abs(t.errors[t.d]), t.maximum);
+    close(Math.sqrt(dot(t.errors, t.errors) / store.width), t.rmse);
+    for (let d = 0; d < store.width; d++) {
+      const sample = precisionTrace(layer, 5, d);
+      const code = parseInt(sample.binary, 2);
+      const value = sample.packet.values[d];
+      assert.equal(sample.binary.length, store.bits);
+      if (precision === "INT4" || precision === "INT8") {
+        const mask = 1 << (store.bits - 1);
+        close(((code ^ mask) - mask) * sample.packet.scale, value);
+        assert.equal(store.pages[1][sample.pageByte], sample.raw);
+      } else if (precision === "FP8") {
+        close(unpackFP8(code) * sample.packet.scale, value);
+        close(
+          sample.packet.scale,
+          Math.fround(Math.max(...sample.reference.map(Math.abs)) / 448),
+        );
+        assert.equal(code, packFP8(sample.reference[d] / sample.packet.scale));
+        assert.equal(store.pages[1][sample.pageByte], code);
+      } else {
+        const bytes = new DataView(store.pages[1].buffer);
+        assert.equal(bytes.getUint32(sample.pageByte, true), code);
+        assert.equal(value, Math.fround(sample.reference[d]));
+      }
+    }
+  }
+}
+console.log(
+  "All 256 E4M3FN codes, adjacent midpoints, saturation and per-scalar storage traces passed",
 );

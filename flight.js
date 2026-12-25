@@ -217,9 +217,14 @@ function build(previous) {
               index: $("#channel").selectedIndex,
               neuron: $("#neuron").selectedIndex,
             }
-          : $("#section").value === "Normalization"
-            ? $("#channel").selectedIndex
-            : -1,
+          : $("#section").value === "Quantization"
+            ? {
+                scalar: $("#scalar").selectedIndex - 1,
+                bit: Number($("#bits")?.dataset.bit ?? -1),
+              }
+            : $("#section").value === "Normalization"
+              ? $("#channel").selectedIndex
+              : -1,
     );
   updateMeta();
 }
@@ -319,7 +324,7 @@ function inspect(model, panel, layer, token, head, section, key = -1) {
         world.selectChannel();
         return;
       }
-      if (l != null && [3, 5, 7].includes(selected) && gateLayer !== l) {
+      if (l != null && [3, 5, 7, 10].includes(selected) && gateLayer !== l) {
         go(selected, false, V(-9.6 + l * 7, 0, 0));
         history.replaceState(null, "", "#flight/" + selected + "/" + (l + 1));
       }
@@ -334,6 +339,7 @@ function switchesForStage() {
     3: ["norm", "RMSNorm", "LayerNorm"],
     5: ["layout", "Dense", "Paged"],
     7: ["mlp", "SwiGLU", "MoE"],
+    10: ["precision", "FP32", "FP8", "INT8", "INT4"],
   };
   const bar = $("#gatebar");
   const choice = choices[selected];
@@ -344,7 +350,7 @@ function switchesForStage() {
   if (selected === 5) {
     for (const [key, title, modes] of [
       ["attention", "KV grouping", ["MHA", "GQA", "MQA", "MLA"]],
-      ["precision", "KV precision", ["FP32", "INT8", "INT4"]],
+      ["precision", "KV precision", ["FP32", "FP8", "INT8", "INT4"]],
     ]) {
       const select = document.createElement("select");
       select.id = "vault-" + key;
@@ -408,9 +414,18 @@ function go(i, instant = false, position = null, offset = null) {
   selectHead(-1);
   world.expand(bank, instant);
   gateLayer = layer;
-  const instrument = !current && [2, 3, 5, 7].includes(i);
+  const instrument = !current && [2, 3, 5, 7, 10].includes(i);
   world.gates(instrument ? i : 0, layer, instant);
-  if (instrument && i === 5) {
+  if (instrument && i === 10) {
+    position = V(-3.5 + layer * 7, -1.34, 7.94);
+    offset = V(-3.55, 4.52, 12.44).multiplyScalar(
+      Math.max(
+        1,
+        (1.1 * innerHeight) / innerWidth,
+        Math.min(1.36, 720 / innerHeight),
+      ),
+    );
+  } else if (instrument && i === 5) {
     position = V(-8 + layer * 7, -1.33, 7.54);
     offset = V(-3.28, 1.68, 13.64).multiplyScalar(
       Math.max(
@@ -543,7 +558,7 @@ $("#settings").onclick = () => {
     mlp: ["SwiGLU", "MoE"],
     mask: ["Causal", "Window 4"],
     layout: ["Dense", "Paged"],
-    precision: ["FP32", "INT8", "INT4"],
+    precision: ["FP32", "FP8", "INT8", "INT4"],
   };
   panel(
     "Model settings",
@@ -724,7 +739,7 @@ window.onresize = () => {
     const head = solo;
     go(4, false, V(-8 + bank * 7, 5.43, 0));
     selectHead(head);
-  } else if ([3, 5, 7].includes(selected))
+  } else if ([3, 5, 7, 10].includes(selected))
     go(selected, false, V(-9.6 + gateLayer * 7, 0, 0));
   else go(selected);
 };
@@ -949,6 +964,7 @@ const switches = {
   rmsnorm: ["norm", "RMSNorm"],
   layernorm: ["norm", "LayerNorm"],
   swiglu: ["mlp", "SwiGLU"],
+  fp8: ["precision", "FP8"],
   "switch-moe": ["mlp", "MoE"],
   pagedattention: ["layout", "Paged"],
 };
@@ -1066,11 +1082,12 @@ function route(instant = false) {
   if (entry) openNode(entry, instant);
   else if (
     path === "flight" &&
-    +id >= 3 &&
-    +id <= 7 &&
+    [3, 4, 5, 6, 7, 10].includes(+id) &&
     [1, 2, 3].includes(+block)
   ) {
-    const x = [0, 0, 0, -9.6, -8, -8, -7.6, -4.7][+id] + 7 * (block - 1);
+    const x =
+      { 3: -9.6, 4: -8, 5: -8, 6: -7.6, 7: -4.7, 10: -3.5 }[+id] +
+      7 * (block - 1);
     go(+id, instant, V(x, +id === 5 ? -2 : 0.5, +id === 5 ? 3.6 : 0));
   } else go(path === "flight" && stages[+id] ? +id : 0, instant);
 }
@@ -1171,7 +1188,7 @@ $("#inspect").onclick = () => {
   inspect(
     model,
     panel,
-    [3, 5, 7].includes(selected)
+    [3, 5, 7, 10].includes(selected)
       ? gateLayer
       : bank >= 0
         ? bank
@@ -1185,7 +1202,7 @@ $("#inspect").onclick = () => {
       ? "Encoder"
       : model.encoder && location.hash === "#flight/cross"
         ? "Cross-attention"
-        : selected === 5 || selected === 10
+        : selected === 5
           ? "KV cache"
           : !selected
             ? "Attention"

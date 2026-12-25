@@ -1217,6 +1217,7 @@ footer:has(#scrub:not([hidden])) #gatebar {
 footer:has(#gatebar:not([hidden])):has(#scrub[hidden]) #readout {
   display: none;
 }
+#scalar,
 #neuron,
 #channel {
   width: 100%;
@@ -1251,4 +1252,36 @@ footer:has(#gatebar:not([hidden])):has(#scrub[hidden]) #readout {
     font-size: 12px;
     padding: 0 4px;
   }
+}
+
+#bits {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+#bits button {
+  padding: 0;
+  min-height: 31px;
+  justify-content: center;
+  font-family: monospace;
+  font-size: 14px;
+}
+#bits button[data-kind="Sign"] {
+  color: #ff83a2;
+}
+#bits button[data-kind="Exponent"] {
+  color: #ffca7c;
+}
+#bits button[data-kind="Fraction"] {
+  color: #7ed8ff;
+}
+#bits button[data-kind="Integer"] {
+  color: #81f5d6;
+}
+#bits button[aria-pressed="true"] {
+  border-color: currentColor;
+  background: #253d52;
+}
+#bits button:hover {
+  border-color: #f4ffff;
 }

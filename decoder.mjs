@@ -133,8 +133,11 @@ export function decode(prompt, options = {}, previous = null) {
           : mla
             ? null
             : vec(groups, (h) => linear(pre.output, 4, "K" + h));
+      // Retain the pre-storage activations for round-off inspection only.
+      // Forward evaluation still consumes the stored payload below.
+      let payload = old?.cache[i]?.payload;
       if (i >= reuse) {
-        const payload = mla
+        payload = mla
           ? linear(pre.output, 4, "latent")
           : [
               ...k0.flatMap((k) => pos(k, i)),
@@ -147,6 +150,7 @@ export function decode(prompt, options = {}, previous = null) {
       const base = mla ? vec(groups, (h) => linear(latent, 4, "K" + h)) : k0;
       return {
         pre,
+        payload,
         latent,
         q0,
         k0: base,
