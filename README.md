@@ -22,6 +22,8 @@ After you pause typing for 220 ms, the model updates the scene and inspector. Ru
 
 A colored diamond marks a catalog entry. Select it or use **Search atlas** to approach the labeled bank. The amber outline marks the open record. The plate shows its district number, year and a short name. Full names and all original record fields stay in the side panel. Click another plate to follow it. On a narrow screen the camera centers the selected plate. Brackets and gamepad bumpers move between entries while a record is open.
 
+Use ↑ or ↓ to move through search results and Enter to open one. Exact names, slugs and aliases rank first. Select a tag to search across all districts. **Related stations** links variants of the same method across collections, then other entries with a shared source, tags or family. **Fly to** opens the component for this bank. Use the browser’s Back command to return from that flight. When available, **Try** also changes the model. Expand **Original record** for the unchanged stored fields.
+
 ### Position and normalization
 
 Select **Position** to compare the RoPE dials, sinusoidal offsets and no positional encoding. Click a dial to inspect the token and angle. At **Normalization**, switch between RMSNorm and LayerNorm. Pick any of the 16 channels to follow the raw input through centering, scaling and the normalized output. The channel and block selectors update both the readout and the 3D view.
@@ -112,6 +114,7 @@ node tests/residual.cjs
 node tests/continuity.cjs
 node tests/ports.cjs
 node tests/faces.cjs
+node tests/reader.cjs
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local
 DETAIL=flight/4/2 DENSE=1 node tests/profile.cjs http://localhost:8080/ dense
 FULL=1 TRIALS=3 node tests/timing.cjs

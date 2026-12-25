@@ -43,6 +43,36 @@ const { chromium } = require("playwright"),
               row.sourceUrl
           )
             throw Error("Bad record " + id);
+          const raw = panel.querySelector("#source-record pre");
+          if (
+            !raw ||
+            JSON.stringify(JSON.parse(raw.textContent)) !== JSON.stringify(row)
+          )
+            throw Error("Source mismatch " + id);
+          const formatted = panel.querySelector(".entry").cloneNode(true);
+          formatted
+            .querySelectorAll("#source-record,#related")
+            .forEach((el) => el.remove());
+          for (const [key, val] of Object.entries(row)) {
+            if (
+              val == null ||
+              String(val) === "" ||
+              key === "id" ||
+              key === "slug" ||
+              key === "sourceUrl"
+            )
+              continue;
+            const field =
+              formatted.querySelector('[data-field="' + key + '"]') ||
+              formatted;
+            const expected = Array.isArray(val)
+              ? val.flatMap((v) =>
+                  typeof v === "string" ? [v] : [v.label, String(v.share)],
+                )
+              : [typeof val === "boolean" ? (val ? "Yes" : "No") : String(val)];
+            if (expected.some((x) => !field.textContent.includes(x)))
+              throw Error("Missing from formatted panel " + id + " " + key);
+          }
           for (const [key, value] of Object.entries(row))
             if (
               key !== "sourceUrl" &&

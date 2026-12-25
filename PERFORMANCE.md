@@ -281,3 +281,16 @@ The additional profile compares `DETAIL=node/attention-gqa` before and after, st
 | Name plates, 5 | Desktop zoom | 59.9 | 11.3 | 6964 | 11 |
 | Name plates, 5 | Fold detail | 59.9 | 2 | 2 | 14.1 |
 | Name plates, 5 | Fold zoom | 59.9 | 12.2 | 5593 | 9.06 |
+
+## Reading and search
+
+The browsing panel indexes the four source arrays once at startup. Search filters the 256 entries on the main thread and ranks exact names, aliases and identifiers ahead of incidental matches. Selecting a station generates the readable fields, up to three related links and one expandable source record. The coverage check compares the entire stored record, then separately checks displayed values after removing the original and related records. The rendering workload of the overview is unchanged. Small differences here include run-to-run timing and wheel input sampling.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 28.53 |
+| Desktop zoom | 60 | 11.7 | 18635 | 7 |
+| Desktop inside | 59.3 | 15 | 20225 | 9 |
+| Fold overview | 60 | 2 | 2 | 10.1 |
+| Fold zoom | 60 | 10.7 | 15637 | 5.06 |
+| Fold inside | 58.9 | 16 | 17383 | 7.06 |

@@ -1,3 +1,4 @@
+import { referenceUI, componentLink } from "./reference-ui.js";
 import { stationCamera } from "./station-camera.mjs";
 import { trainer } from "./training.mjs";
 import { trainingControls } from "./coach.js";
@@ -274,7 +275,14 @@ function updateMeta() {
         count +
         unit
       : selected
-        ? "Decoder / " + name + " · " + count + unit
+        ? ([3, 5, 6, 7, 10].includes(selected)
+            ? "Block " + (gateLayer + 1)
+            : "Decoder") +
+          " / " +
+          name +
+          " · " +
+          count +
+          unit
         : model.encoder
           ? "3 + 3 blocks · " +
             model.encoder.tokens.length +
@@ -613,6 +621,7 @@ function panel(title, html) {
   $("aside").scrollTop = 0;
 }
 function close() {
+  world.highlight(null);
   world.selectChannel();
   world.outline();
   world.selectEdge(bank, solo);
@@ -778,7 +787,10 @@ const tour = director({
 function stepStage(delta) {
   if (current && $(".neighbors")) {
     const options = $(".neighbors").querySelectorAll("a");
-    options[delta < 0 ? 0 : 1].click();
+    // Synchronous routing keeps successive bumper or bracket inputs in step,
+    // even if the browser has not dispatched a hashchange event yet.
+    history.pushState(null, "", options[delta < 0 ? 0 : 1].hash);
+    route();
     return;
   }
   if (tour.active()) tour.step(delta);
@@ -988,60 +1000,11 @@ function tick(time) {
   requestAnimationFrame(tick);
 }
 
-function esc(s) {
-  return String(s)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll('"', "&quot;");
-}
-function link(entry) {
-  return (
-    '<a class="result" style="--c:' +
-    stages[entry.stage][2] +
-    '" href="#node/' +
-    entry.id +
-    '">' +
-    esc(entry.raw.name) +
-    "<small>" +
-    districts[entry.stage] +
-    " / " +
-    entry.raw.family +
-    " · " +
-    entry.raw.year +
-    "</small></a>"
-  );
-}
-function search(stage = -1) {
-  close();
-  panel(
-    "Search atlas",
-    '<input type="search" id="query" placeholder="Name, formula, family…" aria-label="Search entries"><select id="district" aria-label="District"><option value="-1">All districts</option>' +
-      districts
-        .map((d, i) => '<option value="' + i + '">' + d + "</option>")
-        .join("") +
-      '</select><p id="total"></p><div id="matches"></div>',
-  );
-  const input = $("#query"),
-    filter = $("#district");
-  filter.value = stage;
-  function refresh() {
-    const words = input.value.toLowerCase().trim().split(/\s+/);
-    const results = entries.filter(
-      (x) =>
-        (filter.value === "-1" || x.stage === +filter.value) &&
-        words.every((w) => x.search.includes(w)),
-    );
-    $("#matches").innerHTML = results.map(link).join("");
-    $("#total").textContent =
-      results.length + " of " + entries.length + " entries";
-  }
-  input.oninput = filter.onchange = refresh;
-  refresh();
-  input.focus();
-  input.onkeydown = (e) => {
-    if (e.key === "Enter") $("#matches a")?.click();
-  };
-}
+const { open: readEntry, search } = referenceUI(entries, stages, {
+  close,
+  panel,
+  highlight: world.highlight,
+});
 function focusNode(entry, instant = false) {
   const view = stationCamera(entry, innerWidth, innerHeight);
   world.dock(entry, instant);
@@ -1070,64 +1033,13 @@ const switches = {
   "switch-moe": ["mlp", "MoE"],
   pagedattention: ["layout", "Paged"],
 };
-function siblings(entry) {
-  const list = entries.filter((x) => x.stage === entry.stage);
-  const idx = list.indexOf(entry);
-  const neighbor = (delta) =>
-    list[(idx + delta + list.length) % list.length].id;
-  return (
-    '<div class="neighbors"><a href="#node/' +
-    neighbor(-1) +
-    '" aria-label="Previous station">←</a><span>' +
-    (idx + 1) +
-    " / " +
-    list.length +
-    '</span><a href="#node/' +
-    neighbor(1) +
-    '" aria-label="Next station">→</a></div>'
-  );
-}
 function openNode(entry, instant = false) {
   world.compose(false, performance.now(), instant);
   current = entry;
   go(entry.stage, instant);
   focusNode(entry, instant);
-  const { raw, stage } = entry;
-  const fields = Object.entries(raw).filter(
-    ([k, v]) =>
-      !["name", "sourceUrl", "sourceLabel", "mechanism", "tagline"].includes(
-        k,
-      ) &&
-      v != null &&
-      String(v) !== "",
-  );
-  panel(
-    districts[stage] + " / " + raw.family,
-    siblings(entry) +
-      "<h2>" +
-      esc(raw.name) +
-      "</h2><p>" +
-      esc(raw.mechanism || raw.tagline) +
-      '</p><button id="nearby">Browse ' +
-      districts[stage] +
-      "</button><dl>" +
-      fields
-        .map(
-          ([key, value]) =>
-            "<dt>" +
-            key.replace(/[A-Z]/g, (m) => " " + m) +
-            "</dt><dd>" +
-            esc(typeof value === "object" ? JSON.stringify(value) : value) +
-            "</dd>",
-        )
-        .join("") +
-      '</dl><a target="_blank" rel="noopener" href="' +
-      esc(raw.sourceUrl) +
-      '">' +
-      esc(raw.sourceLabel) +
-      " ↗</a>",
-  );
-  $("#nearby").onclick = () => search(stage);
+  const { raw } = entry;
+  readEntry(entry);
   const variant = switches[raw.slug || raw.id];
   if (variant) {
     const [setting, value] = variant;
@@ -1144,10 +1056,13 @@ function openNode(entry, instant = false) {
       build();
       if (setting === "architecture" && raw.id === "cross-attention")
         showBank("cross");
-      else navigate(stage);
+      else {
+        history.pushState(null, "", componentLink(entry));
+        route();
+      }
       $("#phase").textContent = value + " active";
     };
-    $("#nearby").after(tryIt);
+    $("#nodeActions").append(tryIt);
   }
 }
 function navigate(i) {
