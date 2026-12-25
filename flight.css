@@ -2101,3 +2101,127 @@ button.compareRow span:not(:first-child)::before {
     font-size: 12px;
   }
 }
+
+#prediction #heightScale {
+  color: #ffc979;
+  font: 13px monospace;
+  padding: 0 9px;
+  height: 29px;
+}
+#prediction label[for="heightScale"] {
+  display: flex;
+}
+@media (max-width: 900px) {
+  #prediction {
+    display: grid;
+    grid-template-columns: 1fr 95px;
+    gap: 5px;
+  }
+  #prediction label {
+    min-width: 0;
+    gap: 4px;
+  }
+  #prediction input {
+    width: 80px;
+    min-width: 20px;
+    flex: 1;
+  }
+  #prediction #heightScale {
+    padding: 0 3px;
+  }
+  #leaders {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  #contrast {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+}
+
+#tip[data-tower] {
+  left: auto !important;
+  top: calc(18% - 43px) !important;
+  right: 8%;
+  color: #ffe4af;
+  font-size: 13px;
+  text-align: center;
+}
+@media (max-width: 900px) {
+  #tip[data-tower] {
+    top: auto !important;
+    bottom: calc(4% + 224px);
+    right: 4%;
+  }
+  #prediction label[for="heightScale"] {
+    justify-content: end;
+  }
+}
+@media (max-height: 680px) and (min-width: 601px) {
+  #prediction {
+    display: block;
+    width: 180px;
+    right: 8%;
+    top: 116px;
+  }
+  #prediction #leaders {
+    display: none;
+  }
+  #prediction label {
+    justify-content: space-between;
+    margin: 0;
+    font-size: 12px;
+    gap: 5px;
+  }
+  #prediction input {
+    width: 54px;
+  }
+  #prediction #tempName {
+    font-size: 0;
+  }
+  #prediction #tempName::before {
+    content: "Temp";
+    font-size: 12px;
+  }
+  #prediction #contrast {
+    margin-top: 3px;
+  }
+  #tip[data-tower] {
+    top: 80px !important;
+    bottom: auto;
+    right: 8%;
+  }
+}
+@media (max-height: 680px) and (max-width: 600px) {
+  #prediction {
+    width: min(421px, 96%);
+    top: auto;
+    left: 50%;
+    right: auto;
+    bottom: calc(2% + 97px);
+    transform: translateX(-50%);
+    grid-template-columns: minmax(74px, 1fr) 100px 81px;
+    align-items: center;
+  }
+  #prediction #leaders,
+  #contrast span {
+    display: none;
+  }
+  #contrast {
+    grid-column: auto;
+    margin: 0;
+    white-space: nowrap;
+    padding: 0;
+    font-size: 12px;
+  }
+  #prediction #tempName {
+    font-size: 0;
+  }
+  #prediction #tempName::before {
+    content: "T";
+    font-size: 12px;
+  }
+  #tip[data-tower] {
+    bottom: calc(2% + 141px);
+  }
+}

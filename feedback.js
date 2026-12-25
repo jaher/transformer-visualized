@@ -1,5 +1,5 @@
 import * as T from "three";
-import { tower } from "./skyline.js";
+import { tower } from "./tower.mjs";
 import { embedding } from "./decoder.mjs";
 const v = (...args) => new T.Vector3(...args);
 const { smoothstep } = T.MathUtils;
@@ -8,9 +8,9 @@ const singleTime = 3700;
 
 // A generated word leaves the column chosen by the actual random draw.
 // The endpoint is the last lane in the next (possibly shifted) context.
-function arc({ ranking, rank, count, loop }) {
-  const { x, z, height } = tower(rank, ranking);
-  const start = v(x, height - 2.18, z);
+function arc({ ranking, rank, count, loop, heightScale }) {
+  const { x, z, height } = tower(rank, ranking, heightScale);
+  const start = v(x, height - 1.916, z);
   const n = Math.min(16, count + 1);
   const lane = 0.5 * (n - 1) * Math.min(0.94, 6 / n);
   return new T.CatmullRomCurve3(

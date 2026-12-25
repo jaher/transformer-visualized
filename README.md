@@ -99,7 +99,7 @@ In [Training](https://jaher.github.io/transformer-visualized/#flight/9), choose 
 
 ### Follow the output projection
 
-In [Output](https://jaher.github.io/transformer-visualized/#flight/8), point at a tower for its word and probability. Select a tower or one of the leading tokens to inspect all 16 signed contributions to that logit. Each column of the projection wall represents one word. Amber and violet indicate positive and negative terms. The height above each plinth scales linearly with probability relative to the leader. The temperature control redistributes probability using softmax(logits / T) and changes the distribution used by the sampler. The raw logits stay fixed.
+In [Output](https://jaher.github.io/transformer-visualized/#flight/8), point at a tower for its word and probability. Select a tower or one of the leading tokens to inspect all 16 signed contributions to that logit. Each column of the projection wall represents one word. Amber and violet indicate positive and negative terms. Pointing at a tower outlines that word’s column and draws a line to it. The default height above each plinth is proportional to √p so lower probabilities remain visible. Choose **p** for linear height. The leader sets the full height on either scale. The percentages and sampler always use the actual probabilities. The temperature control redistributes probability using softmax(logits / T) and changes the distribution used by the sampler. The raw logits stay fixed.
 
 ## The demonstration model
 
@@ -167,6 +167,7 @@ node tests/source.cjs
 node tests/map.cjs
 node tests/return.cjs
 node tests/checkpoint.cjs
+node tests/skyline.cjs
 SAMPLE=1 node tests/profile.cjs http://localhost:8080/ sample
 CHECKPOINT=Initial RIDE=1 node tests/profile.cjs http://localhost:8080/ initial
 HD=1 DPR=2 RIDE=1 node tests/profile.cjs http://localhost:8080/ high-density

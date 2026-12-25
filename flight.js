@@ -1,3 +1,4 @@
+import { skylineCamera } from "./tower.mjs";
 import { compare } from "./checkpoint.js";
 import { returnTime } from "./feedback.js";
 import { sampleView } from "./sampling.js";
@@ -178,6 +179,7 @@ function emit(time = performance.now(), back = false) {
     elapsed: 0,
     count: model.tokenCount,
     loop: back,
+    heightScale: model.heightScale,
     temperature: model.cfg.temperature,
     cfg: { ...model.cfg },
   };
@@ -234,6 +236,11 @@ function leaders() {
   });
   $("#degree").textContent = cfg.temperature.toFixed(2);
 }
+$("#heightScale").onchange = (e) => {
+  model.heightScale = e.target.value;
+  if (receipt) receipt = { ...receipt, heightScale: model.heightScale };
+  world.build(model);
+};
 let rescale = 0;
 $("#temperature").oninput = (e) => {
   if (receipt) {
@@ -266,6 +273,7 @@ function build(previous) {
     rescale = 0;
     const before = model?.tokens.length;
     model = tutor.attach(decode(activePrompt, cfg, previous));
+    model.heightScale = $("#heightScale").value;
     world.build(model);
     if (bank >= 0 && before !== model.tokens.length && !manualView) {
       const head = solo;
@@ -742,6 +750,11 @@ function go(i, instant = false, position = null, offset = null, view = null) {
       );
     }
     if (start === null) $("#readout").hidden = true;
+  }
+  if (i === 8 && !position) {
+    const pose = skylineCamera(innerWidth, innerHeight);
+    position = V(...pose.target);
+    offset = V(...pose.offset);
   }
   if (!i && model.encoder && !position) {
     position = V(-1, innerWidth < 700 ? 1.3 : -0.65, -5.2);
@@ -1583,15 +1596,21 @@ canvas.addEventListener("pointermove", (e) => {
   if (hit) {
     $("#tip").textContent = hit.receipt
       ? hit.caption
-      : hit.packet
-        ? hit.caption + " · Freeze"
-        : entry
-          ? entry.raw.name
-          : (hit.caption || hit.section) +
-            " · Inspect " +
-            (hit.section === "Input"
-              ? "token " + (hit.token + 1)
-              : "block " + (hit.l + 1));
+      : hit.section === "Output"
+        ? hit.caption + " · logit " + model.ranking[hit.rank].logit.toFixed(3)
+        : hit.packet
+          ? hit.caption + " · Freeze"
+          : entry
+            ? entry.raw.name
+            : (hit.caption || hit.section) +
+              " · Inspect " +
+              (hit.section === "Input"
+                ? "token " + (hit.token + 1)
+                : "block " + (hit.l + 1));
+    $("#tip").toggleAttribute(
+      "data-tower",
+      hit.section === "Output" && selected === 8,
+    );
     $("#tip").style.left =
       Math.max(4, Math.min(e.clientX + 12, innerWidth - 252)) + "px";
     $("#tip").style.top = Math.max(10, e.clientY - 60) + "px";

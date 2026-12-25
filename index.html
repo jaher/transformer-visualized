@@ -15,7 +15,7 @@
     </script>
     <title>Transformer Atlas</title>
     <link rel="icon" href="assets/logo.svg" />
-    <link rel="stylesheet" href="flight.css?v=learn1" />
+    <link rel="stylesheet" href="flight.css?v=city1" />
   </head>
   <body>
     <canvas
@@ -126,7 +126,7 @@
     </section>
     <section id="prediction" hidden aria-label="Next-token distribution">
       <label for="temperature"
-        >Temperature
+        ><span id="tempName">Temperature</span>
         <input
           id="temperature"
           type="range"
@@ -136,8 +136,19 @@
           value="1"
         /><output id="degree">1.00</output></label
       >
+      <label for="heightScale"
+        ><span>Height ∝</span
+        ><select
+          title="Scale height by probability (p) or its square root (√p)"
+          id="heightScale"
+          aria-label="Probability scale"
+        >
+          <option value="Root">√p</option>
+          <option value="Linear">p</option>
+        </select></label
+      >
       <div id="leaders"></div>
-      <button id="contrast">Compare weights ↗</button>
+      <button id="contrast">Compare<span> weights</span> ↗</button>
     </section>
     <aside hidden>
       <div class="row">
@@ -215,6 +226,6 @@
         ><button class="primary" id="run"><i data-icon="play"></i>Run</button>
       </form>
     </footer>
-    <script type="module" src="assets/flight.js?v=learn1"></script>
+    <script type="module" src="assets/flight.js?v=city1"></script>
   </body>
 </html>

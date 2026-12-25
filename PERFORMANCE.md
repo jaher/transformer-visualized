@@ -527,3 +527,31 @@ The first trained run missed the desktop interior target. The next two runs expl
 | Trained, paired | Fold overview | 60 | 2 | 2 | 10.1 |
 | Trained, paired | Fold zoom | 58 | 11.6 | 17998 | 5.06 |
 | Trained, paired | Fold inside | 58 | 17 | 17029 | 7.6 |
+
+## Readable output towers
+
+The trained prompt puts most of the mass on two words. At linear height the other towers can be almost flat. The default now shows square-root height, with a control to switch to linear at any time. The same probabilities drive all draws and percentages. An instanced shader lights the floors at fixed world-space intervals and the word plates face the approach. Checking both scales across eight viewport sizes and three temperatures gave 456 correct roof selections.
+
+Both runs used `DETAIL=flight/8`. The prior camera looked lower and had a closer zoom. The current camera also exposes all 19 roofs above the controls. Camera and draw-list changes mean these numbers measure the combined effect.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Flat caps, 5 | Desktop detail | 60 | 2 | 2 | 28.53 |
+| Flat caps, 5 | Desktop zoom | 55.6 | 10.5 | 16976 | 6.02 |
+| Flat caps, 5 | Fold detail | 60 | 2 | 2 | 10.1 |
+| Flat caps, 5 | Fold zoom | 59.9 | 11.4 | 9743 | 5.06 |
+| Readable roofs, 5 | Desktop detail | 60.2 | 2 | 2 | 28.53 |
+| Readable roofs, 5 | Desktop zoom | 59.9 | 11.4 | 17538 | 7 |
+| Readable roofs, 5 | Fold detail | 59.9 | 2 | 2 | 10.1 |
+| Readable roofs, 5 | Fold zoom | 58.7 | 12.2 | 13181 | 5.06 |
+
+In the standard route, movement costs one more draw to shade the tower facades. The new framing fits the tested prompt and eight viewport sizes. Arbitrary orbit angles can still put a nearer tower in front of another. The inspector lists all words.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.2 | 2 | 2 | 28.53 |
+| Desktop zoom | 58.3 | 10.7 | 16293 | 7 |
+| Desktop inside | 59 | 17 | 20459 | 10 |
+| Fold overview | 60 | 2 | 2 | 10.1 |
+| Fold zoom | 59.9 | 12.6 | 18600 | 5.06 |
+| Fold inside | 59.3 | 18 | 17576 | 8.06 |

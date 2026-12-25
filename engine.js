@@ -1,3 +1,4 @@
+import { facade } from "./facade.js";
 import { locator } from "./map.js";
 import { density } from "./resolution.mjs";
 import { overview } from "./overview.mjs";
@@ -7,7 +8,8 @@ import { floor } from "./floor.js";
 import { stationPanels } from "./station-panels.js";
 import { instruments } from "./instruments.js";
 import { clippedBoxes } from "./visibility.js";
-import { skyline, tower } from "./skyline.js";
+import { skyline } from "./skyline.js";
+import { tower } from "./tower.mjs";
 import { masks } from "./matrix.js";
 import { ribbons } from "./ribbons.js";
 import { sourceBank } from "./source.js";
@@ -147,7 +149,8 @@ export function engine(canvas) {
   fly(V(...overview(innerWidth, innerHeight).target), null, true);
   const boxGeo = new T.BoxGeometry(),
     orbGeo = new T.PlaneGeometry(2, 2);
-  const solid = anodized();
+  const solid = anodized(),
+    facadeGlass = facade();
   const frames = portals();
   const orbMat = emitter();
   const light = new T.MeshBasicMaterial();
@@ -210,6 +213,7 @@ export function engine(canvas) {
     plaque = labels.plaque;
   let boxes = [],
     predictions = [],
+    heightScale,
     activeRank = -1;
   const frustum = new T.Frustum(),
     pov = new T.Matrix4();
@@ -226,25 +230,60 @@ export function engine(canvas) {
     new T.LineBasicMaterial({ color: "#fffdee" }),
   );
   crown.visible = false;
-  scene.add(crown);
+  // The same rank chooses the probability tower and its 16 signed logit
+  // terms on the projection wall. Reuse one line buffer on hover.
+  const channelFrame = new T.Line(
+    new T.BufferGeometry().setAttribute(
+      "position",
+      new T.BufferAttribute(new Float32Array(3 * 34), 3),
+    ),
+    new T.LineBasicMaterial({ color: "#fff1ae" }),
+  );
+  channelFrame.frustumCulled = false;
+  channelFrame.visible = false;
+  scene.add(crown, channelFrame);
   function outline(rank = -1) {
     const has = !!predictions[rank];
     rank = has ? rank : -1;
     if (rank === activeRank) return;
     activeRank = rank;
     if (has) {
-      const { x, z, height } = tower(rank, predictions);
-      crown.position.set(x, -2.4 + height * 0.5, z);
-      crown.scale.set(0.93, height + 0.25, 1.13);
+      const { x, z, height } = tower(rank, predictions, heightScale);
+      const port =
+        ((rank - (predictions.length - 1) / 2) * 6.14) / predictions.length;
+      const line = channelFrame.geometry.getAttribute("position");
+      const wall = 12.057;
+      line.setXYZ(0, wall, 2.35, port);
+      line.setXYZ(1, wall, 2.35, port - 0.145);
+      line.setXYZ(2, wall, -2.35, port - 0.145);
+      line.setXYZ(3, wall, -2.35, port + 0.145);
+      line.setXYZ(4, wall, 2.35, port + 0.145);
+      const start = V(wall, 2.35, port),
+        end = V(x, height - 2.37 + 0.45, z);
+      const peak = Math.max(start.y, end.y) + 1;
+      const curve = new T.CubicBezierCurve3(
+        start,
+        V(wall + 0.2, peak, port),
+        V(x, peak, z),
+        end,
+      );
+      for (let i = 0; i <= 28; i++) {
+        const pt = curve.getPoint(i / 28);
+        line.setXYZ(i + 5, pt.x, pt.y, pt.z);
+      }
+      line.needsUpdate = true;
+      crown.position.set(x, -2.16 + height * 0.5, z);
+      crown.scale.set(0.93, height + 0.6, 1.13);
     }
     if (has || crown.visible) lens.refresh();
-    crown.visible = has;
+    crown.visible = channelFrame.visible = has;
   }
   function build(model) {
     surface(model);
     boxes = [];
     clippers = [];
     predictions = model.ranking;
+    heightScale = model.heightScale;
     outline();
     labels.begin();
     frames.begin();
@@ -772,7 +811,19 @@ export function engine(canvas) {
         }
       }
     });
-    skyline(model, { V, box, led, base, arch, glow, path, plaque, seed, zone });
+    skyline(model, {
+      V,
+      box,
+      led,
+      base,
+      arch,
+      glow,
+      path,
+      plaque,
+      seed,
+      zone,
+      facadeGlass,
+    });
     if (model.encoder)
       sourceBank(model, {
         V,

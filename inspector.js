@@ -637,6 +637,13 @@ export function inspect(
           "%</dd>" +
           vector("W × final state · 16 terms", terms) +
           "<dd>Sum the 16 terms to get this logit. Each column of the projection wall represents one token, ranked left to right from the input side.</dd>" +
+          "<dt>Probability tower · rank " +
+          (candidate.selectedIndex + 1) +
+          "</dt><dd>The line connects this word to its projection column. Above the plinth, height is proportional to " +
+          (model.heightScale === "Linear"
+            ? "p, the sampling probability."
+            : "√p, the square root of the sampling probability. This makes small values easier to see.") +
+          " The tallest word sets the scale. The sampler always uses p.</dd>" +
           stats("Final token · " + norm, model.final) +
           vector("Unembedding row", model.unembedding[channel]) +
           "<dt>Vocabulary · logit · probability</dt>" +
