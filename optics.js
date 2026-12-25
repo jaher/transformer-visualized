@@ -1,3 +1,4 @@
+import { airPass, lightPass, filmPass } from "./illumination.js";
 import { feedback } from "./feedback.js";
 import { packets as transport } from "./packets.js";
 import { motionQuality } from "./resolution.mjs";
@@ -18,9 +19,11 @@ export function optics(
     depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
   });
   const glow = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
+  const air = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
   const film = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
   const hold = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
   const uniforms = {
+    twin: { value: 0 },
     district: { value: new T.Vector3() },
     districtSize: { value: new T.Vector3() },
     reading: { value: new T.Vector2() },
@@ -33,6 +36,7 @@ export function optics(
     selection: { value: selection },
     depthMap: { value: view.depthTexture },
     bloom: { value: glow.texture },
+    atmosphere: { value: air.texture },
     focus: { value: 35 },
     pixel: { value: new T.Vector2() },
     clock: { value: 0 },
@@ -94,48 +98,10 @@ return factor*(1.-focal.y*(1.-local)*.95);}
       }),
     );
   }
-  const bright = pass(`
- void main(){
- vec3 c=vec3(0.);
- for(int i=0;i<12;i++){
- float a=float(i)*2.4;
- vec3 s=texture2D(source,v+vec2(sin(a),cos(a))*pixel*(float(i)+1.)*1.15).rgb;
- c+=s*smoothstep(.32,.97,max(max(s.r,s.g),s.b));
- }
- gl_FragColor=vec4(c/12.,1.);
- }`);
-  const lens = pass(`
- void main(){
- float d=texture2D(depthMap,v).r;
- float z=linearDepth(d);
- float blur=smoothstep(.26,1.6,abs(z-focus)/focus)*step(d,.99999);
- vec2 r=pixel*(.58+blur*(1.1+reading.y*1.55));
- vec3 center=texture2D(source,v).rgb;
- vec3 c=(texture2D(source,v+r).rgb+texture2D(source,v-r).rgb+texture2D(source,v+vec2(r.x,-r.y)).rgb+texture2D(source,v+vec2(-r.x,r.y)).rgb)*.25;
- c=mix(center,c,.29+.6*blur);
- vec3 haze=texture2D(bloom,v).rgb*.2;
- for(int i=0;i<8;i++){
- float angle=.785398*float(i);
- haze+=texture2D(bloom,v+vec2(cos(angle),sin(angle))*pixel*8.).rgb*.1;
- }
- c+=haze*.375;
- float density=1.-exp(-min(z,60.)*.011);
- c+=vec3(.003,.009,.032)*density*(.1+.9*pow(1.-abs(v.y-.52),6.));
- // Integrate a Gaussian volume along the visible segment of each view ray.
- vec3 ray=worldRay*z;
- vec3 axis=normalize(ray);
- for(int i=0;i<3;i++){
- vec3 diff=vec3(float(i)*7.-8.,1.,0.)-eye[3].xyz;
- float along=dot(diff,axis);
- float visibility=smoothstep(-4.,4.,length(ray)-along)*step(0.,along);
- vec3 perp=diff-along*axis;
- c+=vec3(.009,.021,.057)*exp(-.05*dot(perp,perp))*visibility;
- }
- vec3 p=ray+eye[3].xyz;
- c*=spot(p);
- c*=1.08-.62*dot(v-.5,v-.5);
- gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(.49)),1.);
- }`);
+  const bright = pass(lightPass);
+  const lens = pass(filmPass);
+  const veil = pass(airPass);
+  veil.frustumCulled = false;
   const illuminate = ` if(sweep>-40.){
  float z=texture2D(depthMap,v).r;
  vec3 p=worldRay*linearDepth(z)+eye[3].xyz;
@@ -149,13 +115,16 @@ return factor*(1.-focal.y*(1.-local)*.95);}
  }
 `;
   const preview = pass(`
+ uniform sampler2D atmosphere;
  void main(){
  vec3 color=texture2D(source,v).rgb;
- color+=texture2D(bloom,v).rgb*.29;
- vec3 c=sqrt(color+vec3(.001,.003,.008));
+ vec3 haze=texture2D(atmosphere,v).rgb;
+ color+=haze*haze;
  if(dot(rise,rise)>.001||focal.y>0.||reading.y>0.||districtSize.x>0.){
-   c*=sqrt(spot(worldRay*linearDepth(texture2D(depthMap,v).r)+eye[3].xyz));
+   color*=spot(worldRay*linearDepth(texture2D(depthMap,v).r)+eye[3].xyz);
  }
+ color*=1.08-.65*dot(v-.5,v-.5);
+ vec3 c=pow(max(color,vec3(0.)),vec3(.512));
  ${illuminate}
  gl_FragColor=vec4(c,1.);
  }`);
@@ -285,7 +254,8 @@ return factor*(1.-focal.y*(1.-local)*.95);}
     pulses.matrix = object.matrix;
     particles.add(pulses);
   }
-  function load(seeds, tokens) {
+  function load(seeds, tokens, pair) {
+    uniforms.twin.value = pair ? 1 : 0;
     // Extra token geometry reduces the fill budget on software WebGL only.
     motionBudget = 420000 - Math.max(0, tokens - 8) * 14500;
     fill(points, seeds);
@@ -405,6 +375,11 @@ return factor*(1.-focal.y*(1.-local)*.95);}
       renderer.render(scene, camera);
       renderer.setRenderTarget(glow);
       renderer.render(bright, camera);
+      {
+        air.setSize(glow.width, glow.height);
+        renderer.setRenderTarget(air);
+        renderer.render(veil, camera);
+      }
       if (!direct) {
         renderer.setRenderTarget(film);
         renderer.render(fast ? preview : lens, camera);

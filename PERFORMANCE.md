@@ -762,3 +762,51 @@ The decoder flight at this revision still dips below 60 FPS. Desktop adaptive re
 | Fold overview | 60 | 2 | 2 | 10.1 |
 | Fold zoom | 58.3 | 9.7 | 9625 | 5.06 |
 | Fold inside | 57.5 | 18 | 13551 | 8.06 |
+
+## Light volumes, focus and motion continuity
+
+The camera integrates colored light along its rays through each stack, up to the first surface. The light and the broad bloom kernel share one low-resolution texture in both preview and full-detail modes. The full lens darkens nearby contacts, limits distant blur and favors the center sample on flat gradients. The far floor fades to the sky before the edge of its mesh.
+
+A separate test, `node tests/settle.cjs <before-url> <after-url>`, measures the time to first view and the cost of redrawing fully after a wheel event. Each new browser starts with an empty profile. It waits for the first frame and reads a WebGL pixel, then times seven input and refinement pairs after two warm-ups. Timings are medians of three trials with the order of the builds rotated. A synchronized readback waits for the GPU at each step. That extra wait makes these latency figures distinct from normal playback and sustained rendering throughput.
+
+| View | First frame, ms | Full refresh, ms | Wheel, ms | Full refresh draws | Triangles |
+|---|---:|---:|---:|---:|---:|
+| Desktop, earlier lens | 1,804 | 58.0 | 18.3 | 20 | 26,102 |
+| Desktop, shared light | 1,759 | 50.2 | 18.6 | 21 | 26,104 |
+| Fold, earlier lens | 1,586 | 20.7 | 10.6 | 20 | 26,244 |
+| Fold, shared light | 1,700 | 18.8 | 10.7 | 21 | 26,246 |
+
+A full refresh can still take several display intervals. The fold took longer to load on these runs. The texture budget also increases slightly.
+
+The lens check casts 450 rays across the back edge of the floor. The mean blue-channel jump across that edge dropped from −3.63 to +0.17 on a 0–255 scale. It then nudges the camera by a fraction of a pixel. Comparing the first preview with the fully lit view reveals discontinuities that would otherwise only show up on the first frame of an interaction. Each value is the average absolute change in mean channel intensity over 20 × 20 pixel regions. This comparison is sensitive to the change in lighting while tolerating differences in antialiasing.
+
+| Scene | Desktop before | Desktop after | Fold before | Fold after |
+|---|---:|---:|---:|---:|
+| Overview | 5.94 | 1.40 | 7.19 | 1.43 |
+| Attention | 2.32 | 1.03 | 2.76 | 1.37 |
+| Output | 5.04 | 1.36 | 5.39 | 1.51 |
+| Both stacks | 5.57 | 1.16 | 6.19 | 1.91 |
+
+The following figures use the real frame clock on the same two displays.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 28.81 |
+| Desktop zoom | 56.4 | 9.7 | 10269 | 7.04 |
+| Desktop inside | 57.8 | 18 | 18016 | 10.04 |
+| Fold overview | 60.3 | 2 | 2 | 10.17 |
+| Fold zoom | 58.4 | 10.3 | 9731 | 5.07 |
+| Fold inside | 60.1 | 19 | 13590 | 8.07 |
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Earlier lens, 3 + 5 | Desktop detail | 60 | 2 | 2 | 28.53 |
+| Earlier lens, 3 + 5 | Desktop zoom | 59.6 | 9.3 | 15005 | 7 |
+| Earlier lens, 3 + 5 | Fold detail | 59.9 | 2 | 2 | 10.1 |
+| Earlier lens, 3 + 5 | Fold zoom | 60 | 9.7 | 13742 | 5.06 |
+| Shared light, 3 + 5 | Desktop detail | 60.2 | 2 | 2 | 28.81 |
+| Shared light, 3 + 5 | Desktop zoom | 59 | 9.8 | 15009 | 7.04 |
+| Shared light, 3 + 5 | Fold detail | 60 | 2 | 2 | 10.17 |
+| Shared light, 3 + 5 | Fold zoom | 58 | 10.3 | 13754 | 5.07 |
+
+The desktop zoom rate in the decoder-only browser run dropped from 59.6 FPS to 56.4. In five paired throughput trials at identical drawing buffer sizes, the median time per frame went from 10.521 to 10.768 ms in the decoder zoom, 12.333 to 12.894 ms inside the machine and 16.156 to 16.831 ms with two 16-token stacks. The last test is sensitive to other work on the software renderer.

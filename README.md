@@ -51,6 +51,8 @@ Turn on the loop next to **Run** for autoregression. A gold trail connects the s
 
 **Auto** uses a lower resolution during sustained slow movement and restores detail when you stop. The 3D drawing buffer is capped at about 1.61 million pixels on detected software WebGL and 2.7 million on other renderers. **Performance** uses a smaller fixed budget. **Cinematic** allows up to 8.29 million pixels. UI text and picking use the display’s CSS coordinates in all modes. The device ratio is limited to 1.65, with a separate driver limit for the largest texture.
 
+The same light volumes and bloom follow the machine in the moving preview and at rest. The renderer integrates each volume up to the nearest surface, combines it with scattered light and then shades the full-resolution geometry. The settled view also uses depth of field, contact shadows and a contrast-sensitive edge filter.
+
 If WebGL loses its context, the renderer shows a recovery banner and holds playback. When the browser restores the context, the site recreates the cached view and preserves the selected record, prompt and playback state.
 
 ### Find a station
@@ -194,9 +196,11 @@ node tests/tour-tensors.cjs
 node tests/twin.cjs
 node tests/curves.cjs
 node tests/compass.cjs
+node tests/lens.cjs
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
 SOURCE=16 DENSE=1 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ long
 node tests/throughput.cjs http://localhost:8080/
+node tests/settle.cjs http://localhost:8080/
 TOUR=1 DETAIL=flight/0 node tests/profile.cjs http://localhost:8080/ tour
 SAMPLE=1 node tests/profile.cjs http://localhost:8080/ sample
 CHECKPOINT=Initial RIDE=1 node tests/profile.cjs http://localhost:8080/ initial

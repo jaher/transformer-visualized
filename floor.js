@@ -3,11 +3,12 @@ import * as T from "three";
 // position of the actual attention, feed-forward and classification hardware.
 export function floor(scene) {
   const shader = new T.ShaderMaterial({
-    uniforms: { twin: { value: 0 } },
+    uniforms: { twin: { value: 0 }, horizon: { value: scene.background } },
     vertexShader: `varying vec3 pos; void main(){vec4 p=modelMatrix*vec4(position,1.);pos=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
     fragmentShader: `
  varying vec3 pos;
  uniform float twin;
+ uniform vec3 horizon;
  float saturate1(float k){return clamp(k,0.,1.);}
  float profile(float d){return 1./(1.+d*d);}
  vec3 bulbs(float x){
@@ -61,7 +62,7 @@ export function floor(scene) {
    surface+=edge*vec3(.01,.016,.028)*(.7*ruling+.06*fine);
    float rim=1.-smoothstep(.021,.042,abs(length(vec2(p.x,p.y*.93))-18.3));
    surface+=vec3(.008,.021,.038)*rim;
-   surface=mix(vec3(.0005,.002,.005),surface,fade);
+   surface=mix(horizon,surface,fade);
    float dither=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
    surface+=(dither-.5)*(1./255.)*fade;
    gl_FragColor=vec4(surface,1.);

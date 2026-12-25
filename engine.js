@@ -950,7 +950,7 @@ export function engine(canvas) {
       traces.finish(software ? clippers : null),
       mask.build(model),
     );
-    lens.load(seeds, model.tokens.length);
+    lens.load(seeds, model.tokens.length, model.encoder);
     gates.load(model);
   }
   const pointer = new T.Raycaster();
