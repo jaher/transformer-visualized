@@ -37,6 +37,12 @@ Select the location name or press **M**. The camera flies above the same machine
 
 On a gamepad, **X** opens the map, the D-pad navigates, the bumpers change the block, **A** selects and **B** closes. The D-pad also navigates search results. While reading, up and down scroll, left and right switch records and **A** expands the original fields.
 
+### Share a view
+
+Open the link button on the camera rail or select **Share view** on a record. The link preserves the destination, block and model options. It can also preserve the selected head, encoder or cross-attention edge, embedding component, beam scope and skyline scale where applicable. Try [block two with grouped attention and FP8 storage](https://jaher.github.io/transformer-visualized/#flight/4/2?view=1&attention=GQA&precision=FP8&h=3).
+
+The camera angle and text are opt-in each time. Leave the angle out for automatic framing on a different screen. The prompt limit for links is 1,024 characters and the optional encoder source has a 180-character limit. Text travels in the URL fragment. Anyone with the link can read it. Without text the recipient keeps the prompts in their tab. Training edits, sampling history and playback position stay local. **Copy link** selects the URL for manual copying if clipboard access fails.
+
 ### Follow a token
 
 Select **Run** or **Fly through** to launch a packet for each active token. The amber rim marks the last token. Cached prefix tokens stay in memory during incremental decoding. The sides carry sixteen live channels, read left to right across each row from the top. Mint means nonnegative and pink means negative. Intensity increases with absolute value.
@@ -205,6 +211,7 @@ node tests/lens.cjs
 node tests/mirror.cjs
 node tests/source-ride.cjs
 node tests/composer.cjs
+node tests/share.cjs
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
 SOURCE=16 DENSE=1 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ long
 node tests/throughput.cjs http://localhost:8080/

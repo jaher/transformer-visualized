@@ -951,3 +951,38 @@ The previous tables cover the original controls. The following runs repeat the d
 | Expandable, 3 + 5 | Fold zoom | 60 | 10.3 | 13698 | 6.47 |
 
 Desktop flight measured 56.8 FPS here, down from 60 in the previous run, while the fold flight stayed at 58.8. Changes to the input leave the scene and its shaders unchanged. The mobile tests exercise Chromium touch events and viewport changes, and do not drive a physical keyboard.
+
+## Restoring a view from a link
+
+The previous run used the same prompt and rendering setup. New links store the optional angle as a target and camera offset in world coordinates. The script applies a linked configuration before building the initial scene. Ordinary links still use responsive framing. The resize handler leaves a tracked flight or a manual bearing alone, including a late event after changing orientation.
+
+The normal and two-stack measurements below are for the scene with the share control available. The copy dialog is closed.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 30.39 |
+| Desktop zoom | 43.1 | 11.3 | 12424 | 8.62 |
+| Desktop inside | 56.4 | 18 | 18077 | 12.62 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 10.3 | 9650 | 6.47 |
+| Fold inside | 57.9 | 19 | 13520 | 10.47 |
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Prompt controls, 3 + 5 | Desktop detail | 60.2 | 2 | 2 | 30.39 |
+| Prompt controls, 3 + 5 | Desktop zoom | 59 | 9.8 | 15013 | 8.62 |
+| Prompt controls, 3 + 5 | Fold detail | 59.9 | 2 | 2 | 11.56 |
+| Prompt controls, 3 + 5 | Fold zoom | 60 | 10.3 | 13698 | 6.47 |
+| Share view, 3 + 5 | Desktop detail | 59.9 | 2 | 2 | 30.39 |
+| Share view, 3 + 5 | Desktop zoom | 60 | 9.7 | 14924 | 8.62 |
+| Share view, 3 + 5 | Fold detail | 60 | 2 | 2 | 11.56 |
+| Share view, 3 + 5 | Fold zoom | 60 | 10.3 | 13697 | 6.47 |
+
+The 43.1 FPS desktop zoom result was lower than the preceding 57.4 FPS, so a second test compared three runs on each build. This check starts the same wheel wave at the start of each sample. It alternates order on the same browser. All six runs include the first change from settled detail to motion preview. The original result is retained above.
+
+| Build | Desktop zoom FPS | Median | Worst frame per run in ms | 95th percentile per run in ms |
+|---|---|---:|---|---|
+| 99867f2 | 56.38, 57.33, 59.6 | 57.33 | 133.40, 100.10, 33.30 | 16.70, 16.80, 16.70 |
+| Share view | 57.02, 52.84, 57.03 | 57.02 | 100.00, 183.40, 100.00 | 16.80, 16.80, 16.80 |
+
+The repeated medians differed by 0.31 FPS. Both builds had occasional long frames during zoom. The longest lasted 183.4 ms on the new build, well above the 16.7 ms frame budget.

@@ -38,7 +38,14 @@ export function navigation(world, actions) {
     return true;
   }
   addEventListener("keydown", (e) => {
-    if (typing(e) || e.metaKey || e.altKey || e.ctrlKey) return;
+    if (
+      e.target.closest("dialog") ||
+      typing(e) ||
+      e.metaKey ||
+      e.altKey ||
+      e.ctrlKey
+    )
+      return;
     if (e.defaultPrevented) return;
     const k = e.key.toLowerCase();
     if (k === "m" && !e.repeat) {
@@ -93,7 +100,29 @@ export function navigation(world, actions) {
   };
   const { camera, controls } = world;
   const angle = new Spherical();
+  const share = document.getElementById("snapshot");
   function tick(time) {
+    if (share.open) {
+      pressed.clear();
+      const held =
+        navigator
+          .getGamepads?.()
+          ?.find(Boolean)
+          ?.buttons.map((b) => b.pressed) ?? [];
+      if (held[1] && !buttons[1]) share.close();
+      if (held[0] && !buttons[0]) document.activeElement?.click();
+      const x =
+        Number(held[13] && !buttons[13]) - Number(held[12] && !buttons[12]);
+      if (x) {
+        const list = [...share.querySelectorAll("button,input:not(:disabled)")];
+        list[
+          (list.indexOf(document.activeElement) + list.length + x) % list.length
+        ]?.focus();
+      }
+      buttons = held;
+      previous = time;
+      return;
+    }
     const dt = Math.min(0.05, (time - previous) / 1000);
     previous = time;
     const pad = navigator.getGamepads?.()?.find(Boolean);

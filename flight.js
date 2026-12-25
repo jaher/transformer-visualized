@@ -1,3 +1,5 @@
+import { createSharing } from "./share.js";
+import { decodeView, choices } from "./view-link.mjs";
 import { composer } from "./compose.js";
 import { twinMarkers } from "./markers.js";
 import { twinView } from "./duplex.mjs";
@@ -938,17 +940,6 @@ function showComparison() {
 }
 $("#contrast").onclick = showComparison;
 $("#settings").onclick = () => {
-  const choices = {
-    checkpoint: ["Trained", "Initial"],
-    architecture: ["Decoder", "Encoder–decoder"],
-    attention: ["MHA", "GQA", "MQA", "MLA"],
-    position: ["RoPE", "Sinusoidal", "None"],
-    norm: ["RMSNorm", "LayerNorm"],
-    mlp: ["SwiGLU", "MoE"],
-    mask: ["Causal", "Window 4"],
-    layout: ["Dense", "Paged"],
-    precision: ["FP32", "FP8", "INT8", "INT4"],
-  };
   panel(
     "Model settings",
     '<button id="compareLink">Compare initial and trained weights ↗</button>' +
@@ -1227,11 +1218,15 @@ $("#phase").textContent = "●  Ready for input";
 
 window.onresize = () => {
   world.resize();
+  $("#tip").hidden = true;
   if (destinations) destinations.view();
   else if (tour.active()) tour.refocus();
+  // A fold or keyboard can send its resize event after a hash change.
+  // Keep a manual bearing or a tracking shot under its own controller.
+  else if (ride.active() || manualView) return;
   else if (current) focusNode(current);
   else if (model.encoder && bridgeView)
-    showBank(bridgeView, false, gateLayer, true);
+    showBank(bridgeView, false, gateLayer, true, false);
   else if (bank >= 0) {
     const head = solo;
     go(4, false, V(-8 + bank * 7, 5.43, 0));
@@ -1448,6 +1443,12 @@ function openNode(entry, instant = false) {
   focusNode(entry, instant);
   const { raw } = entry;
   readEntry(entry);
+  const shareNode = document.createElement("button");
+  shareNode.type = "button";
+  shareNode.className = "shareNode";
+  shareNode.textContent = "Share view";
+  shareNode.onclick = shared.open;
+  $("#nodeActions").append(shareNode);
   const variant = switches[raw.slug || raw.id];
   if (variant) {
     const [setting, value] = variant;
@@ -1526,7 +1527,13 @@ function bridgeControls(bar) {
     setLink(query.selectedIndex, head.selectedIndex, key.selectedIndex);
   setLink(selectedLink?.q ?? -1, selectedLink?.h ?? 0, selectedLink?.k ?? -1);
 }
-function showBank(which, instant = false, l = 1, keepPanel = false) {
+function showBank(
+  which,
+  instant = false,
+  l = 1,
+  keepPanel = false,
+  write = true,
+) {
   if (!keepPanel) close();
   if (bridgeView !== which) selectedLink = null;
   const source = which === "encoder";
@@ -1539,7 +1546,11 @@ function showBank(which, instant = false, l = 1, keepPanel = false) {
   go(
     source ? 0 : 4,
     instant,
-    V(-7.94 + 7 * l, narrow ? 11.97 : 10.05, source ? -11 : -5.77),
+    V(
+      -7.94 + 7 * l,
+      narrow ? 11.97 : innerHeight < 410 ? 9.48 : 10.05,
+      source ? -11 : -5.77,
+    ),
     (narrow ? V(-11.7, 1.68, 1.48) : V(-12.99, 2.5, 3.28)).multiplyScalar(
       factor,
     ),
@@ -1547,23 +1558,84 @@ function showBank(which, instant = false, l = 1, keepPanel = false) {
   );
   document.body.classList.add("detail-view");
   $("#crumb").textContent = source ? "Encoder" : "Cross-attention";
-  history.replaceState(null, "", "#flight/" + which + "/" + (l + 1));
+  if (write) history.replaceState(null, "", "#flight/" + which + "/" + (l + 1));
 }
+const shared = createSharing(() => {
+  const offset = world.camera.position.clone().sub(world.controls.target);
+  return {
+    title: current?.raw.name ?? $("#crumb").textContent,
+    cfg: { ...cfg },
+    scope,
+    scale: $("#heightScale").value,
+    record: current?.id,
+    stage: selected,
+    layer: gateLayer,
+    bridge: bridgeView,
+    head: selectedLink?.h ?? solo,
+    query: selectedLink?.q ?? lane,
+    key: selectedLink?.k,
+    component,
+    text: prompt.value,
+    angle: [...world.controls.target.toArray(), ...offset.toArray()],
+  };
+});
 function route(instant = false) {
+  const hash = location.hash;
+  const view = decodeView(hash);
+  const [path, id, block] = hash.slice(1).split("?")[0].split("/");
+  if ($("#snapshot").open) shared.close();
   dismissMap(false);
   if (signal) close();
   tour.end();
-  const [path, id, block] = location.hash.slice(1).split("/");
   current = null;
   world.highlight(null);
   $("aside").hidden = true;
+  if (view) {
+    if (start !== null) stop();
+    bridgeView = selectedLink = null;
+    clearSample();
+    $("#readout").hidden = true;
+    $("#phase").textContent = "●  Ready for input";
+    $("#temperature").value = view.cfg.temperature;
+    $("#heightScale").value = view.scale;
+    Object.assign(cfg, view.cfg);
+    scope = view.scope;
+    if (view.text !== null) {
+      prompt.value = view.text;
+      inputBar.settle();
+    }
+    // A bookmarked scale can change independently of the model options.
+    if (model && model.heightScale !== view.scale) model = null;
+    build(undefined, true);
+  } else if (!model) build();
+  arrive(path, id, block, !!view || instant, !!view);
+  if (!view) return;
+  if (!current) {
+    if (bridgeView) setLink(view.query, Math.max(0, view.head), view.key);
+    else if (selected === 4) selectHead(view.head);
+    else if (selected === 1) updateEmbedding(view.query, view.component);
+  }
+  if (view.angle) {
+    const [a, b, c, x, y, z] = view.angle;
+    world.fly(V(a, b, c), V(x, y, z), true);
+    manualView = true;
+  }
+}
+function arrive(path, id, block, instant, preserve) {
   if (path === "flight" && ["encoder", "cross", "dual"].includes(id)) {
     if (!model.encoder) {
       cfg.architecture = "Encoder–decoder";
       build();
     }
     if (id === "dual") go(0, instant);
-    else showBank(id, instant, [1, 2, 3].includes(+block) ? +block - 1 : 1);
+    else
+      showBank(
+        id,
+        instant,
+        [1, 2, 3].includes(+block) ? +block - 1 : 1,
+        false,
+        !preserve,
+      );
     return;
   }
   const entry = path === "node" && entries.find((x) => x.id === id);
@@ -1715,6 +1787,7 @@ canvas.onpointerleave = () => {
   world.highlight(current);
 };
 window.addEventListener("keydown", (e) => {
+  if ($("#snapshot").open) return;
   if (e.key === "Escape") {
     if (tour.reading()) {
       tour.back();
@@ -1884,7 +1957,6 @@ function updateLabels() {
 }
 
 // Resolve the initial deep link after the station and control tables exist.
-build();
 route(true);
 $("#boot").firstChild.textContent =
   "Rendering " + entries.length + " stations… ";

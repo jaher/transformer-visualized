@@ -2534,3 +2534,128 @@ body:has(#narrator:not([hidden])) #prediction {
     padding: 4px 2px;
   }
 }
+
+#snapshot {
+  position: fixed;
+  background: #0c1829;
+  color: #e3eeff;
+  width: min(426px, calc(100% - 22px));
+  max-height: 90dvh;
+  border: 1px solid #334966;
+  border-radius: 18px;
+  box-shadow: 0 32px 110px #0009;
+  padding: 20px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+#snapshot::backdrop {
+  background: #0208138a;
+}
+#snapshot h2 {
+  font-size: 21px;
+  letter-spacing: -0.6px;
+  margin: 0;
+}
+#exitShare {
+  font-size: 22px;
+  line-height: 1;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+#shareWhat {
+  color: var(--mint);
+  margin: 13px 0 3px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#shareLimit,
+#linkStatus {
+  color: #b6c6d9;
+  margin: 4px 0 14px;
+  font-size: 13px;
+}
+#snapshot label {
+  justify-content: flex-start;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  cursor: pointer;
+  min-height: 39px;
+}
+#snapshot label input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--mint);
+}
+#snapshot label:has(:disabled) {
+  opacity: 0.68;
+  cursor: default;
+}
+#snapshot #linkLine {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 14px 0 8px;
+}
+#linkLine input {
+  background: #061323;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 0 10px;
+  font: 13px monospace;
+  height: 40px;
+}
+#linkLine button {
+  min-width: 90px;
+}
+#linkStatus {
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+#nodeActions button.shareNode {
+  font-size: 12px;
+}
+
+@media (min-height: 461px) and (max-height: 600px) and (max-width: 620px) {
+  #camera {
+    top: min(48%, calc(100vh - 278px));
+  }
+}
+@media (max-width: 410px) {
+  #gatebar:has(#sourceHead) select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='5'%3E%3Cpath d='M1 1l2.5 2.5L6 1' stroke='%23a2bad4' fill='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 4px center;
+    padding: 0 13px 0 5px;
+  }
+  #gatebar:has(#sourceHead) {
+    gap: 3px;
+    padding: 4px;
+  }
+  #sourceLayer,
+  #sourceHead {
+    flex: none;
+  }
+  #sourceLayer {
+    width: 61px;
+  }
+  #sourceHead {
+    width: 37px;
+  }
+  #sourceLane,
+  #sourceKey {
+    flex: 1;
+  }
+}
+
+@media (min-height: 461px) and (max-height: 600px) {
+  .detail-view #hud {
+    padding-top: 6px;
+    margin-top: -6px;
+  }
+}
