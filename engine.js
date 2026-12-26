@@ -1349,7 +1349,8 @@ export function engine(canvas) {
     const distance = Math.hypot(camera.position.y, camera.position.z);
     glass.uniforms.brightness.value =
       0.019 + 0.054 * T.MathUtils.smoothstep(distance, 1, 9);
-    gates.animate(time);
+    const lifting = gates.animate(time);
+    const animating = !!(motion || lift || easing || lifting);
     const docked = stations.tick(camera, time);
     marker.visible = !!hover && !docked;
     lens.render(
@@ -1362,6 +1363,7 @@ export function engine(canvas) {
       trace,
       receipt,
       jumped,
+      animating,
     );
     jumped = false;
   }

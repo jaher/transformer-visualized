@@ -379,6 +379,7 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
     trace,
     receipt,
     jumped,
+    animating,
   ) {
     carry(receive(receipt) ?? trace);
     uniforms.inPass.value = trace ? 1 : 0;
@@ -394,10 +395,16 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
       priorProjection.copy(camera.projectionMatrix);
       prev.copy(camera.matrixWorld);
     }
+    // The input can arrive after the browser timestamps the next
+    // frame. The tween has zero displacement in that callback, but
+    // its new instrument already needs drawing. Enter the preview
+    // without a supersampled frame and reflection at the old pose.
+    const movingView =
+      changed || (animating && dirty && !jumped && software && adaptive);
     if (adaptive)
       quality = adaptiveQuality.observe(
         time - previous,
-        changed && wasMoving && !jumped && !cut && !document.hidden,
+        movingView && wasMoving && !jumped && !cut && !document.hidden,
         software,
       );
     previous = time;
@@ -406,7 +413,7 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
       // Keep the exact surface size already selected by resize().
       settle = 0;
       cut = false;
-    } else if (changed) settle = time + 160;
+    } else if (movingView) settle = time + 160;
     // The initial jump has no prior view to blend from. Warm the real
     // motion pipeline on software WebGL, then finish this same pose at
     // full quality before handing the first frame to the browser.

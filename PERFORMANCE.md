@@ -2367,3 +2367,29 @@ The close-up approaches the same INT4 decoder query from the front on both build
 | Fold inside | 48.4 | 19.6 | 10937 | 10.26 |
 
 All 88 Chromium cases, 256 complete records, Firefox and WebKit passed at both widths. Desktop and fold flight measured 60.1/48.4 FPS, previously 27.6/58.1. The overview ran at 60.2/59.9 FPS with one frame copy and one particle draw. The fold did not sustain 60 FPS during the tracking shot. The camera still pauses on a cold approach to an instrument. Shared CPU load varies across runs.
+
+## Start the flight preview on the first camera frame
+
+An input event can arrive after the browser assigns a timestamp to its next frame. A new destination then draws once at the old pose before the camera moves. On software WebGL with adaptive resolution, a dirty scene and a pending camera or gate animation now start the motion preview immediately. A cut still goes straight to full quality.
+
+A controlled browser test visits Attention, KV cache, Feed-forward and Position. The first frame of Attention with a 9 ms timestamp lag went from 30 draws to 18 on desktop and 19 on the fold. Its geometry pass went from 2,040 to 788 pixels wide on desktop and from 534 to 200 on the fold. The fold presents the result through a native 344-pixel quad. All four approaches use the same geometry resolution on the first two frames, then recover the full 1,360 or 344-pixel canvas with two or three draws at rest. This test counts work submitted to WebGL. The timings below use the real browser clock.
+
+Two fresh desktop clicks per version, in alternating order, showed the same reduction from 48,582 to 22,348 triangles on the first frame. During reduced-resolution frames the median rate went from 23.2 to 16.4 FPS. The median longest frame interval fell from 508 to 433 ms. Both versions settled at 60 FPS. The smaller first frame saves work, but these short samples do not establish a faster flight. A separate replay with a fixed clock and a forced GPU wait after each frame measured 118 ms before and 35 ms after on the opening frame. A trace with a wait per draw exposed a remaining first-use cost for the raised housing.
+
+To check the large change in desktop frame rate, I alternated the two builds on the same host and replayed three identical batches of 42 frames per motion. Each batch used a fixed animation clock and waited once for WebGL completion. The medians exclude browser presentation. The independent real-time profiles follow.
+
+| Desktop motion | Before ms/frame | After ms/frame | Before triangles | After triangles | Draws before/after | Buffer width |
+|---|---:|---:|---:|---:|---:|---:|
+| Tracking shot | 22.45 | 21.36 | 21249 | 21249 | 19/19 | 788 |
+| Zoom | 15.58 | 16.68 | 21294 | 21294 | 16.29/16.29 | 788 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 56.8 | 1 | 0 | 30.39 |
+| Desktop zoom | 31.7 | 11.7 | 14401 | 8.62 |
+| Desktop inside | 26.4 | 18.6 | 16896 | 11.29 |
+| Fold overview | 59.9 | 1 | 0 | 11.56 |
+| Fold zoom | 59.8 | 10.3 | 10544 | 6.47 |
+| Fold inside | 55.9 | 19.6 | 11302 | 10.26 |
+
+All 89 Chromium groups passed, with 256 intact records and Firefox and WebKit checks on both widths. Desktop and fold flight measured 26.4/55.9 FPS, previously 60.1/48.4. The overview ran at 56.8/59.9 FPS with one frame copy and one particle draw. The two desktop samples had different host loads. The first approach can still stall as the plated surfaces are compiled.

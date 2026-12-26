@@ -520,7 +520,8 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
     } else transition = { from: amount, to: end, start: performance.now() };
   }
   function animate(time) {
-    if (!transition) return;
+    if (!transition) return false;
+    const changing = transition.from !== transition.to;
     const t = T.MathUtils.smoothstep(
       time - transition.start,
       0,
@@ -531,6 +532,7 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
       transition = null;
       if (!stage) clear();
     }
+    return changing;
   }
   function pick(ray) {
     if (!stage || !object || amount < 0.25) return;
