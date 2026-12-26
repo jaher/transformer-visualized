@@ -65,7 +65,16 @@ const camera = new PerspectiveCamera();
 camera.position.set(-16, 13, 31);
 camera.lookAt(-1, 0, 0);
 camera.updateMatrixWorld();
+let submissions = 0;
 const renderer = {
+  getContext() {
+    return {
+      flush() {
+        submissions++;
+        assert(base.visible);
+      },
+    };
+  },
   setRenderTarget(t) {
     target = t;
   },
@@ -77,7 +86,7 @@ const renderer = {
     if (failed) throw new Error("context interrupted");
   },
 };
-function run(fast = false, weight = 1) {
+function run(fast = false, weight = 1, software = true) {
   floor.render(
     renderer,
     camera,
@@ -91,12 +100,14 @@ function run(fast = false, weight = 1) {
     850,
     weight,
     fast,
+    software,
   );
   assert(base.visible);
   return uniforms.strength.value;
 }
 assert.equal(run(true), 0);
 assert.equal(run(), 1);
+assert.equal(submissions, 1);
 assert.equal(target.width, 272);
 assert.equal(target.height, 107);
 assert(!target.texture.generateMipmaps);
@@ -113,11 +124,18 @@ assert(!uniforms.mirrorView.value.equals(before));
 camera.position.y = -5;
 assert.equal(run(), 0);
 assert.equal(count, 2);
+assert.equal(submissions, 2);
 camera.position.y = 4;
+assert.equal(run(), 1);
+assert.equal(submissions, 3);
+assert.equal(run(false, 1, false), 1);
+assert.equal(submissions, 3);
+floor.reset();
 failed = true;
 assert.throws(() => run(), /context interrupted/);
 assert(base.visible);
 assert.equal(count, clips);
+assert.equal(submissions, 3);
 console.log(
   samples,
   "reflections matched with peak NDC error",

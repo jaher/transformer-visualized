@@ -406,7 +406,7 @@ uniform float clock,sweep,plane,addAt;uniform vec2 resolution;attribute vec4 pat
         Math.min(1, rise.x + rise.y + rise.z),
         uniforms.reading.value.y,
       );
-      mirror.render(renderer, camera, clip, w, h, 1 - isolate, fast);
+      mirror.render(renderer, camera, clip, w, h, 1 - isolate, fast, software);
       clip(h, fast);
       renderer.setRenderTarget(view);
       renderer.render(scene, camera);

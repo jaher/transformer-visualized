@@ -1,3 +1,4 @@
+import { diamonds } from "./beacons.mjs";
 import { bypass } from "./bypass.js";
 import { railLift } from "./head-view.mjs";
 import { facade } from "./facade.js";
@@ -156,13 +157,27 @@ export function engine(canvas) {
   const frames = portals();
   const orbMat = emitter();
   const light = new T.MeshBasicMaterial();
-  const flatLight = new T.MeshBasicMaterial({ vertexColors: true });
-  // Compute cool key light and grazing reflections per vertex on CPU WebGL.
-  const flatSolid = new T.ShaderMaterial({
+  // The light strips and the station faces share one draw on CPU WebGL.
+  // Only the station vertices carry normals, since the lamps emit light.
+  const indicators = new T.ShaderMaterial({
+    uniforms: {
+      haze: { value: scene.fog.color },
+      density: { value: scene.fog.density },
+    },
     vertexColors: true,
     vertexShader: `
       varying vec3 radiance;
+      varying float distanceFog;
+      uniform float density;
       void main(){
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        gl_Position=projectionMatrix*p;
+        if(dot(normal,normal)<.1){
+          radiance=color;
+          distanceFog=density*p.z;
+          return;
+        }
+        distanceFog=0.;
         vec3 n=normal;
         vec3 view=normalize(cameraPosition-position);
         vec3 key=normalize(vec3(-6.,14.,5.));
@@ -172,10 +187,9 @@ export function engine(canvas) {
         float rim=pow(max(0.,1.-abs(dot(n,view))),4.);
         radiance=color*(sky+vec3(.62,.79,1.)*max(0.,dot(n,key))+vec3(.4,.26,1.)*max(0.,dot(n,edge)));
         radiance+=vec3(.065,.14,.22)*rim+vec3(.48,.78,1.)*glint*.27;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
-    fragmentShader:
-      "varying vec3 radiance;void main(){gl_FragColor=vec4(radiance,1.);}",
+    fragmentShader: `varying vec3 radiance;varying float distanceFog;uniform vec3 haze;
+     void main(){gl_FragColor=vec4(mix(haze,radiance,exp(-distanceFog*distanceFog)),1.);}`,
   });
   const glass = new T.MeshBasicMaterial({
     transparent: true,
@@ -913,17 +927,19 @@ export function engine(canvas) {
           if (geo.index)
             for (const j of geo.index.array) indices.push(j + offset);
         }
+        const bank = mat === light ? gems.append(pos, rgb, indices) : null;
         if (indices.length) merged.setIndex(indices);
         for (const [name, arr, width] of [
           ["position", pos, 3],
-          ["normal", normal, 3],
+          ["normal", bank?.normalData ?? normal, 3],
           ["section", sections, 4],
           ["color", rgb, 3],
         ])
           if (arr.length)
             merged.setAttribute(name, new T.Float32BufferAttribute(arr, width));
-        if (parts.length) clippers.push(clippedBoxes(merged, parts));
-        machine.add(new T.Mesh(merged, mat === light ? flatLight : solid));
+        if (parts.length)
+          clippers.push(clippedBoxes(merged, parts, bank?.clip));
+        machine.add(new T.Mesh(merged, mat === light ? indicators : solid));
         continue;
       }
       const m = new T.InstancedMesh(geo, mat, items.length);
@@ -957,7 +973,7 @@ export function engine(canvas) {
     new T.MeshBasicMaterial({ color: 0xffffff, wireframe: true }),
   );
   marker.visible = false;
-  let stations;
+  let stations, gems;
   const racks = [];
   function install(entries, stages) {
     stations = stationPanels(entries, stages, scene, lens);
@@ -973,35 +989,8 @@ export function engine(canvas) {
         known.add(key);
       }
     });
-    if (software) {
-      // Keep the instanced picking proxy. Merge its display mesh for CPU drivers.
-      const geo = new T.BufferGeometry();
-      const pos = [],
-        normals = [],
-        colors = [];
-      const m = new T.Matrix4(),
-        v = V(),
-        c = new T.Color();
-      const src = beacons.geometry.attributes;
-      for (let j = 0; j < entries.length; j++) {
-        beacons.getMatrixAt(j, m);
-        beacons.getColorAt(j, c);
-        for (let k = 0; k < src.position.count; k++) {
-          pos.push(
-            ...v.fromBufferAttribute(src.position, k).applyMatrix4(m).toArray(),
-          );
-          normals.push(...v.fromBufferAttribute(src.normal, k).toArray());
-          colors.push(c.r, c.g, c.b);
-        }
-      }
-      for (const [id, arr] of [
-        ["position", pos],
-        ["normal", normals],
-        ["color", colors],
-      ])
-        geo.setAttribute(id, new T.Float32BufferAttribute(arr, 3));
-      scene.add(new T.Mesh(geo, flatSolid));
-    } else scene.add(beacons);
+    if (software) gems = diamonds(beacons, entries.length);
+    else scene.add(beacons);
     scene.add(marker);
   }
   function pick(x, y) {

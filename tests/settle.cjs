@@ -81,6 +81,7 @@ const { chromium } = require("playwright"),
               };
               step(780);
               step(200);
+              let firstMove, firstSettle;
               const values = [],
                 preview = [];
               for (let i = -2; i < count; i++) {
@@ -98,6 +99,10 @@ const { chromium } = require("playwright"),
                 const s = watch();
                 step(200);
                 const end = watch();
+                if (i === -2) {
+                  firstMove = +(s - a).toFixed(2);
+                  firstSettle = +(end - s).toFixed(2);
+                }
                 if (i >= 0) {
                   values.push(+(end - s).toFixed(1));
                   preview.push(+(s - a).toFixed(1));
@@ -107,6 +112,8 @@ const { chromium } = require("playwright"),
               const median = (x) => x.sort((a, b) => a - b)[x.length >> 1];
               return {
                 first: +first.toFixed(1),
+                firstMove,
+                firstSettle,
                 settle: median(values),
                 move: median(preview),
                 worst: values.at(-1),

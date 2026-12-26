@@ -1046,3 +1046,60 @@ A separate overview of the two stacks keeps the source and target lengths fixed 
 | Caption clearance, 3 + 5 | Fold zoom | 60 | 10.3 | 14311 | 6.47 |
 
 All 129 hover contacts shown during the browser sweep stayed clear of the controls and pointer. The flight profile used a smaller intermediate texture on desktop at 638 × 399, down from 788 × 492 on the preceding build. Full detail returns when the camera settles. Desktop zoom in the default overview measured 55.4 FPS and both interior measurements were below 60.
+
+## Station faces on software WebGL
+
+The CPU path joins the diamond markers to the emissive geometry. The picking mesh stays instanced, with its original station IDs. A plane test on each face removes triangles turned away from the eye, including in the mirror view. The software path keeps an extra margin near grazing angles. In 256 camera poses, all 61,056 potentially front-facing station triangles were kept. The renderer submitted 63,556 triangles out of 524,288 across those views. The hardware path continues to draw instanced diamonds.
+
+The first pass through new pipelines can stall on SwiftShader. To compare launch and interaction, `tests/settle.cjs` waits for the loader, reads back one pixel, then times the first wheel input and the return to full detail separately. Each measurement includes GPU synchronization. The first motion and settle numbers cover drawing only, excluding the delay while waiting for motion to stop. Warm results exclude the first two wheel cycles. Each row below is the median of three fresh Chromium processes. Runs rotate build order.
+
+| Build | View | Launch ms | First move ms | First settle ms | Warm move ms | Warm settle ms | Full draws | Full triangles |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 6eb3864 | Desktop | 2324.9 | 128.8 | 85.5 | 18.4 | 56.3 | 33 | 44,966 |
+| Shared indicators | Desktop | 1880.9 | 137.3 | 82.1 | 18.1 | 54.9 | 31 | 42,902 |
+| 6eb3864 | Fold | 2344.1 | 15.5 | 29.5 | 12.2 | 28.2 | 33 | 44,434 |
+| Shared indicators | Fold | 1773.6 | 119.2 | 51.3 | 10.9 | 26.7 | 31 | 42,387 |
+
+A separate pixel comparison used a fixed animation time and the same seeded particles for five views on each display. Mean absolute RGB error peaked at 0.000166 on a 0–255 scale. In the desktop overview, ten pixels changed by more than four levels. The maximum channel difference was 56. The remaining desktop shots differed by at most two levels, and all five fold views were within one level. This comparison measures the image only.
+
+The revised build submits every reflected view before recording the main view on software WebGL. The driver can start work at that boundary. A trial splitting only the initial submission delayed the first return to full detail to 436.2 ms on desktop and 407 ms on fold. A second trial warming a tiny extra preview left the first movement at 144.8 and 121.6 ms. Neither change shipped.
+
+Launch improved by 444 and 571 ms. In this comparison the fold's first input was 104 ms slower. Individual results varied substantially. A fresh browser can still spend more than 100 ms on the first interaction. A synchronized full redraw also remains above 16.7 ms on both displays. Live frame rates below include the benefit of reusing lit frames.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 2 | 2 | 30.39 |
+| Desktop zoom | 49.9 | 9.5 | 10516 | 8.62 |
+| Desktop inside | 57.4 | 17 | 16681 | 12.05 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 58 | 9.8 | 9517 | 6.47 |
+| Fold inside | 60.1 | 18 | 11342 | 10.47 |
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Encoder flight, 3 + 5 | Desktop detail | 60 | 2 | 2 | 30.39 |
+| Encoder flight, 3 + 5 | Desktop zoom | 57.7 | 9.8 | 15032 | 8.62 |
+| Encoder flight, 3 + 5 | Desktop start | 53.8 | 17.3 | 23309 | 9.96 |
+| Encoder flight, 3 + 5 | Desktop source | 58.4 | 16.2 | 13058 | 9.96 |
+| Encoder flight, 3 + 5 | Fold detail | 60 | 2 | 2 | 11.56 |
+| Encoder flight, 3 + 5 | Fold zoom | 58.7 | 10.3 | 13708 | 6.47 |
+| Encoder flight, 3 + 5 | Fold start | 51 | 18 | 17463 | 7.8 |
+| Encoder flight, 3 + 5 | Fold source | 59 | 17 | 9065 | 7.8 |
+| Shared indicators, 3 + 5 | Desktop detail | 60 | 2 | 2 | 30.39 |
+| Shared indicators, 3 + 5 | Desktop zoom | 59.3 | 9.2 | 14572 | 7.63 |
+| Shared indicators, 3 + 5 | Desktop start | 54.6 | 16 | 19499 | 8.63 |
+| Shared indicators, 3 + 5 | Desktop source | 59.5 | 15.4 | 10770 | 8.63 |
+| Shared indicators, 3 + 5 | Fold detail | 60 | 2 | 2 | 11.56 |
+| Shared indicators, 3 + 5 | Fold zoom | 60 | 9.7 | 13806 | 6.47 |
+| Shared indicators, 3 + 5 | Fold start | 48.4 | 16.9 | 15773 | 7.8 |
+| Shared indicators, 3 + 5 | Fold source | 59.8 | 16 | 7051 | 7.8 |
+
+The two-stack table uses the first encoder flight release as a benchmark. The camera has to move across both stacks for the start sample. It spends that interval under 60 FPS. The desktop motion surface during this approach was 591 × 369, down from 788 × 492 in the earlier run. Fold rendered at 344 × 790. The rate improved over the encoder itself. The first desktop zoom result in the normal overview fell to 49.9 FPS, so the same timed wheel input was repeated three times for each build, alternating the order.
+
+
+| Build | Desktop zoom FPS | Median | Worst frame per run in ms | 95th percentile per run in ms |
+|---|---|---:|---|---|
+| 6eb3864 | 53.77, 59.43, 55.07 | 55.07 | 216.60, 33.30, 166.70 | 16.80, 16.80, 16.70 |
+| Shared indicators | 52.18, 54.72, 51.51 | 52.18 | 233.30, 166.60, 166.70 | 16.80, 16.80, 16.80 |
+
+The 95th percentile in these six runs stayed between 16.7 and 16.8 ms. The new median was 2.89 FPS lower, with a 233.3 ms stall in one run. Station culling reduces submitted work and the measured cold launch time. First-motion latency remains a separate issue.

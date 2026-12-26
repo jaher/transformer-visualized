@@ -45,7 +45,7 @@ export function reflection(scene, base) {
     valid = false;
     uniforms.reflected.value = null;
   }
-  function render(renderer, camera, clip, w, h, amount, fast) {
+  function render(renderer, camera, clip, w, h, amount, fast, software) {
     const ground = base.position.y;
     uniforms.strength.value = 0;
     const strength =
@@ -64,6 +64,9 @@ export function reflection(scene, base) {
       } finally {
         base.visible = true;
       }
+      // On a CPU rasterizer submit the reflected scene before recording the
+      // main one. Keep the same submission order on subsequent redraws.
+      if (software) renderer.getContext().flush();
       valid = true;
       projection.multiplyMatrices(
         mirror.projectionMatrix,

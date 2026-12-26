@@ -3,7 +3,7 @@ import * as T from "three";
 // CPU rasterizers spend significant time on tiny instanced boxes. Keep the
 // vertex buffers resident and compact just the indices of their visible sides.
 // The box batches are axis-aligned, with the standard BoxGeometry face order.
-export function clippedBoxes(geometry, parts) {
+export function clippedBoxes(geometry, parts, append) {
   const index = geometry.index.setUsage(T.DynamicDrawUsage);
   const source = index.array.slice(),
     active = index.array;
@@ -34,6 +34,7 @@ export function clippedBoxes(geometry, parts) {
         for (let k = 0; k < 6; k++) active[length++] = source[face + k];
       }
     }
+    if (append) length = append(frustum, eye, active, length);
     geometry.setDrawRange(0, length);
     if (length) {
       index.clearUpdateRanges();
