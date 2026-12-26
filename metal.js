@@ -2,14 +2,23 @@ import { ringSpacing } from "./terminals.mjs";
 import * as T from "three";
 // The face coordinates are in world units. This keeps the edge fillet the
 // same thickness on an archway, a drawer and a single hidden neuron.
-export function anodized() {
+// Box face coordinates precede any mounting rotation or lift. The
+// local dimensions stay independent of the side facing the camera.
+export function faceSection(out, vertex, j, w, h, d) {
+  if (j < 8) out.push(vertex.z * d, vertex.y * h, d * 0.5, h * 0.5);
+  else if (j < 16) out.push(vertex.x * w, vertex.z * d, w * 0.5, d * 0.5);
+  else out.push(vertex.x * w, vertex.y * h, w * 0.5, h * 0.5);
+}
+export function anodized(mounted = false) {
   return new T.ShaderMaterial({
+    uniforms: { mounted: { value: mounted } },
     vertexColors: true,
     vertexShader: `
   varying vec4 face;
   varying vec3 surface,highlight;
   #ifndef USE_INSTANCING
    attribute vec4 section;
+   uniform bool mounted;
   #endif
   void main(){
    vec3 n=normal;
@@ -25,6 +34,16 @@ export function anodized() {
     vec3 p=position;
     vec3 paint=color;
     face=section;
+   #endif
+   vec3 localPoint=p;
+   #ifndef USE_INSTANCING
+    // The raised deck stores faces in local coordinates. Use the full
+    // inverse transpose under its non-uniform lift, then unrotate the
+    // view to keep illumination fixed in the room.
+    if(mounted){
+      p=(modelMatrix*vec4(p,1.)).xyz;
+      n=normalize((vec4(normalMatrix*normal,0.)*viewMatrix).xyz);
+    }
    #endif
    vec3 eye=normalize(cameraPosition-p);
    vec3 sun=normalize(vec3(-6.,14.,5.));
@@ -45,7 +64,7 @@ export function anodized() {
    surface=paint*irradiance+local*(.005+.044*reflectivity)+vec3(.48,.73,.95)*spec*.17;
    surface+=sheen*vec3(.02,.045,.066)+spill*(.44+.45*reflectivity);
    highlight=vec3(.088,.136,.20)+local*.081+spill+vec3(.14,.19,.26)*sheen;
-   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(localPoint,1.);
   }`,
     fragmentShader: `
     varying vec4 face;varying vec3 surface,highlight;

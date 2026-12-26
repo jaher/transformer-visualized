@@ -23,7 +23,7 @@ import { locator } from "./map.js";
 import { density } from "./resolution.mjs";
 import { overview } from "./overview.mjs";
 import { portals, mountBanks } from "./hull.js";
-import { anodized, emitter, starlight } from "./metal.js";
+import { anodized, faceSection, emitter, starlight } from "./metal.js";
 import { floor } from "./floor.js";
 import { stationPanels } from "./station-panels.js";
 import { instruments } from "./instruments.js";
@@ -1110,14 +1110,7 @@ export function engine(canvas) {
             vertex.fromBufferAttribute(geo.attributes.position, j);
             if (mat === solid) {
               const m = matrix.elements;
-              const w = m[0],
-                h = m[5],
-                d = m[10];
-              if (j < 8)
-                sections.push(vertex.z * d, vertex.y * h, d * 0.5, h * 0.5);
-              else if (j < 16)
-                sections.push(vertex.x * w, vertex.z * d, w * 0.5, d * 0.5);
-              else sections.push(vertex.x * w, vertex.y * h, w * 0.5, h * 0.5);
+              faceSection(sections, vertex, j, m[0], m[5], m[10]);
             }
             pos.push(...vertex.applyMatrix4(matrix).toArray());
             rgb.push(c.r, c.g, c.b);

@@ -2393,3 +2393,33 @@ To check the large change in desktop frame rate, I alternated the two builds on 
 | Fold inside | 55.9 | 19.6 | 11302 | 10.26 |
 
 All 89 Chromium groups passed, with 256 intact records and Firefox and WebKit checks on both widths. Desktop and fold flight measured 26.4/55.9 FPS, previously 60.1/48.4. The overview ran at 56.8/59.9 FPS with one frame copy and one particle draw. The two desktop samples had different host loads. The first approach can still stall as the plated surfaces are compiled.
+
+## Lighting raised instruments with the stack material
+
+Moving housings now use the same shader as the load-bearing plates. The machined borders follow each face’s original dimensions. Reflection and light direction stay in world coordinates during a lift, including boxes scaled along only one axis. Tests recover the edge lengths at 5,184 corners and check 1,296 transformed normal directions. The browser identified one shared program on both widths across 130 fixed and 102 raised draws.
+
+I repeated the same camera path in two fresh Chromium sessions and made the software driver complete each individual draw. Across ten frames starting when the housing appeared, the longest frame took 212 ms before and 106 ms after. The median went from 36 to 38.5 ms. Both runs submitted an average of 21 draws and 26,522 triangles per frame. The program count dropped from 22 to 21. The unlit inlays still needed a separate shader on first use. Forced waits change the timing of the graphics pipeline. Use the separate real-time samples below for playback rates.
+
+The detail views use the five-token RoPE dials. In a separate check of 24 paired views across nine raised instruments, both stacks, cross-attention and the overview, I compared 17,133,120 native pixels with the merged and instanced paths on software WebGL. The highest mean channel difference on a scale of 0 to 255 was 0.5621 on desktop and 0.3272 on the fold. A low tracking shot outside those views exposed missing edges on the thin light rails.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before, 5 | Desktop detail | 60.2 | 1 | 0 | 33.06 |
+| Before, 5 | Desktop zoom | 49.2 | 11.3 | 17547 | 11.29 |
+| Before, 5 | Fold detail | 60 | 1 | 0 | 14.23 |
+| Before, 5 | Fold zoom | 60 | 11.8 | 16524 | 9.13 |
+| After, 5 | Desktop detail | 59.9 | 1 | 0 | 33.06 |
+| After, 5 | Desktop zoom | 49.3 | 11.3 | 17623 | 11.29 |
+| After, 5 | Fold detail | 60.2 | 1 | 0 | 14.23 |
+| After, 5 | Fold zoom | 60 | 11.8 | 16524 | 9.13 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.2 | 1 | 0 | 30.39 |
+| Desktop zoom | 58.7 | 9.7 | 11376 | 8.62 |
+| Desktop inside | 59.4 | 18.6 | 17463 | 11.58 |
+| Fold overview | 60 | 1 | 0 | 11.56 |
+| Fold zoom | 60 | 10.2 | 10410 | 6.47 |
+| Fold inside | 50 | 19.5 | 11116 | 10.47 |
+
+The 90 Chromium groups, 256 records and both additional browser engines passed. Desktop and fold flight measured 59.4/50 FPS, previously 26.4/55.9. The overview ran at 60.2/60 FPS with one frame copy and one particle draw. The fold ran below 60 during the ride. A separate material for the inlays still has a first-use cost.

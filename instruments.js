@@ -7,6 +7,7 @@ import { positionDial, dialArm, spoke, dialX, dialY } from "./rotation.mjs";
 import { lookupY } from "./admission.mjs";
 import { elevation, outputDeck } from "./output-deck.mjs";
 import { wallX } from "./projection.mjs";
+import { anodized, faceSection } from "./metal.js";
 import { cellMesh } from "./alloy.mjs";
 import { intersectCell, chamberBase } from "./reactor.mjs";
 import { bridge } from "./bridge.js";
@@ -34,7 +35,8 @@ const v = (...p) => new T.Vector3(...p);
 // The moving assembly uses one shaded mesh and one batch of luminous inlays.
 // Coordinates run across token lanes, above the arch and toward the input.
 function hardware(finish) {
-  const cells = [];
+  const cells = [],
+    sections = [];
   const meshes = [[], []],
     indices = [[], []],
     colors = [[], []],
@@ -63,7 +65,13 @@ function hardware(finish) {
     for (let k = 0; k < (idx?.length ?? attrs.position.count); k++)
       indices[channel].push(first + (idx ? idx[k] : k));
     for (let j = 0; j < attrs.position.count; j++) {
-      vertex.fromBufferAttribute(attrs.position, j).applyMatrix4(matrix);
+      vertex.fromBufferAttribute(attrs.position, j);
+      if (!lit) {
+        if (geo === boxGeo) faceSection(sections, vertex, j, w, h, d);
+        // Dials and rings have a curved rim of their own.
+        else sections.push(0, 0, 1, 1);
+      }
+      vertex.applyMatrix4(matrix);
       if (!lit) n.fromBufferAttribute(attrs.normal, j).applyNormalMatrix(nm);
       meshes[channel].push(vertex.x, vertex.y, vertex.z);
       if (!lit) normals[channel].push(n.x, n.y, n.z);
@@ -166,6 +174,11 @@ function hardware(finish) {
         geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
         geo.setAttribute("color", new T.Float32BufferAttribute(colors[j], 3));
         geo.setIndex(indices[j]);
+        if (j === 0)
+          geo.setAttribute(
+            "section",
+            new T.Float32BufferAttribute(sections, 4),
+          );
         if (normals[j].length)
           geo.setAttribute(
             "normal",
@@ -382,11 +395,7 @@ function normFace(model, layer, { box, hit }, plaque, i, index, where) {
 
 export function instruments(scene, lens, focus, selection, rise, finish, mask) {
   const materials = [
-    new T.MeshStandardMaterial({
-      metalness: 0.56,
-      roughness: 0.415,
-      vertexColors: true,
-    }),
+    anodized(true),
     new T.MeshBasicMaterial({ vertexColors: true }),
   ];
   let wheel = null,

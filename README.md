@@ -355,6 +355,7 @@ node tests/norm-motion.cjs
 node tests/guide.cjs
 node tests/terminals.cjs
 node tests/takeoff.cjs
+node tests/surfaces.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
