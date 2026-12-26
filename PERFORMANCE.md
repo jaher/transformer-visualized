@@ -2137,3 +2137,31 @@ A paired browser check aimed at block 2 from inside the search volume of head 4.
 | Fold inside | 57.8 | 19.4 | 10963 | 10 |
 
 All 82 local Chromium groups passed, including 256 complete records and 1,728 normalization terms. Firefox and WebKit passed both layouts. Desktop and fold flight measured 35.6/57.8 FPS, previously 25.1/44.3. The overview ran at 59.9/59.9 FPS with one frame copy and one particle draw. Desktop flight remains below 60 FPS. The picker change has no effect on the idle geometry, so the variation in frame time should be interpreted with caution. Changing sites still requires the inspector.
+
+## Focusing the normalization gate
+
+The shared location now retains normalization site, token and channel. The camera accounts for the top of the attention arch, the gate controls and the available height in landscape. Numerical checks cover 1,632 links, 6,144 site selections and 98,304 channels. Chromium checks 544 bar tips and 85 controls on 17 layouts.
+
+The detail comparison uses the same block 2 link with LayerNorm, site Cross, token 3 and channel 7. The old control ignored the site and token. The new view centers on the requested pre-cross-attention input.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before, 5 | Desktop detail | 60.2 | 1 | 0 | 33.06 |
+| Before, 5 | Desktop zoom | 47 | 11.6 | 13519 | 11.29 |
+| Before, 5 | Fold detail | 60.2 | 1 | 0 | 14.23 |
+| Before, 5 | Fold zoom | 59.9 | 11.8 | 12240 | 9.13 |
+| After, 5 | Desktop detail | 59.9 | 1 | 0 | 33.06 |
+| After, 5 | Desktop zoom | 46 | 11.2 | 10368 | 11.29 |
+| After, 5 | Fold detail | 60 | 1 | 0 | 14.23 |
+| After, 5 | Fold zoom | 59.6 | 11.8 | 12044 | 9.13 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 1 | 0 | 30.39 |
+| Desktop zoom | 56.7 | 9.9 | 11586 | 8.62 |
+| Desktop inside | 53.5 | 18.4 | 16931 | 11.29 |
+| Fold overview | 60 | 1 | 0 | 11.56 |
+| Fold zoom | 60 | 10.2 | 10211 | 6.47 |
+| Fold inside | 59.3 | 19.5 | 11618 | 10.47 |
+
+All 83 local Chromium groups passed, including the 256 full station records. Firefox and WebKit passed on both layouts. Desktop and fold flight measured 53.5/59.3 FPS, previously 35.6/57.8. The overview ran at 60/60 FPS with one frame copy and one particle draw. The desktop zoom at the raised gate dropped from 47 to 46 FPS. Switching between views can still stall even when the destination holds 60 FPS.

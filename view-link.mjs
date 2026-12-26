@@ -11,6 +11,7 @@ export const choices = {
   layout: ["Dense", "Paged"],
   precision: ["FP32", "FP8", "INT8", "INT4"],
 };
+const normSites = ["self", "mlp", "cross"];
 const layers = [3, 4, 5, 6, 7, 10];
 const beams = ["Auto", "All queries", "Last query"];
 function locationFor({
@@ -64,7 +65,16 @@ export function encodeView(state, withText = false, withAngle = false) {
     if ((bridge || state.scoring || stage === 1 || stage === 2) && query >= 0)
       params.set("q", query + 1);
     if ((bridge || state.scoring) && key >= 0) params.set("k", key + 1);
-    if (stage === 1 && component >= 0) params.set("c", component + 1);
+    if (stage === 3) {
+      if (
+        state.site === 1 ||
+        (state.site === 2 && cfg.architecture === choices.architecture[1])
+      )
+        params.set("site", normSites[state.site]);
+      if (query >= 0) params.set("q", query + 1);
+    }
+    if ((stage === 1 || stage === 3) && component >= 0)
+      params.set("c", component + 1);
   }
   if (withText) {
     params.set("prompt", state.text);
@@ -120,6 +130,11 @@ export function decodeView(hash) {
     cfg.source = source;
   return {
     cfg,
+    site:
+      params.get("site") === "cross" &&
+      cfg.architecture === choices.architecture[0]
+        ? 0
+        : Math.max(0, normSites.indexOf(params.get("site"))),
     head: index("h", 4),
     query: index("q", 16),
     key: index("k", 16),

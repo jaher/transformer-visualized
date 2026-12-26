@@ -1,3 +1,4 @@
+import { gateBase } from "./norm-view.mjs";
 import { gateResult } from "./normalization.mjs";
 import { scoreDeck } from "./score-deck.js";
 import { hubX, hubY } from "./rotor.mjs";
@@ -320,26 +321,45 @@ function normFace(model, layer, { box, hit }, plaque, i, index, where) {
       );
       box(o, 1.87 + h, 0.16, 0.14, 0.026, 0.135, tone, true);
     }
-    hit(x, 1.87, 0.395, 3.45, {
-      section: "Normalization",
-      l: layer,
-      token: i,
-      head: 0,
-      key: { channel: j, site },
-      caption:
-        "Channel " +
-        (j + 1) +
-        " · " +
-        raw[j].toFixed(3) +
-        " → " +
-        pre.output[j].toFixed(3),
-    });
+    hit(
+      x,
+      1.87,
+      0.395,
+      3.45,
+      {
+        section: "Normalization",
+        l: layer,
+        token: i,
+        head: 0,
+        key: { channel: j, site },
+        caption:
+          "Channel " +
+          (j + 1) +
+          " · " +
+          raw[j].toFixed(3) +
+          " → " +
+          pre.output[j].toFixed(3),
+      },
+      0.16,
+      0.127,
+    );
   }
   for (const s of [-1, 1]) {
     box(s * 3.44, 1.87, 0, 0.12, 3.88, 0.41, steel);
     box(s * 3.44, 1.87, 0.211, 0.034, 3.84, 0.022, mint, true);
     box(0, 1.87 + s * 1.86, 0, 6.88, 0.117, 0.44, steel);
   }
+  plaque("INPUT", lilac, -2.37, 0.159, 0.165, 1.46, 0.17);
+  plaque(
+    index < 0 ? "16 CHANNELS" : "CHANNEL " + (index + 1),
+    "#ffd494",
+    0,
+    0.159,
+    0.165,
+    2.45,
+    0.17,
+  );
+  plaque("OUTPUT", mint, 2.37, 0.159, 0.165, 1.46, 0.17);
   const layerNorm = model.cfg.norm === "LayerNorm";
   if (layerNorm)
     box(0, 1.87 + pre.mean * scale, 0.27, 6.4, 0.023, 0.03, "#ffbd60", true);
@@ -378,7 +398,6 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
   let row = -1,
     index = -1,
     neuron = -1;
-  const base = 2.99;
   function clear() {
     if (!object) return;
     wheel = null;
@@ -430,7 +449,7 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
     else
       object.position.set(
         stage === 2 ? dialX : (stage === 7 ? -4.7 : -9.6) + layer * 7,
-        stage === 7 ? chamberBase : stage === 2 ? dialY : base,
+        stage === 7 ? chamberBase : stage === 2 ? dialY : gateBase,
         0,
       );
     const tool = hardware(finish);

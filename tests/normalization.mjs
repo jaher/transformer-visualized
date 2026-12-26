@@ -46,6 +46,7 @@ for (const n of [1, 5, 16])
                     (x) => Math.abs(x.x - gateX(l, site)) < 1e-8,
                   );
                   assert(op && op.layer === l);
+                  assert.equal(op.site, site);
                   coordinates++;
                   const mean =
                     norm === "RMSNorm" ? 0 : input.reduce((a, b) => a + b) / 16;

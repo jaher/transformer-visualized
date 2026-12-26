@@ -90,3 +90,29 @@ console.log(
   links,
   "view links, privacy defaults, model choices, pose, text and malformed parameters passed",
 );
+let fixes = 0;
+for (const architecture of ["Decoder", "Encoder–decoder"])
+  for (const site of [0, 1, 2])
+    for (let d = 0; d < 16; d++)
+      for (let t = -1; t < 16; t++) {
+        const saved = {
+          ...state,
+          stage: 3,
+          cfg: { ...state.cfg, architecture },
+          site,
+          query: t,
+          component: d,
+        };
+        const link = encodeView(saved);
+        assert.match(link, /^#flight\/3\/[1-3]\?view=1/);
+        const read = decodeView(link);
+        assert.equal(read.query, t);
+        assert.equal(read.component, d);
+        assert.equal(
+          read.site,
+          architecture === "Decoder" && site === 2 ? 0 : site,
+        );
+        fixes++;
+      }
+assert.equal(decodeView("#flight/3/2?view=1&site=other").site, 0);
+console.log(fixes, "normalization gate, channel and token links verified");

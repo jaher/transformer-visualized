@@ -3748,6 +3748,68 @@ footer:has(#scrub:not([hidden])) #scorebar {
   }
 }
 
+#gatebar #gateToken {
+  width: clamp(116px, 13vw, 182px);
+  text-overflow: ellipsis;
+}
+#gatebar #normPlace {
+  width: 84px;
+}
+@media (max-width: 490px) {
+  #gatebar:has(#normPlace) {
+    gap: 2px;
+  }
+  #gatebar:has(#normPlace) button {
+    font-size: 12px;
+    padding: 0 5px;
+  }
+  #gatebar #normPlace {
+    width: 64px;
+    min-width: 62px;
+  }
+  #gatebar #gateToken {
+    width: clamp(62px, 100vw - 252px, 156px);
+    min-width: 62px;
+  }
+}
+@media (min-width: 532px) and (min-height: 318px) and (max-height: 460px) {
+  #gatebar:has(#normPlace) {
+    left: calc(50% - 50vw + max(54px, 9vw));
+    transform: none;
+    width: 108px;
+    bottom: calc(100% + 6px);
+    flex-direction: column;
+    gap: 2px;
+  }
+  #gatebar:has(#normPlace) :is(button, #gateToken, #normPlace) {
+    width: 100%;
+    font-size: 12px;
+    padding: 0 5px;
+    height: 28px;
+  }
+}
+@media (max-width: 310px) {
+  #gatebar:has(#normPlace) button {
+    font-size: 11px;
+    padding: 0 2px;
+  }
+  #gatebar:has(#normPlace) select {
+    padding: 0 2px;
+  }
+}
+@media (min-width: 532px) and (min-height: 318px) and (max-height: 460px) {
+  .detail-view:has(#gatebar:not([hidden]) #normPlace) #hud {
+    width: 140px;
+    left: max(54px, 9vw);
+    padding-right: 0;
+  }
+  .detail-view:has(#gatebar:not([hidden]) #normPlace) #crumb {
+    font-size: 15px;
+    gap: 2px;
+    max-width: 126px;
+  }
+}
+
 @media (max-width:365px) and (min-height:601px) {
   #meta {
     font-size: clamp(8.35px, 2.84vw, 10px);

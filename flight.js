@@ -1,4 +1,6 @@
 import { districtRail } from "./district-rail.js";
+import { normView } from "./norm-view.mjs";
+import { normControls } from "./norm-controls.js";
 import { phaseName } from "./sweep.mjs";
 import { rotorView } from "./rotor.mjs";
 import { scoreControls } from "./score-controls.js";
@@ -511,6 +513,7 @@ for (let i = -1; i < 4; i++) {
   button.onclick = () => selectHead(i === solo ? -1 : i);
   $("#headbar").append(button);
 }
+const norms = normControls(world.selectChannel);
 const scoreInspect = (l, h, q, k) => {
   inspect(model, panel, l, q, h, "Attention", k);
   $("#scoreNote")?.scrollIntoView({ block: "center", behavior: "instant" });
@@ -572,6 +575,8 @@ function inspect(model, panel, layer, token, head, section, key = -1) {
         history.replaceState(null, "", "#flight/" + selected + "/" + (l + 1));
       }
       if (selected === 1 && operation === "Input") updateEmbedding(i, d);
+      else if (selected === 3 && operation === "Normalization")
+        norms.match(i, d, n);
       else world.selectChannel(i, d, n);
     },
     adjustLesson,
@@ -757,7 +762,9 @@ function switchesForStage() {
     return;
   }
   bar.hidden = !choice || !!current;
-  if (bar.hidden) return;
+  // A normalization station can be the initial URL. Keep the inspector
+  // selection ready even while the station hides its stage controls.
+  if (bar.hidden && selected !== 3) return;
   bar.replaceChildren();
   if (selected === 1) embeddingControls(bar);
   const [key, ...modes] = choice;
@@ -799,6 +806,7 @@ function switchesForStage() {
     bar.append(button);
   }
   if (selected === 2) dialSelector(bar);
+  if (selected === 3) norms.mount(bar, model);
 }
 const shots = [
   null,
@@ -845,6 +853,11 @@ function go(i, instant = false, position = null, offset = null, view = null) {
   project.textContent = projected ? "Skyline" : "Logits";
   if (!bridgeView) selectedLink = null;
   finishRide();
+  if (selected === 3 && i !== 3) {
+    norms.reset();
+    world.selectChannel();
+  }
+  if (guided && i === 3) norms.reset();
   selected = i;
   if (!current) world.dock(null, instant);
   if (i !== 1 && (lane >= 0 || component !== 0)) {
@@ -932,10 +945,12 @@ function go(i, instant = false, position = null, offset = null, view = null) {
     offset = V(-3.25, 9.25, 14.05).multiplyScalar(
       Math.max(1, (0.94 * innerHeight) / innerWidth),
     );
+  } else if (instrument && i === 3) {
+    ({ position, offset } = normView(layer, innerWidth, innerHeight));
   } else if (instrument) {
-    const x = i === 2 ? -10.75 : -9.6 + layer * 7;
+    const x = -10.75;
     const wide = innerWidth / innerHeight;
-    position = V(x, i === 3 ? 4.78 : model.tokens.length > 6 ? 4.74 : 4.02, 0);
+    position = V(x, model.tokens.length > 6 ? 4.74 : 4.02, 0);
     offset =
       wide < 0.8
         ? V(-10, 1.5, 0.9).multiplyScalar(1.15 / wide)
@@ -1087,6 +1102,7 @@ function close() {
   signal = null;
   world.highlight(null);
   if (selected === 1 && !current) updateEmbedding(lane, component);
+  else if (selected === 3 && !current) norms.choose();
   else world.selectChannel();
   world.outline();
   if (scoring) scores.load(model, gateLayer);
@@ -1117,7 +1133,7 @@ $("#minus").onclick = () => zoom(1.3);
 $("#help").onclick = () =>
   panel(
     "Flight controls",
-    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the colored timeline to inspect a stage. The arrows step by operation. Set a playback speed between 0.1× and 2×. Select a moving token or Values to freeze the current vector. Use brackets to step through the math. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>M opens the flight map. Use arrows to choose a destination or its records. Brackets select the block. Gamepad X opens the map. Select with the D-pad and A.</p><p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close. At Embedding, switch between Bars, Tokens and Zoom. Use Z to toggle between the token row and a single token. At Position, select a token for a close-up of its dial or press Z. Gamepad left and right switch tokens. Up or down returns to all dials. At Attention, choose Scores (Σ) to inspect softmax. The outer bars show the four signed products. The fill shows exp(score − max). The inner ring divides one turn by probability. Press P to replay or pause the selected row. Drag the slider to examine a stage. Use the D-pad to select the query and key. At Output, Logits opens the projection wall. Choose a word and channel or use the D-pad. Press Z to zoom on the term or fit the wall.</p><p>H hides the controls. Press H again or use the corner button to bring them back. In this view F toggles fullscreen on supported browsers. On a gamepad use View or Select.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Select Compare weights at Output to switch between initial and trained predictions. Select Sampled to explore the random draw.</p><p>Toy decoder · 16 channels · 16-token context · word and punctuation tokens.</p>",
+    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the colored timeline to inspect a stage. The arrows step by operation. Set a playback speed between 0.1× and 2×. Select a moving token or Values to freeze the current vector. Use brackets to step through the math. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>M opens the flight map. Use arrows to choose a destination or its records. Brackets select the block. Gamepad X opens the map. Select with the D-pad and A.</p><p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close. At Embedding, switch between Bars, Tokens and Zoom. Use Z to toggle between the token row and a single token. At Position, select a token for a close-up of its dial or press Z. Gamepad left and right switch tokens. Up or down returns to all dials. At Normalization, choose Self, Cross or MLP to see the input to that operation. Z or a right stick click cycles gates. The D-pad moves between channels horizontally and tokens vertically. At Attention, choose Scores (Σ) to inspect softmax. The outer bars show the four signed products. The fill shows exp(score − max). The inner ring divides one turn by probability. Press P to replay or pause the selected row. Drag the slider to examine a stage. Use the D-pad to select the query and key. At Output, Logits opens the projection wall. Choose a word and channel or use the D-pad. Press Z to zoom on the term or fit the wall.</p><p>H hides the controls. Press H again or use the corner button to bring them back. In this view F toggles fullscreen on supported browsers. On a gamepad use View or Select.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Select Compare weights at Output to switch between initial and trained predictions. Select Sampled to explore the random draw.</p><p>Toy decoder · 16 channels · 16-token context · word and punctuation tokens.</p>",
   );
 function refreshComparison() {
   const other = tutor.attach(
@@ -1313,7 +1329,11 @@ function guideSelection(step, t, d) {
         : model.ranking.findIndex((r) => r.token === model.vocab[d]),
     );
   } else if ([1, 3, 5, 6, 7].includes(selected)) {
-    world.selectChannel(t, selected === 5 ? head : d);
+    world.selectChannel(
+      t,
+      selected === 5 ? head : d,
+      selected === 3 ? step.site : -1,
+    );
   }
 }
 const tour = director({
@@ -1437,9 +1457,12 @@ const move = navigation(world, {
   step: stepStage,
   map: showMap,
   board: () => destinations,
-  tile: (dx, dy) => {
+  tile: (dx, dy, cycle) => {
+    if (cycle && selected !== 3) return;
     if (scoring) scores.step(dx, dy);
     else if (projected) wall.step(dx, dy);
+    else if (selected === 3 && !current && !tour.active() && start === null)
+      norms.step(dx, dy, cycle);
     else if (selected === 2 && !current && !tour.active() && start === null) {
       const n = model.tokens.length;
       if (dx) chooseDial(dial < 0 ? (dx > 0 ? 0 : n - 1) : (dial + dx + n) % n);
@@ -1915,6 +1938,7 @@ const shared = createSharing(() => {
     scoring,
     ...(scoring ? scores.state() : {}),
     component,
+    ...(selected === 3 ? norms.link() : {}),
     text: prompt.value,
     angle: [...world.controls.target.toArray(), ...offset.toArray()],
   };
@@ -1948,6 +1972,7 @@ function route(instant = false) {
     if (model && model.heightScale !== view.scale) model = null;
     build(undefined, true);
   } else if (!model) build();
+  if (path === "flight" && id === "3") norms.reset();
   arrive(path, id, block, !!view || instant, !!view);
   if (!view) return;
   if (!current) {
@@ -1955,6 +1980,8 @@ function route(instant = false) {
     else if (scoring) scores.load(model, gateLayer, view);
     else if (projected) wall.remember(view);
     else if (selected === 4) selectHead(view.head);
+    else if (selected === 3)
+      norms.choose(view.query, view.component, view.site);
     else if (
       selected === 2 &&
       dial >= 0 &&
@@ -2184,7 +2211,8 @@ window.addEventListener("keydown", (e) => {
   }
   if (
     e.key.toLowerCase() === "z" &&
-    (projected || ([1, 2].includes(selected) && !current && start === null)) &&
+    (projected ||
+      ([1, 2, 3].includes(selected) && !current && start === null)) &&
     !tour.active() &&
     $("aside").hidden &&
     !e.target.matches("input,select,textarea") &&
@@ -2194,6 +2222,7 @@ window.addEventListener("keydown", (e) => {
   ) {
     if (!e.repeat) {
       if (projected) $("#focusTerm").click();
+      else if (selected === 3) norms.step(0, 0, true);
       else if (selected === 2)
         chooseDial(dial < 0 ? model.tokens.length - 1 : -1);
       else pickCase(entrance === "zoom" ? "tokens" : "zoom");
@@ -2272,9 +2301,11 @@ $("#inspect").onclick = () => {
           ),
     selected === 1
       ? selectedToken()
-      : dial >= 0
-        ? dial
-        : model.tokens.length - 1,
+      : selected === 3
+        ? norms.inspect().row
+        : dial >= 0
+          ? dial
+          : model.tokens.length - 1,
     Math.max(0, solo),
     selected === 1
       ? "Input"
@@ -2283,7 +2314,13 @@ $("#inspect").onclick = () => {
         : !selected
           ? "Attention"
           : stages[selected][0],
-    selected === 1 ? component : projected ? wall.selected() : -1,
+    selected === 1
+      ? component
+      : selected === 3
+        ? norms.inspect().key
+        : projected
+          ? wall.selected()
+          : -1,
   );
 };
 

@@ -44,6 +44,7 @@ export function sequence(model, source = false) {
       cache.map((c) => c.pre.output),
       stat(norm, cache.at(-1).pre),
     );
+    rows.at(-1).site = 0;
     block(
       projectionOffset,
       source ? "Q · K · V" : "Q · KV cache",
@@ -88,6 +89,7 @@ export function sequence(model, source = false) {
         states.map((row) => row.cross.pre.output),
         stat(norm, last.cross.pre),
       );
+      rows.at(-1).site = 2;
       block(
         2.92,
         "Cross-attention",
@@ -111,6 +113,7 @@ export function sequence(model, source = false) {
       states.map((r) => r.post.output),
       stat(norm, last.post),
     );
+    rows.at(-1).site = 1;
     block(
       4.88,
       "Feed-forward",

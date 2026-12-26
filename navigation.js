@@ -163,7 +163,7 @@ export function navigation(world, actions) {
         if (panel.hidden) {
           const dx = Number(once(15)) - Number(once(14));
           const dy = Number(once(12)) - Number(once(13));
-          if (dx || dy) actions.tile(dx, dy);
+          if (dx || dy || once(11)) actions.tile(dx, dy, once(11));
         }
         if (!panel.hidden) {
           if (panel.querySelector("#packetLane")) {
