@@ -149,7 +149,30 @@ const { mkdirSync, readFileSync } = require("node:fs");
       await drag({ x: Math.round(width / 2), y: Math.round(height * 0.52) });
       await end();
       await start(buttons[3]);
+      // CDP can acknowledge a cancellation before Chromium dispatches it.
+      // Observe the same event as it bubbles past the rail. Deferring the
+      // check to a later frame could hide a stale preview.
+      await p.evaluate(() => {
+        window.cancelledCue = null;
+        window.addEventListener(
+          "pointercancel",
+          (event) => {
+            window.cancelledCue = {
+              rail: !!event.target.closest("#map"),
+              hidden: document.getElementById("districtCue").hidden,
+            };
+          },
+          { once: true },
+        );
+      });
       await touch("touchCancel");
+      await p.waitForFunction(() => window.cancelledCue !== null, null, {
+        timeout: 5000,
+      });
+      assert.deepEqual(await p.evaluate(() => window.cancelledCue), {
+        rail: true,
+        hidden: true,
+      });
       assert(await cue.isHidden());
       assert.deepEqual(await read(), ["#flight/4"]);
       await p.touchscreen.tap(buttons[2].x, buttons[2].y);

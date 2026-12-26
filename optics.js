@@ -459,9 +459,14 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
       const moving = remaining === 2 || time < settle;
       const fast = moving && quality < 0.8;
       const warmBlend = prime && !moving;
-      // On large software-rendered frames, present the moving preview
-      // directly and leave bilinear scaling to the browser compositor.
-      const direct = fast && adaptive && software && area > 560000;
+      // During navigation the compositor can enlarge the already filtered
+      // preview. Keep the native presentation pass for the small labelled
+      // token packets on compact screens, including encoder and return trips.
+      const direct =
+        fast &&
+        adaptive &&
+        software &&
+        (area > 560000 || (area > 180000 && !trace && !receipt));
       settleFrame(
         time,
         !warmBlend && (changed || dirty),

@@ -2709,3 +2709,37 @@ The first and second tables retain the paired repeat and the original sample, re
 | Fold inside | 40.4 | 19.6 | 12324 | 10 |
 
 All 95 Chromium groups passed along with Firefox and WebKit. The browser opened all 256 records. An initial fold sample began at 203 per thousand of the flight. The timing guard rejected it and the unchanged test passed on retry. Desktop and fold flight measured 20.8/40.4 FPS, previously 46.1/52.2. The overview ran at 60.1/60 FPS with one frame copy and one particle draw. The paired repeat measured 22.2/39.5 FPS on the previous build and 23.2/43.2 on this build. Dense matrices still have small tap targets on the fold.
+
+## Compact-screen motion
+
+On software WebGL in Auto, a compact screen now presents the camera preview directly. In the fold test the drawing buffer measured 199 pixels across during movement. It previously held a second, enlarged image at 344 pixels across. The compositor enlarges the preview for the CSS viewport while pointer coordinates stay in CSS pixels. Labels and the instrument settle back to the native 344 pixels. The desktop preview stays at 788 pixels across, returning to 1,360 pixels. During a token flight the fold keeps its native presentation pass for the moving text and the returning sample.
+
+The test follows 14 motion updates at both widths and verifies the size of the drawing surface against the actual scene pass. It also compares a fresh presentation with the frame retained after compositing. The mean difference in all six settled camera poses was zero on the software renderer.
+
+The first and second tables retain the paired repeat and the original sample, respectively. For the repeat I ran the previous release and then this build in separate Chromium processes on the same host. Both used the same camera sequence.
+
+| Repeat | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Previous | Desktop overview | 60.2 | 1.0 | 0 | 30.39 |
+| Previous | Desktop zoom | 43.8 | 9.9 | 14166 | 8.62 |
+| Previous | Desktop flight | 59.3 | 18.6 | 19777 | 11.29 |
+| Previous | Fold overview | 60.0 | 1.0 | 0 | 11.56 |
+| Previous | Fold zoom | 59.6 | 10.1 | 12430 | 6.47 |
+| Previous | Fold flight | 60.0 | 19.6 | 12745 | 10.47 |
+| Current | Desktop overview | 59.9 | 1.0 | 0 | 30.39 |
+| Current | Desktop zoom | 43.5 | 10.2 | 14727 | 8.62 |
+| Current | Desktop flight | 56.0 | 18.6 | 19566 | 11.29 |
+| Current | Fold overview | 60.0 | 1.0 | 0 | 11.56 |
+| Current | Fold zoom | 53.2 | 9.8 | 12763 | 6.11 |
+| Current | Fold flight | 59.7 | 19.6 | 12759 | 10.47 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 1 | 0 | 30.39 |
+| Desktop zoom | 50.6 | 9.9 | 14169 | 8.62 |
+| Desktop inside | 59.6 | 18.6 | 19764 | 11.29 |
+| Fold overview | 60.3 | 1 | 0 | 11.56 |
+| Fold zoom | 49 | 9.9 | 12995 | 6.11 |
+| Fold inside | 57.4 | 19.6 | 12653 | 10.47 |
+
+All 95 local Chromium groups passed with Firefox and WebKit smoke tests. The first run of the touch rail test read the cue too early. On a replay of 80 cancellations, one CDP command returned before its pointer event and the cue disappeared synchronously in all 80 events. A revised test checks the event itself and the resulting screen. It passed twice at all five widths. Desktop and fold flight measured 59.6/57.4 FPS, previously 20.8/40.4. The overview ran at 59.9/60.3 FPS with one frame copy and one particle draw. With lighter host contention, the paired flight ran at 59.3/60 FPS on the previous release and 56/59.7 on this build. Moving fold preview texture use fell from 6.47 to 6.11 MiB, with one fewer presentation pass on a changed pose. The paired fold zoom was slower at 53.2 versus 59.6 FPS. The timing samples do not establish a speedup.

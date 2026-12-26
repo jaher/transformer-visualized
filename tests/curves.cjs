@@ -189,7 +189,8 @@ const { chromium } = require("playwright");
       const sweep = await p.evaluate(() => {
         const surface = document.getElementById("world");
         window.measureSurface = true;
-        const widths = [];
+        const widths = [],
+          outputs = [];
         for (let i = 0; i < 14; i++) {
           window.submittedWidth = 0;
           surface.dispatchEvent(
@@ -202,6 +203,7 @@ const { chromium } = require("playwright");
           );
           frame(125);
           widths.push(window.submittedWidth);
+          outputs.push(surface.width);
         }
         // Jump directly to alternating stations at the same slow rate.
         // Their labels need the normal preview budget even after a
@@ -217,7 +219,7 @@ const { chromium } = require("playwright");
         window.measureSurface = false;
         frame(300);
         for (let i = 0; i < 9; i++) frame(34);
-        return { widths, cuts, settled: surface.width };
+        return { widths, cuts, outputs, settled: surface.width };
       });
       assert(sweep.widths.every((n) => n > 0));
       assert(sweep.widths[12] < sweep.widths[0] * 0.79, JSON.stringify(sweep));
@@ -225,8 +227,31 @@ const { chromium } = require("playwright");
         sweep.cuts.every((n) => n === sweep.widths[0]),
         JSON.stringify(sweep),
       );
+      assert.deepEqual(
+        sweep.outputs,
+        sweep.widths,
+        "direct motion avoids enlarging a second image",
+      );
       assert.equal(sweep.settled, width);
       await p.emulateMedia({ reducedMotion: "no-preference" });
+      if (width === 344) {
+        const sizes = await p.evaluate(() => {
+          const el = (id) => document.getElementById(id);
+          el("home").click();
+          frame(1500);
+          frame(520);
+          el("ride").click();
+          return [410, 1070, 1180, 1300, 1700].map((dt) => {
+            frame(dt);
+            return el("world").width;
+          });
+        });
+        assert.deepEqual(
+          sizes,
+          new Array(5).fill(width),
+          "keep token packet lettering at the native pixel scale",
+        );
+      }
       console.log("125 ms frames", sweep);
       console.log(
         width,
