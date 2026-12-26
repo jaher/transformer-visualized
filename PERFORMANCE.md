@@ -2628,3 +2628,35 @@ The first and second tables retain the paired repeat and the original sample, re
 | Fold inside | 53.1 | 19.6 | 11896 | 10 |
 
 All 93 Chromium groups, 256 records and the Firefox and WebKit checks passed. Desktop and fold flight measured 41.5/53.1 FPS, previously 45/46. The overview ran at 59.9/59.3 FPS with one frame copy and one particle draw. The desktop zoom change narrowed to 40.1 versus 39.3 FPS in the paired repeat. Software flight remains sensitive to host load. Very thin diagonals can still step on narrow screens.
+
+## Switch attention windows without losing the first key
+
+The numerical checks include 213,696 scores, 141,696 masked pairs, 4,128 retained first-key contributions, 5,760 reused rows and 95,040 cross-attention checks. Window and sink masks affect decoder self-attention. Both keep the full KV store available to the inspector.
+
+The first and second tables retain the paired repeat and the original sample, respectively. For the repeat I ran the previous release and then this build in separate Chromium processes on the same host. Both used the same camera sequence.
+
+| Repeat | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Previous | Desktop overview | 59.9 | 1.0 | 0 | 30.39 |
+| Previous | Desktop zoom | 14.2 | 11.5 | 17129 | 8.62 |
+| Previous | Desktop flight | 32.4 | 18.6 | 19337 | 11.29 |
+| Previous | Fold overview | 60.0 | 1.0 | 0 | 11.56 |
+| Previous | Fold zoom | 59.6 | 10.3 | 12695 | 6.47 |
+| Previous | Fold flight | 41.8 | 19.6 | 11547 | 10.0 |
+| Current | Desktop overview | 59.6 | 1.0 | 0 | 30.39 |
+| Current | Desktop zoom | 40.8 | 10.1 | 14487 | 8.62 |
+| Current | Desktop flight | 46.3 | 18.6 | 19105 | 11.29 |
+| Current | Fold overview | 60.0 | 1.0 | 0 | 11.56 |
+| Current | Fold zoom | 59.8 | 10.2 | 12626 | 6.47 |
+| Current | Fold flight | 46.1 | 19.6 | 11563 | 10.0 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 1 | 0 | 30.39 |
+| Desktop zoom | 41.8 | 9.6 | 13500 | 8.62 |
+| Desktop inside | 29.9 | 18.6 | 19281 | 11.29 |
+| Fold overview | 60 | 1 | 0 | 11.56 |
+| Fold zoom | 56.4 | 10.5 | 13076 | 6.47 |
+| Fold inside | 39.3 | 19.5 | 11314 | 10 |
+
+All 94 Chromium groups and the Firefox and WebKit checks passed. The seven layouts showed the full contents of all 256 records. Desktop and fold flight measured 29.9/39.3 FPS, previously 41.5/53.1. The overview ran at 59.9/60 FPS with one frame copy and one particle draw. In the paired repeat, flight went from 32.4/41.8 to 46.3/46.1 FPS. The two runs disagree about the direction of change. Window masks limit what the query can see. The inspector keeps the full KV store.

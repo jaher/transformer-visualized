@@ -1,3 +1,4 @@
+import { masks } from "./masks.mjs";
 // Text is optional and stays in the fragment. Never serialize the complete
 // model, which also contains the prompt, source and local training records.
 export const choices = {
@@ -7,7 +8,7 @@ export const choices = {
   position: ["RoPE", "Sinusoidal", "None"],
   norm: ["RMSNorm", "LayerNorm"],
   mlp: ["SwiGLU", "MoE"],
-  mask: ["Causal", "Window 4"],
+  mask: masks,
   layout: ["Dense", "Paged"],
   precision: ["FP32", "FP8", "INT8", "INT4"],
 };

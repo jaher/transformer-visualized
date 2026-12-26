@@ -19,7 +19,7 @@
     <link rel="preload" as="fetch" crossorigin href="data/techniques.json" />
     <link rel="preload" as="fetch" crossorigin href="data/kv-cache.json" />
     <link rel="preload" as="fetch" crossorigin href="data/architectures.json" />
-    <link rel="stylesheet" href="flight.css?v=8a65f60e68f66c3e" />
+    <link rel="stylesheet" href="flight.css?v=b2aec85268419ed2" />
   </head>
   <body>
     <canvas
@@ -89,6 +89,7 @@
       ></button>
       <div id="meta"></div>
       <button id="browse">Browse district ↗</button>
+      <select id="focusMask" aria-label="Attention mask"></select>
     </section>
     <div id="camera">
       <button
@@ -277,10 +278,7 @@
           <option>MQA</option>
           <option>MLA</option>
         </select>
-        <select id="deck-mask" aria-label="Attention mask">
-          <option>Causal</option>
-          <option>Window 4</option>
-        </select>
+        <select id="deck-mask" aria-label="Attention mask"></select>
         <select id="rowScope" aria-label="Visible queries">
           <option>All queries</option>
           <option>Last query</option>
@@ -367,6 +365,6 @@
       <div id="linkLine"><input id="snapshotUrl" readonly aria-label="View link"><button id="copyView" class="primary">Copy link</button></div>
       <p id="linkStatus" role="status"></p>
     </dialog>
-    <script id="machineScript" type="module" src="assets/flight.js?v=de18403d318000b2"></script>
+    <script id="machineScript" type="module" src="assets/flight.js?v=26ce3891ce1463ef"></script>
   </body>
 </html>

@@ -1,3 +1,4 @@
+import { policy, sinkKey } from "./masks.mjs";
 import { channelPanel, probeChannel } from "./channel-panel.js";
 import { gateResult, gateNames } from "./normalization.mjs";
 import { scoreNote } from "./score-note.js";
@@ -1035,6 +1036,7 @@ export function inspect(
       );
     }
     if (s.value === "Attention") {
+      const span = policy(model.cfg.mask);
       const heat = document.createElement("div");
       heat.className = "heat";
       heat.style.setProperty("--n", rows.length);
@@ -1043,9 +1045,25 @@ export function inspect(
           const cell = document.createElement("button");
           cell.style.background = weight
             ? "rgba(83,242,216," + (0.12 + weight * 0.88) + ")"
-            : "#472838";
+            : key < q
+              ? "#443866"
+              : "#472838";
+          const anchor = sinkKey(span, q, key);
+          if (anchor) cell.classList.add("sink-key");
           cell.title =
-            "Query " + (q + 1) + " → key " + (key + 1) + " · " + weight;
+            "Query " +
+            (q + 1) +
+            " → key " +
+            (key + 1) +
+            " · " +
+            weight +
+            (anchor
+              ? " · Sink"
+              : weight
+                ? ""
+                : key < q
+                  ? " · Outside window"
+                  : " · Future key");
           cell.setAttribute("aria-label", cell.title);
           cell.onclick = () => {
             t.selectedIndex = q;
@@ -1059,7 +1077,14 @@ export function inspect(
       );
       output.insertAdjacentHTML(
         "afterbegin",
-        '<dt>Queries ↓ · keys →</dt><dd id="edge">Select a square. Rose means masked.</dd>',
+        '<dt>Queries ↓ · keys →</dt><dd id="edge">Select a square. Rose marks future keys.' +
+          (Number.isFinite(span.width)
+            ? " Violet marks older keys outside the window."
+            : "") +
+          (span.anchor
+            ? " Gold marks K1 when the window would exclude it."
+            : "") +
+          "</dd>",
       );
       output.firstChild.after(heat);
       if (keyIndex >= 0) {
@@ -1077,7 +1102,12 @@ export function inspect(
           model.tokens[keyIndex] +
           "” · " +
           format(raw) +
-          (a.weights[keyIndex] === 0 ? " · masked to −∞" : "") +
+          (a.weights[keyIndex] === 0
+            ? " · masked to −∞ · " +
+              (keyIndex < i ? "outside window" : "future key")
+            : sinkKey(span, i, keyIndex)
+              ? " · retained sink"
+              : "") +
           " · " +
           (100 * a.weights[keyIndex]).toFixed(3) +
           "%";

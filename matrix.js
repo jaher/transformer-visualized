@@ -1,3 +1,4 @@
+import { policy } from "./masks.mjs";
 import { wallX, signedTiles } from "./projection.mjs";
 import * as T from "three";
 
@@ -9,10 +10,11 @@ export function masks(selection) {
     side: T.DoubleSide,
     uniforms: {
       selection: { value: selection },
+      anchor: { value: -1 },
       activeTile: { value: active },
     },
     vertexShader: `
-      uniform vec3 selection; uniform vec2 activeTile;
+      uniform vec3 selection; uniform float anchor; uniform vec2 activeTile;
       attribute vec3 cell;
       attribute vec4 weights;
       varying vec3 tint;
@@ -36,7 +38,8 @@ export function masks(selection) {
         if(head==1)hue=vec3(.14,.52,1.);
         if(head==2)hue=vec3(.59,.28,1.);
         if(head==3)hue=vec3(1.,.26,.51);
-        tint=w>0.?hue*(.17+.96*w):vec3(.138,.018,.065);
+        if(cell.y==0. && anchor>0. && cell.x>=anchor)hue=vec3(1.,.56,.09);
+        tint=w>0.?hue*(.17+.96*w):cell.y<cell.x?vec3(.067,.052,.176):vec3(.138,.018,.065);
         if(here&&selection.y==cell.x&&selection.z==cell.y)tint=mix(tint,vec3(1.,.88,.61),.66);
       }`,
     fragmentShader: `
@@ -85,6 +88,8 @@ export function masks(selection) {
       cells = [],
       values = [],
       indices = [];
+    const span = policy(model.cfg.mask);
+    material.uniforms.anchor.value = span.anchor ? span.width : -1;
     matrices = model.layers.map((layer) => layer.rows);
     if (!raised)
       matrices.forEach((rows, l) => {

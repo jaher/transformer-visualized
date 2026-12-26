@@ -1,3 +1,4 @@
+import { policy, sinkKey } from "./masks.mjs";
 import { deck } from "./head-view.mjs";
 import { sharing } from "./sharing.js";
 import * as T from "three";
@@ -14,6 +15,7 @@ const xy = (d) => -1.08 + 0.72 * d;
 export function attentionDeck(model, l, tools, plaque, selection) {
   const { box, hit, beam, packet } = tools;
   const { rows, cache } = model.layers[l];
+  const filter = policy(model.cfg.mask);
   const n = rows.length;
   const narrow = innerWidth / innerHeight < 0.76;
   const { pitch, len, span, size, center, panelX, mid } = deck(n, narrow);
@@ -270,10 +272,13 @@ export function attentionDeck(model, l, tools, plaque, selection) {
         z = center + (j - (n - 1) * 0.5) * step;
       const chosen = i === query && j === key;
       const strength = 0.078 + 0.81 * w;
+      const anchor = sinkKey(filter, i, j);
       const c = chosen
         ? gold
         : !w
-          ? "#71304e"
+          ? j < i
+            ? "#493a83"
+            : "#71304e"
           : new T.Color(tone).multiplyScalar(strength);
       const height = 0.04 + Math.min(0.234, step) * w;
       box(
@@ -300,13 +305,26 @@ export function attentionDeck(model, l, tools, plaque, selection) {
           "left",
         );
       }
+      if (anchor) {
+        box(
+          panelX - height - 0.008,
+          y - 0.305 * step,
+          z,
+          0.016,
+          0.075 * step,
+          0.631 * step,
+          gold,
+          true,
+        );
+      }
       if (!w && n <= 9) {
-        const k = step * 0.21;
+        const k = step * 0.21,
+          slope = j < i ? -k : k;
         beam(
-          v(panelX - height - 0.009, y - k, z - k),
-          v(panelX - height - 0.009, y + k, z + k),
+          v(panelX - height - 0.009, y - k, z - slope),
+          v(panelX - height - 0.009, y + k, z + slope),
           step * 0.049,
-          "#d57c99",
+          j < i ? "#aa94ef" : "#d57c99",
         );
       }
       const label =
@@ -315,7 +333,9 @@ export function attentionDeck(model, l, tools, plaque, selection) {
         " → K" +
         (j + 1) +
         " · " +
-        (w ? (w * 100).toFixed(2) + "%" : "Masked");
+        (w
+          ? (w * 100).toFixed(2) + "%" + (anchor ? " · Sink" : "")
+          : "Masked · " + (j < i ? "Outside window" : "Future"));
       hit(
         panelX - height / 2,
         y,

@@ -1,3 +1,4 @@
+import { policy, sinkKey } from "./masks.mjs";
 import { scoreRow } from "./score-row.mjs";
 const print = (value) =>
   value === -Infinity
@@ -19,6 +20,8 @@ const number = (value) =>
 // each key in the same order as the projected mask.
 export function scoreNote(model, layer, h, query, key, mode) {
   const row = scoreRow(model, layer, h, query, mode);
+  const anchored =
+    mode === "Attention" && sinkKey(policy(model.cfg.mask), row.q, 0);
   const item = row.terms[key] || row.terms[row.best];
   const label = "Q" + (row.q + 1) + " × K" + (item.k + 1);
   const strip = (name, values) =>
@@ -30,8 +33,11 @@ export function scoreNote(model, layer, h, query, key, mode) {
   const keys = row.terms
     .map((t) => {
       const tag = "K" + (t.k + 1);
+      const sink = anchored && t.k === 0;
       const tip =
-        tag + " · " + (t.mask || "exp = " + t.exp + " · weight = " + t.weight);
+        tag +
+        (sink ? " · Sink · " : " · ") +
+        (t.mask || "exp = " + t.exp + " · weight = " + t.weight);
       return (
         '<button type="button" data-key="' +
         t.k +
@@ -44,7 +50,7 @@ export function scoreNote(model, layer, h, query, key, mode) {
         '" style="--strength:' +
         100 * t.exp +
         '%" class="' +
-        (t.mask ? "disabled-key" : "") +
+        (t.mask ? "disabled-key" : sink ? "sink-key" : "") +
         '">' +
         tag +
         "</button>"
@@ -76,7 +82,9 @@ export function scoreNote(model, layer, h, query, key, mode) {
     '<div class="exp-keys">' +
     keys +
     "</div>" +
-    '<div class="exp-caption">Select a key. Fill shows exp(score − max). Rose marks the mask.</div>' +
+    '<div class="exp-caption">Select a key. Fill shows exp(score − max). Rose marks the mask.' +
+    (anchored ? " Gold marks K1, kept beyond the window." : "") +
+    "</div>" +
     '<div class="scale-step">exp ' +
     number(item.exp) +
     " ÷ sum " +

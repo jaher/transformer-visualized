@@ -147,6 +147,17 @@ $("#ride").onclick = beginRide;
 $("#rowScope").onchange = setScope;
 for (const key of ["mask", "attention"]) {
   const mode = $("#deck-" + key);
+  if (key === "mask") {
+    const compact = $("#focusMask");
+    for (const option of choices.mask) {
+      mode.add(new Option(option));
+      compact.add(new Option(option));
+    }
+    compact.onchange = () => {
+      mode.value = compact.value;
+      mode.onchange();
+    };
+  }
   mode.onchange = () => {
     cfg[key] = mode.value;
     build();
@@ -454,6 +465,7 @@ function syncScope() {
   for (const key of ["mask", "attention"])
     $("#deck-" + key).value = model.cfg[key];
   world.scope(latest() ? model.tokens.length - 1 : -1);
+  $("#focusMask").value = model.cfg.mask;
   $("#rowScope").value = latest() ? "Last query" : "All queries";
   $("#rowScope").title =
     scope === "Auto" ? "Auto shows the last query above eight tokens" : scope;
@@ -1276,7 +1288,7 @@ $("#settings").onclick = () => {
             "</select></label>",
         )
         .join("") +
-      '<label>ATTENTION BEAMS<select id="beamScope"><option>Auto</option><option>All queries</option><option>Last query</option></select></label><label>RENDERING<select id="quality"><option>Auto</option><option>Performance</option><option>Cinematic</option></select></label><div id="sourceForm" hidden><label>Source<input id="sourceText" maxlength="180" aria-label="Source sequence"></label><button id="applySource">Encode source</button><button id="bridge">Cross-attention</button></div><p id="bytes"></p><button id="vault">View KV cache ↗</button><p>Trained uses 76 short sentences. Initial uses the starting weights. Extra projections for encoder, cross-attention, MLA and MoE keep their initial values. Training updates the output matrix separately for each checkpoint in this tab. The last 16 tokens are used. MLA demonstrates low-rank KV projection. MoE uses top-1 routing. Auto shows the last query’s beams above eight tokens. The mask and inspector keep every query.</p>',
+      '<label>ATTENTION BEAMS<select id="beamScope"><option>Auto</option><option>All queries</option><option>Last query</option></select></label><label>RENDERING<select id="quality"><option>Auto</option><option>Performance</option><option>Cinematic</option></select></label><div id="sourceForm" hidden><label>Source<input id="sourceText" maxlength="180" aria-label="Source sequence"></label><button id="applySource">Encode source</button><button id="bridge">Cross-attention</button></div><p id="bytes"></p><button id="vault">View KV cache ↗</button><p>Trained uses 76 short sentences. Initial uses the starting weights. Extra projections for encoder, cross-attention, MLA and MoE keep their initial values. Training updates the output matrix separately for each checkpoint in this tab. The last 16 tokens are used. MLA demonstrates low-rank KV projection. MoE uses top-1 routing. Auto shows the last query’s beams above eight tokens. Window masks include the current token. Sink masks also keep the first key in view. The vault retains every key for inspection.</p>',
   );
   $("#compareLink").onclick = showComparison;
   $("#beamScope").value = scope;
@@ -1883,6 +1895,8 @@ const switches = {
   mqa: ["attention", "MQA"],
   mla: ["attention", "MLA"],
   "sliding-window": ["mask", "Window 4"],
+  "attention-sinks": ["mask", "Sink + 2"],
+  streamingllm: ["mask", "Sink + 2"],
   rope: ["position", "RoPE"],
   nope: ["position", "None"],
   sinusoidal: ["position", "Sinusoidal"],
@@ -1926,7 +1940,11 @@ function openNode(entry, instant = false) {
       if (setting === "architecture" && raw.id === "cross-attention")
         showBank("cross");
       else {
-        history.pushState(null, "", componentLink(entry));
+        const target =
+          setting === "mask"
+            ? "#flight/4/" + (entry.bank + 1)
+            : componentLink(entry);
+        history.pushState(null, "", target);
         route();
       }
       $("#phase").textContent = value + " active";

@@ -1,3 +1,4 @@
+import { maskSpeech } from "./masks.mjs";
 import { sequence } from "./trace.mjs";
 import { link } from "./links.mjs";
 
@@ -127,9 +128,7 @@ export function itinerary(model, mode = "Forward pass") {
       4,
       "Four attention heads",
       "Divide the dot products by √4, mask " +
-        (cfg.mask === "Causal"
-          ? "future positions"
-          : "future positions and keys outside the last four positions") +
+        maskSpeech(cfg.mask) +
         ", then apply softmax. H1’s strongest weight for the last query is " +
         pct(a.weights[key]) +
         " at K" +

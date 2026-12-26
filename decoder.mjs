@@ -1,3 +1,4 @@
+import { policy, visibleKey } from "./masks.mjs";
 import { allocate, read, write } from "./cache.mjs";
 import { lexicon, trained, vocabulary } from "./weights.mjs";
 // Projections with new shapes or names (encoder, cross, extra experts,
@@ -93,6 +94,7 @@ export function embedding(token, cfg = defaults) {
 }
 export function decode(prompt, options = {}, previous = null) {
   const cfg = { ...defaults, ...options };
+  const span = policy(cfg.mask);
   const terms = prompt.match(/[\p{L}\p{N}]+|[^\s]/gu) || [];
   const tokens = terms.length ? terms.slice(-16) : ["∅"];
   const tokenCount = terms.length;
@@ -212,7 +214,7 @@ export function decode(prompt, options = {}, previous = null) {
       const heads = Q.map((q, h) => {
         const group = Math.floor((h * groups) / 4);
         const scores = cache.map(({ K }, j) =>
-          !encoding && (j > i || (cfg.mask === "Window 4" && i - j >= 4))
+          !encoding && !visibleKey(span, i, j)
             ? -Infinity
             : dot(q, K[group]) / 2,
         );

@@ -150,7 +150,7 @@ Beside each orange Down cylinder, the mint rail sums the positive contributions 
 
 ### Read an attention edge
 
-Select **Attention** to raise that block’s four heads. Choose H1 through H4 to follow one head, or All to compare. Wider, brighter ribbons carry more probability. A pulse moves from each contributing value toward its query. Point at a ribbon to see the two tokens and weight, then click it to select the same pair in the inspector. In the matrix, rows are queries and columns are keys. Rose cells have zero probability. Select a cell to inspect its dot product, scaling, mask and weighted value. Changing the block in this view also moves the camera.
+Select **Attention** to raise that block’s four heads. Choose H1 through H4 to follow one head, or All to compare. Wider, brighter ribbons carry more probability. A pulse moves from each contributing value toward its query. Point at a ribbon to see the two tokens and weight, then click it to select the same pair in the inspector. In the matrix, rows are queries and columns are keys. Future and out-of-window cells have zero probability. Select a cell to inspect its dot product, scaling, mask and weighted value. Changing the block in this view also moves the camera.
 
 Look at a query globe on a decoder head. The four bands show the four signed components of Q. Mint indicates a positive value and rose a negative one. Longer marks indicate greater magnitude. Select the globe and choose a channel to see the factors that produced it. The light length uses 0.09 + 0.91 tanh(|q|), so use the inspector to compare exact values.
 
@@ -161,6 +161,8 @@ The raised rails follow the token sequence. The three rows of lights under each 
 To trace a projection, tap a light under a token. A mint edge above the cell marks a positive value. A rose edge below marks a negative one. A white bar in the middle marks zero, including zeros from cache quantization. The panel opens the matching channel. On a small display you can tap the larger token label first and choose any of the twelve Q, K and V channels from the panel.
 
 Change **MHA** in the head controls to rewire the four head ports below the rails. MHA stores a separate key and value for each head. GQA shares the first pair between H1 and H2 and the second between H3 and H4. MQA uses one pair for all four. In MLA, the amber bank stores one latent vector and each head reconstructs a distinct pair. The bank shows the selected key or, by default, the final token. Select a head or bank to inspect its actual values.
+
+Compare **Window 2**, **Window 4** and **Window 8** with **Sink + 2** or **Sink + 4**. Each window counts the current token. A sink keeps the first key visible after it leaves the window. It counts that key only once. Rose marks future keys, violet marks older excluded keys and gold highlights the retained first key. Change the mask in Attention or Scores and select a cell to inspect the same pair.
 
 The **Visible queries** selector in the head controls switches between All queries and Last query. Model → Attention beams also offers Auto. Auto draws the final query above eight tokens to keep the long prompt legible. The full causal matrix stays in the scene and inspector. Choosing another heatmap row reveals that query’s paths.
 
@@ -251,7 +253,7 @@ Select **Compare weights** in [Output](https://jaher.github.io/transformer-visua
 
 On eight held-out sentences the trained model chose the correct next word on 31 of 53 scored positions. The initial weights had zero correct. The alternate architectures use the same matching projections plus deterministic initial values for additional parameters. See the [model description and training instructions](model/README.md) for both sentence lists, the calculation and the limits of the scores.
 
-RoPE operates on query and key pairs. MHA, GQA and MQA provide four, two and one KV groups respectively. The simplified MLA path stores four latent channels and reconstructs per-head K and V. MoE takes the highest-probability expert of four and multiplies its result by the routing probability. The window mask limits each query to four positions including itself.
+RoPE operates on query and key pairs. MHA, GQA and MQA provide four, two and one KV groups respectively. The simplified MLA path stores four latent channels and reconstructs per-head K and V. MoE takes the highest-probability expert of four and multiplies its result by the routing probability. Window masks limit each query to its most recent two, four or eight positions including itself. Sink masks also retain the first key. All keys remain stored for inspection.
 
 The KV inspector reports actual payload allocations. A dense store uses a contiguous typed array. Paged storage allocates four-token pages and shares complete prefix pages. Symmetric INT8 and INT4 store one float32 scale per token. The model reads back the payload before attention. These byte counts exclude the extra tensors retained for inspection. Changing a model setting or rolling the context recomputes the sequence. The window mask alone does not evict stored records.
 
