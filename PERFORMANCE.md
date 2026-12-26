@@ -1136,3 +1136,38 @@ DETAIL="flight/0?view=1&pose=-7.9,-2.47,4.03,-1.12,0.525,5.7" node tests/profile
 
 
 The four close views stayed near 60 FPS after settling. The vault close-up zoom increased from 49.5 to 57 desktop FPS in this run, with the number of submitted faces depending on the pose when sampled. The wider zoom and ride regressed to 43.5 and 48.8 desktop FPS. The interior test submitted fewer triangles and the adaptive software preview ended at 591 × 369. First-motion stalls and the loss of fine detail at that resolution are still visible. These single profiles use real browser time. The functional test for the progress indicator uses a controlled clock.
+
+## First input after a cold start
+
+The first software-rendered motion preview now ends with an explicit WebGL flush. This submits the commands for that preview before the switch to a supersampled frame. A restored context also gets one flush. Hardware renderers keep their normal submission path. All subsequent previews run without the new hint. Measurements below compare the same KV build in fresh browser profiles, with no flush, a flush on every motion frame, and one flush at the first preview. All three retain the existing reflection submission.
+
+Run `TRIALS=3 node tests/settle.cjs before-url always-url first-url` with the three builds. Each value is the median of three cold Chromium runs at the given viewport width. The timing test reads one pixel to separate work on consecutive frames. The site itself does no pixel readback for presentation. The first column of times includes loading. The following columns measure the first wheel frame, the first return to full resolution, and the typical wheel and redraw costs after those stages. All times are milliseconds.
+
+| WebGL submission | Width | Cold | First wheel | First redraw | Warm wheel | Warm redraw | Full triangles |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Default | 1360 | 1967.5 | 141.0 | 84.2 | 18.8 | 57.5 | 43430 |
+| Every preview | 1360 | 2061.2 | 22.7 | 86.2 | 19.3 | 57.1 | 43430 |
+| First preview | 1360 | 2109.8 | 20.3 | 83.8 | 19.7 | 56.5 | 43430 |
+| Default | 344 | 1855.1 | 131.2 | 53.7 | 11.5 | 26.8 | 43011 |
+| Every preview | 344 | 1983.6 | 13.7 | 51.3 | 11.9 | 27.0 | 43011 |
+| First preview | 344 | 1960.0 | 15.4 | 52.5 | 12.1 | 28.2 | 43011 |
+
+All full redraws used 31 draw calls. Most of the first wheel delay moves into loading, which took an additional 142.3 and 104.9 ms at desktop and fold widths. The first redraw still exceeds a 16.7 ms frame budget. Extra submissions after the first preview showed little benefit.
+
+The real-time check `TRIALS=3 node tests/motion.cjs before-url first-url` reverses order between trials, sends one wheel event every 32 ms for 3.1 seconds and counts animation callbacks. These are desktop measurements. Each pair of tests used the same browser process. The maximum frame interval for the revised build was still 166.7 ms. The callbacks include frames between wheel events when the scene can be reused.
+
+| Preview submission | FPS by run | Median FPS | Worst frame by run in ms | 95th percentile by run in ms |
+|---|---|---:|---|---|
+| Default | 53.48, 52.83, 52.51 | 52.83 | 216.7, 283.4, 283.2 | 16.8, 16.7, 16.7 |
+| First preview | 55.73, 57.99, 58.30 | 57.99 | 166.7, 100.0, 83.3 | 16.7, 16.7, 16.7 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 30.39 |
+| Desktop zoom | 59.9 | 9.2 | 10116 | 8.62 |
+| Desktop inside | 60 | 17 | 16536 | 12.62 |
+| Fold overview | 59.9 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 9.7 | 9659 | 6.47 |
+| Fold inside | 59 | 18 | 11345 | 10.47 |
+
+The isolated standard profile includes a 4.2-second approach before measuring the interior. Desktop motion finished at 788 × 492, up from 591 × 369 on the preceding run. The change in texture use reflects the larger buffers still held at the end of the measurements. A 60 FPS average after the approach can coexist with a longer first frame on entering a new view.

@@ -317,6 +317,7 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting;uniform ve
     dirty = true;
   }
   const viewport = new T.Vector2();
+  let firstPreview = true;
   let heldMs = 0,
     lastMix = 0;
   function settleFrame(time, changed, shouldBlend) {
@@ -468,6 +469,13 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting;uniform ve
     renderer.autoClear = false;
     renderer.render(particles, camera);
     renderer.autoClear = true;
+    // Submit the first software preview as one complete frame. Otherwise
+    // a CPU driver can defer part of the pipeline setup to the first input.
+    // This is a submission hint, with no readback or wait on the GPU.
+    if (fast && software && firstPreview) {
+      firstPreview = false;
+      renderer.getContext().flush();
+    }
   }
   return {
     pick,
@@ -481,6 +489,7 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting;uniform ve
       );
     },
     restore() {
+      firstPreview = true;
       mirror.reset();
       uniforms.held.value = film.texture;
       uniforms.blend.value = 1;
