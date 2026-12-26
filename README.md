@@ -63,7 +63,7 @@ Turn on the loop next to **Run** for autoregression. A gold trail connects the s
 
 ### Rendering and recovery
 
-**Auto** uses a lower resolution during sustained slow movement and restores detail when you stop. The 3D drawing buffer is capped at about 1.61 million pixels on detected software WebGL and 2.7 million on other renderers. **Performance** uses a smaller fixed budget. **Cinematic** allows up to 8.29 million pixels. UI text and picking use the display’s CSS coordinates in all modes. The device ratio is limited to 1.65, with a separate driver limit for the largest texture.
+**Auto** uses a lower resolution during sustained slow movement and restores detail when you stop. If the browser reports only a generic device class, the engine prepares compact geometry at startup. It begins at full motion resolution. After repeated slow moving frames, Auto can use the smaller software rendering budget for the rest of the page session. Cinematic restores full rendering detail on either geometry path. The 3D drawing buffer is capped at about 1.61 million pixels on detected software WebGL and 2.7 million on other renderers. **Performance** uses a smaller fixed budget. **Cinematic** allows up to 8.29 million pixels. UI text and picking use the display’s CSS coordinates in all modes. The device ratio is limited to 1.65, with a separate driver limit for the largest texture.
 
 The same light volumes and bloom follow the machine in the moving preview and at rest. The renderer integrates each volume up to the nearest surface, combines it with scattered light and then shades the full-resolution geometry. The settled view also uses depth of field, contact shadows and a contrast-sensitive edge filter. The floor reflects both decks using a second camera. Fast previews reuse the last reflection, matching its surface coordinates and fading it as the angle changes. The reflection fades out when inspecting a component.
 
@@ -244,6 +244,7 @@ node tests/exchange.cjs
 node tests/tempo.cjs
 node tests/playback-layout.cjs
 node tests/expansion.cjs
+node tests/pressure.cjs
 node tests/gating.cjs
 node tests/engines.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox

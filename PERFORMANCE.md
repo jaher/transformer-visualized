@@ -1325,3 +1325,42 @@ The standard comparison below uses Chromium 156 with SwiftShader.
 | Fold inside | 60 | 19.3 | 12439 | 10.47 |
 
 All 57 Chromium scripts passed, including all 256 records. The guarded desktop flight measured 58.5 FPS with an internal buffer of 591 × 369. The fold stayed at 60 FPS at 344 × 790. The earlier desktop sample was 60 FPS at 788 × 492. The tighter timing check still leaves run-to-run variation. The largest remaining gap is WebKit moving through the fully instanced scene.
+
+## Maintaining motion on anonymously reported GPUs
+
+WebKit on this host reports a generic device name. A first experiment rebuilt the geometry once the animation slowed, producing a 291 ms frame on a busy desktop. That version was discarded. The new path prepares compact, clipped geometry once at startup for generic GPU names. Auto begins at full motion quality and may reduce resolution without replacing any geometry. Recognized hardware still uses instancing. An unavailable device name with no optional renderer extension still falls back to the hardware path.
+
+The monitor checks motion in groups of twelve consecutive intervals. It requires a mean above 20.5 ms, at least four intervals over 23 ms and either a spread above 6 ms or a peak above 39 ms. It ignores idle frames, hidden tabs, long gaps and isolated hitches. Uniform 30 Hz pacing stays at full quality. A busy system can still trigger the smaller budget on a capable device. Cinematic overrides that choice.
+
+The automated replay uses a controlled clock and renderer descriptions in Chromium to reproduce both paths. At 1360 × 850 and 344 × 790 it compares the camera matrices, token buffers and playhead for 34 frames each. It also starts a second prompt. The number of submitted box instances excludes the boxes already merged into indexed meshes. The triangle figures below count the work on both paths.
+
+
+| Engine | View | FPS | Draws | Triangles | Texture MiB | Render size |
+|---|---|---:|---:|---:|---:|---:|
+| Firefox | Desktop overview | 59 | 2 | 2 | 30.39 | 1360×850 |
+| Firefox | Desktop zoom | 57 → 54.8 | 10.1 | 11719 → 11827 | 8.62 | 788×492 |
+| Firefox | Desktop inside | 56.8 → 53.2 | 18.3 | 17876 → 17878 | 11.29 | 591×369 |
+| Firefox | Fold overview | 59.3 → 59 | 2 | 2 | 11.56 | 344×790 |
+| Firefox | Fold zoom | 59 | 10.4 → 10.3 | 10796 → 10687 | 6.47 | 344×790 |
+| Firefox | Fold inside | 59 | 19.3 | 12437 → 12440 | 10.47 | 344×790 |
+| WebKit | Desktop overview | 50 → 45.7 | 2 | 2 | 30.39 | 1360×850 |
+| WebKit | Desktop zoom | 21.2 → 31.8 | 27 → 13.2 | 88032 → 17000 | 9.8 → 8.48 | 1360×850 → 788×492 |
+| WebKit | Desktop inside | 25.7 → 32.9 | 20.3 → 18.3 | 54844 → 17814 | 13.97 → 11.29 | 1360×850 → 591×369 |
+| WebKit | Fold overview | 59.9 → 60 | 2 | 2 | 11.56 | 344×790 |
+| WebKit | Fold zoom | 38.3 → 56.7 | 22.7 → 10.1 | 74833 → 10959 | 8.53 → 6.43 | 344×790 |
+| WebKit | Fold inside | 50.6 → 52.8 | 20.3 → 19.3 | 54844 → 11841 | 10.43 → 10 | 344×790 |
+
+The controlled replay switched on frame 12 in both viewports. The full-quality desktop run submitted 4,704 box instances and the compact run 27. On the fold the comparison was 7,116 and 16. Both replayed the same 16-value packets. In a separate 6.5 s WebKit wheel test, the last 3.3 s measured 35.3 FPS on desktop (39 ms p95, 44 ms maximum) and 58.8 FPS on the fold (27 ms p95, 34 ms maximum). The longest startup interval in that test was 74 ms.
+
+The results below use the same Chromium route as the preceding release.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 30.39 |
+| Desktop zoom | 57 | 9.7 | 11191 | 8.62 |
+| Desktop inside | 58.5 | 18.3 | 17884 | 11.29 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 10.3 | 10615 | 6.47 |
+| Fold inside | 60 | 19.3 | 12442 | 10.47 |
+
+The 58 Chromium scripts passed, including all 256 records. Chromium held 58.5/60 FPS inside the machine on desktop/fold. Its desktop zoom and Firefox’s desktop ride both ran slower in this sample. WebKit’s desktop ride improved from 25.7 to 32.9 FPS, still well below 60 FPS. A separate WebKit page clearing a single empty WebGL canvas at 591 × 369 and displaying it at 1360 × 850 sustained 60 FPS. The remaining cost needs a comparison that includes the overlaid controls and the draw workload.

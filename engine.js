@@ -1,4 +1,4 @@
-import { cpuRenderer } from "./backend.mjs";
+import { renderPolicy, motionPressure } from "./backend.mjs";
 import { expansion } from "./expansion.js";
 import { cellFinish } from "./alloy.mjs";
 import { exchanges, selfArc } from "./exchange.mjs";
@@ -35,7 +35,12 @@ export function engine(canvas) {
     alpha: false,
     powerPreference: "high-performance",
   });
-  const software = cpuRenderer(renderer.getContext());
+  const policy = renderPolicy(renderer.getContext());
+  const useBatches = policy !== "hardware";
+  let software = policy === "software";
+  const pressure = motionPressure();
+  const previousView = new T.Matrix4();
+  let movingUntil = 0;
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(42, 1, 0.09, 180);
   scene.background = new T.Color("#040813");
@@ -233,7 +238,7 @@ export function engine(canvas) {
   const gates = instruments(scene, lens, focal, selection, rise);
   lens.quality(software ? 0.58 : 1);
   let machine;
-  const traces = ribbons(selection, rise, rowScope, software);
+  const traces = ribbons(selection, rise, rowScope, useBatches);
   const mask = masks(selection);
   const { path, line } = traces;
   const labels = lettering(),
@@ -803,7 +808,7 @@ export function engine(canvas) {
       for (let h = 0; h < 4; h++) glow(x + 0.55 + h * 0.72, 1, 0, 5, colors[h]);
     });
     machine.add(
-      expansion(model, finish, software ? clippers : null, {
+      expansion(model, finish, useBatches ? clippers : null, {
         pipes: transfers.pipes,
         V,
         box,
@@ -848,7 +853,7 @@ export function engine(canvas) {
     for (const { geo, mat, items } of batches.values()) {
       // On CPU rasterizers a separate tiny instance per LED or beam
       // costs more than drawing a single contiguous, indexed buffer.
-      if (software && (mat === solid || mat === light)) {
+      if (useBatches && (mat === solid || mat === light)) {
         const merged = new T.BufferGeometry();
         const parts = [];
         const pos = [],
@@ -946,7 +951,7 @@ export function engine(canvas) {
     machine.add(
       labels.finish(),
       frames.finish(),
-      traces.finish(software ? clippers : null),
+      traces.finish(useBatches ? clippers : null),
       mask.build(model),
     );
     lens.load(
@@ -989,7 +994,7 @@ export function engine(canvas) {
         known.add(key);
       }
     });
-    if (software) gems = diamonds(beacons, entries.length);
+    if (useBatches) gems = diamonds(beacons, entries.length);
     else scene.add(beacons);
     scene.add(marker);
   }
@@ -1092,6 +1097,19 @@ export function engine(canvas) {
     }
     controls.update();
     camera.updateMatrixWorld();
+    // A generic adapter starts with compact geometry at full quality.
+    // If it struggles, change only the motion resolution. No buffers
+    // or materials are replaced during the ride.
+    if (useBatches && !software) {
+      if (!previousView.equals(camera.matrixWorld)) movingUntil = time + 160;
+      const active =
+        time < movingUntil && renderMode === "Auto" && !document.hidden;
+      previousView.copy(camera.matrixWorld);
+      if (pressure(time, active)) {
+        software = true;
+        lens.quality(0.58);
+      }
+    }
     const distance = Math.hypot(camera.position.y, camera.position.z);
     glass.opacity = 0.019 + 0.054 * T.MathUtils.smoothstep(distance, 1, 9);
     gates.animate(time);
