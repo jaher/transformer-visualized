@@ -15,3 +15,12 @@ export function skylineCamera(width, height) {
     offset: [16.42, 8.46, 8.75].map((n) => n * dist),
   };
 }
+
+export const podium = -2.37;
+export function fan({ x, z }, port, t, out) {
+  return out.set(
+    12.025 + (x - 12.025) * t,
+    -2.47 + 0.33 * Math.sin(Math.PI * t),
+    port + (z - port) * t,
+  );
+}

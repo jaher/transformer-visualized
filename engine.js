@@ -1,3 +1,4 @@
+import { readoutPaths } from "./arrival.mjs";
 import { columnZ, cellY, wallX, projectionGrid } from "./projection.mjs";
 import { renderPolicy, motionPressure } from "./backend.mjs";
 import { expansion } from "./expansion.js";
@@ -832,6 +833,7 @@ export function engine(canvas) {
         seed,
       }),
     );
+    transfers.readout = readoutPaths(model);
     boxes.push(projectionGrid(model));
     skyline(model, {
       V,

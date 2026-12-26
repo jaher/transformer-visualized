@@ -170,6 +170,8 @@ Select **Logits** at Output to [lift the whole wall above the stack](https://jah
 
 **Zoom** or **Z** flies toward that term. Use the D-pad to move left and right between words, up and down between channels. Select **Fit wall** to see all the products again, or **Skyline** to return to probabilities. Shared views save the rank, channel and zoom setting. The ranked word can change when the prompt changes.
 
+To watch the projection, start **Run** at Output. Slow playback to **0.25×** and step to **Final norm**. Each signed channel crosses the surface. During **Logits**, 16 products gather at the base of each column. The 19 sums travel to their towers. During **Sampling**, a light climbs each tower to its probability height. In the raised view, the sums light the signed bars and probabilities light the rank plates. Pause or drag the playback bar to freeze the trails.
+
 ## The demonstration model
 
 Select **Model → Encoder–decoder** or [open both stacks](https://jaher.github.io/transformer-visualized/#flight/dual). Enter a separate source and choose **Encode source**. Three bidirectional encoder blocks feed each decoder block through full four-head cross-attention between self-attention and the MLP. The source and projected memory are reused on prefix extension. The storage readout covers decoder self-attention only. The overview follows the first and last source queries through self-attention and the final target query through cross-attention. In close-up you can inspect any pair.
@@ -265,6 +267,7 @@ node tests/chamber-cells.cjs
 node tests/contribution.cjs
 node tests/projection.cjs
 node tests/wall.cjs
+node tests/arrival.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

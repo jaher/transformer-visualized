@@ -1,6 +1,6 @@
 import { columnZ } from "./projection.mjs";
 import { Color } from "three";
-import { tower } from "./tower.mjs";
+import { tower, podium, fan } from "./tower.mjs";
 export function skyline(
   model,
   { V, box, led, base, arch, glow, path, plaque, seed, zone, facadeGlass },
@@ -11,7 +11,7 @@ export function skyline(
   const { ranking } = model;
   base(14.04, 4.45, warm);
   arch(11.98, warm);
-  const floor = -2.37;
+  const floor = podium;
   ranking.forEach(({ token, p }, i) => {
     const port = columnZ(i, ranking.length);
     const { height: h, x, z } = tower(i, ranking, model.heightScale);
@@ -70,16 +70,6 @@ export function skyline(
     glow(x, top + 0.16, z, i < 3 ? 1.82 : 0.58, warm);
     seed(x + 0.375, floor, z, 2, h, 0.28 + 0.11 * ratio, edge);
     // Normalized state to logit projection fan.
-    path(
-      (t) =>
-        V(
-          12.025 + (x - 12.025) * t,
-          -2.47 + 0.33 * Math.sin(Math.PI * t),
-          port + (z - port) * t,
-        ),
-      8,
-      0.013 + 0.033 * ratio,
-      cap,
-    );
+    path((t) => fan({ x, z }, port, t, V()), 8, 0.013 + 0.033 * ratio, cap);
   });
 }

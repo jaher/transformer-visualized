@@ -1493,3 +1493,31 @@ The browser test covers 5,785 on-screen tile centers across 16 viewports, 15 dir
 | Fold inside | 60 | 19.3 | 12475 | 10.47 |
 
 All 63 local Chromium scripts passed. Both overviews hit 60 FPS and desktop flight stayed near 58 FPS at the same draw count. The fitted surface makes every term accessible without steering around the fan of beams. Its extra labels and geometry cost 2.67 MiB in the settled view compared with looking directly at the wall from the input side. The desktop zoom sample of 55.1 FPS still falls short. Each cell is small on the fold at full fit, so the selectors and Zoom are the more reliable touch targets.
+
+## From final normalization to the skyline
+
+The 304 products, 19 signed logits and 19 sampling probabilities use the existing trail buffer at different points on the operation clock. The tower bases, curved paths and roof positions come from the same geometry as the skyline. The raised view transforms those values onto the projection wall. Both paths use the active prompt, checkpoint and temperature.
+
+The numerical test covers 912 logits, 1,275,264 trail samples and 3,456 frame states. The browser reads 31,360 samples from the submitted WebGL buffers across 60 controlled frames on desktop and fold, including held frames and both output views. The first table measures 1.85 seconds of operation 28, Logits, in the raised view at 0.1×. The second measures the standard route through the stack.
+
+| Build, 5 tokens | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before | Desktop detail | 59.9 | 2 | 2 | 33.06 |
+| Before | Desktop operation | 59.9 | 2 | 2 | 34.39 |
+| Before | Fold detail | 60 | 2 | 2 | 14.23 |
+| Before | Fold operation | 60.3 | 2 | 2 | 15.56 |
+| After | Desktop detail | 59.3 | 2 | 2 | 33.06 |
+| After | Desktop operation | 59.3 | 3 | 2 | 34.39 |
+| After | Fold detail | 60 | 2 | 2 | 14.23 |
+| After | Fold operation | 60.4 | 3 | 2 | 15.56 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 2 | 2 | 30.39 |
+| Desktop zoom | 52.6 | 10 | 11753 | 8.62 |
+| Desktop inside | 54 | 18.3 | 17913 | 11.29 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 10.3 | 10607 | 6.47 |
+| Fold inside | 58.4 | 19.3 | 12440 | 10.47 |
+
+All 64 local Chromium scripts passed. The extra point draw during Logits kept the same estimated texture allocation and landed at 59.3 FPS on desktop and 60.4 on the fold. The interior flight stayed below target at 54 and 58.4 FPS. Auto reduced the desktop buffer to 591 × 369 during that flight. These are individual runs under variable host load.

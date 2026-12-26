@@ -189,7 +189,7 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
     gl_PointSize=clamp(path.y*resolution.y/max(.1,-eye.z),1.,96.);
     return;
  }
- if(inPass>0. && (path.x==1. || path.x==-1. || path.x==5. || path.x==-9.)){
+ if(inPass>0. && (path.x==1. || path.x==-1. || path.x==2. || path.x==5. || path.x==-9.)){
     gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;
  }
  if(path.x==-7.){
@@ -375,7 +375,7 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
   ) {
     carry(receive(receipt) ?? trace);
     uniforms.inPass.value = trace ? 1 : 0;
-    showPulses(trace, paths);
+    showPulses(trace, paths, focal.z === 13 ? focal.y : 0);
     // OrbitControls round-trips spherical coordinates even at rest.
     // Compare against the last rendered pose, so that slow inputs add
     // up while round-off can't trap the lens in its motion preview.

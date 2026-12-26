@@ -1,8 +1,9 @@
+import { arrive } from "./arrival.mjs";
 import { charge } from "./gating.mjs";
 import * as T from "three";
 import { stride, maxPulses, stepsPerPulse } from "./exchange.mjs";
 // Reuse one allocation and the existing depth-tested glow shader. No
-// uploads or extra calls outside attention or feed-forward operations.
+// uploads or extra calls outside active transfers.
 export function pulseLayer(scene, material) {
   const a = new Float32Array(stride * maxPulses * stepsPerPulse);
   const data = new T.InterleavedBuffer(a, stride).setUsage(T.StreamDrawUsage);
@@ -21,12 +22,14 @@ export function pulseLayer(scene, material) {
   pulses.frustumCulled = false;
   pulses.visible = false;
   scene.add(pulses);
-  return (trace, bank) => {
+  return (trace, bank, lift) => {
     const n = trace?.step.transfer
       ? bank.write(trace, a)
-      : trace
-        ? charge(trace, bank.pipes, a)
-        : 0;
+      : trace?.step.section === "Output"
+        ? arrive(trace, bank.readout, a, lift)
+        : trace
+          ? charge(trace, bank.pipes, a)
+          : 0;
     pulses.visible = n > 0;
     if (!n) return;
     geometry.setDrawRange(0, n);

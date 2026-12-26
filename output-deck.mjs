@@ -1,6 +1,9 @@
 import { wallX, cellY, columnZ, projectionColumn } from "./projection.mjs";
 import { Color } from "three";
 export const elevation = 8.56;
+export const baseline = 2.765;
+export const logitScale = (model) =>
+  0.322 / Math.max(1e-10, ...model.logits.map(Math.abs));
 // Reserve the skyline controls and the composer. Project the centre
 // toward the remaining clear rectangle in CSS pixels.
 export function outputView(w, h, near = null) {
@@ -71,7 +74,7 @@ export function outputDeck(model, tool, plaque) {
     token: model.tokens.length - 1,
     caption: text,
   });
-  const max = Math.max(1e-10, ...model.logits.map(Math.abs));
+  const scale = logitScale(model);
   model.ranking.forEach((item, i) => {
     const { products } = projectionColumn(model, i),
       x = columnZ(i, model.ranking.length);
@@ -86,10 +89,10 @@ export function outputDeck(model, tool, plaque) {
         0.048,
       );
     }
-    const h = (0.322 * Math.abs(item.logit)) / max;
+    const h = scale * Math.abs(item.logit);
     const col = item.logit >= 0 ? amber : vivid;
-    const y = 2.765 + Math.sign(item.logit) * h * 0.5;
-    box(x, 2.765, 0, 0.296, 0.018, 0.09, ice, true);
+    const y = baseline + Math.sign(item.logit) * h * 0.5;
+    box(x, baseline, 0, 0.296, 0.018, 0.09, ice, true);
     if (h > 0.0001) {
       box(
         x,
@@ -101,7 +104,7 @@ export function outputDeck(model, tool, plaque) {
         new Color(col).multiplyScalar(0.67),
         true,
       );
-      box(x, 2 * y - 2.765, 0.061, 0.215, 0.034, 0.138, col, true);
+      box(x, 2 * y - baseline, 0.061, 0.215, 0.034, 0.138, col, true);
     }
     plaque(String(i + 1), gold, x, -2.522, 0.024, 0.258, 0.213);
     const strongest = products.map(Math.abs);
