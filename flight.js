@@ -26,7 +26,7 @@ import { sampleView } from "./sampling.js";
 import { destinationMap } from "./map.js";
 import { link } from "./links.mjs";
 import { signalView } from "./signal.js";
-import { playback } from "./trace.mjs";
+import { playback, gateSummary } from "./trace.mjs";
 import { overview } from "./overview.mjs";
 import { referenceUI, componentLink } from "./reference-ui.js";
 import { stationCamera } from "./station-camera.mjs";
@@ -173,13 +173,41 @@ function frames() {
   rankingAtStart = model.ranking;
   timeline = playback(model, duration);
 }
+function activeNorm(step) {
+  return (
+    selected === 3 &&
+    !current &&
+    step.section === "Normalization" &&
+    !step.source &&
+    gateLayer === step.layer
+  );
+}
+function focusNorm(step) {
+  if (activeNorm(step)) {
+    const { row, key } = norms.inspect();
+    if (step.site === key.site && row >= step.skip) return row;
+  }
+  return step.tokens.length - 1;
+}
 function inspectSignal(token, frame = presentFrame) {
   if (start === null || !frame || !timeline.steps.includes(frame.step)) return;
   if (pausedAt === null) hold();
   // Lock to the actual picked frame, even on slow or suspended displays.
   freezeAt(frame.elapsed);
   if (current) close();
-  signal = signalView(panel, stepSignal, hold, token);
+  const gate = activeNorm(frame.step);
+  const channel = gate ? norms.inspect().key.channel : 0;
+  if (gate) token ??= focusNorm(frame.step);
+  signal = signalView(
+    panel,
+    stepSignal,
+    hold,
+    token,
+    (step, t, d) => {
+      if (activeNorm(step)) norms.match(t, d, step.site);
+    },
+    channel,
+  );
   signal(frame, timeline.steps, model);
 }
 let speed = 1;
@@ -1566,7 +1594,8 @@ const markerView = twinMarkers(world.camera, (part) => {
   if (part === "decoder") navigate(4);
   else showBank(part);
 });
-let displayedFraction = -1;
+let displayedFraction = -1,
+  shownToken = -1;
 function tick(time) {
   if (lostAt !== null) {
     requestAnimationFrame(tick);
@@ -1605,7 +1634,10 @@ function tick(time) {
     showTransport(timeline, trace.step);
     encoding = trace.step.source;
     p = (trace.x + 14) / 28;
+    const gateToken =
+      trace.step.section === "Normalization" ? focusNorm(trace.step) : -1;
     if (
+      gateToken !== shownToken ||
       presentFrame?.step !== trace.step ||
       $("#phase").textContent !== trace.step.label
     ) {
@@ -1614,7 +1646,12 @@ function tick(time) {
         "data-writing",
         trace.step.section === "KV cache",
       );
-      $("#readout").textContent = trace.step.readout;
+      shownToken = gateToken;
+      $("#readout").toggleAttribute("data-norm", gateToken >= 0);
+      $("#readout").textContent =
+        gateToken < 0
+          ? trace.step.readout
+          : gateSummary(model, trace.step, gateToken);
     }
     if (trace.step.section === "KV cache") {
       const text = bankStatus(trace, model);

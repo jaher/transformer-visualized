@@ -1,3 +1,4 @@
+import { gateResult } from "./normalization.mjs";
 import { projectionOffset } from "./cache-flow.mjs";
 import { additions } from "./junctions.mjs";
 // One itinerary drives both the progress strip and the travelling vectors.
@@ -9,6 +10,19 @@ const stat = (norm, values) =>
   norm === "LayerNorm"
     ? "μ " + values.mean.toFixed(4) + " · σ² " + values.variance.toFixed(4)
     : "RMS " + values.rms.toFixed(4);
+// When a gate is raised the selected token can differ from the
+// last token. Identify both the input and the active position.
+export function gateSummary(model, step, t) {
+  const net = step.source ? model.encoder : model;
+  const { stat: distribution } = gateResult(net, step.layer, t, step.site);
+  return (
+    ["Self", "MLP", "Cross"][step.site] +
+    " · T" +
+    (t + 1) +
+    " · " +
+    stat(model.cfg.norm, distribution)
+  );
+}
 export function sequence(model, source = false) {
   const m = source ? model.encoder : model;
   const { tokens, embeddings, layers, cfg } = m;

@@ -1,3 +1,4 @@
+import { stripTrack } from "./norm-motion.mjs";
 import { Vector3, Box3, Color } from "three";
 import { gateNames, gateX, gateResult } from "./normalization.mjs";
 
@@ -111,10 +112,14 @@ export function gateLamps(model, layer, site, source = false) {
   return surfaces;
 }
 export function mountGates(model, layer, facet, boxes, source = false) {
+  const paths = [[], []];
   for (const site of [0, 1])
     for (const surface of gateLamps(model, layer, site, source)) {
-      for (const { vertices, values } of surface.lamps)
-        facet(vertices, values, paint);
+      for (const lamp of surface.lamps) {
+        facet(lamp.vertices, lamp.values, paint);
+        paths[site].push(stripTrack(lamp, surface.normal));
+      }
       boxes.push(surface);
     }
+  return paths;
 }

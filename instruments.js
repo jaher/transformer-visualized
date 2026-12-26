@@ -1,3 +1,4 @@
+import { raisedGate } from "./norm-motion.mjs";
 import { gateBase } from "./norm-view.mjs";
 import { gateResult } from "./normalization.mjs";
 import { scoreDeck } from "./score-deck.js";
@@ -366,7 +367,10 @@ function normFace(model, layer, { box, hit }, plaque, i, index, where) {
   plaque(["SELF", "MLP", "CROSS"][site], lilac, -2.47, 3.52, 0.17, 1.06, 0.23);
   plaque(model.cfg.norm, mint, -0.75, 3.52, 0.17, 1.76, 0.23);
   plaque(
-    layerNorm ? "MEAN " + pre.mean.toFixed(3) : "RMS " + pre.rms.toFixed(3),
+    "T" +
+      (i + 1) +
+      " · " +
+      (layerNorm ? "MEAN " + pre.mean.toFixed(3) : "RMS " + pre.rms.toFixed(3)),
     "#ffcc79",
     1.85,
     3.52,
@@ -385,7 +389,8 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
     }),
     new T.MeshBasicMaterial({ vertexColors: true }),
   ];
-  let wheel = null;
+  let wheel = null,
+    gauge = null;
   let link = { query: -1, h: 0, key: -1 };
   let atlas,
     object,
@@ -400,7 +405,7 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
     neuron = -1;
   function clear() {
     if (!object) return;
-    wheel = null;
+    wheel = gauge = null;
     scene.remove(object);
     lens.packets();
     object.traverse((child) => child.geometry?.dispose());
@@ -482,15 +487,9 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
         9: trainingBay,
         10: precisionDeck,
       }[stage];
-      assemble(
-        model,
-        layer,
-        tool,
-        atlas.plaque,
-        model.tokens[row] ? row : model.tokens.length - 1,
-        index,
-        neuron,
-      );
+      const selectedRow = model.tokens[row] ? row : model.tokens.length - 1;
+      if (stage === 3) gauge = raisedGate(model, layer, selectedRow, neuron);
+      assemble(model, layer, tool, atlas.plaque, selectedRow, index, neuron);
     }
     tool.finish(object, materials);
     if (tool.packets.length) lens.packets(tool.packets, object);
@@ -605,6 +604,7 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
     previewScore(phase) {
       if (wheel) wheel.preview = phase;
     },
+    raisedGate: () => (stage === 3 ? gauge : null),
     score: () => (stage === 14 ? wheel : null),
     edge() {
       if (stage === 4 || stage === 14) build();

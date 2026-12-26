@@ -3809,6 +3809,17 @@ footer:has(#scrub:not([hidden])) #scorebar {
     max-width: 126px;
   }
 }
+@media (max-width: 440px) {
+  #readout[data-norm]:enabled {
+    font-size: 11px;
+    padding-inline: 6px;
+  }
+  #readout[data-norm]:enabled::before {
+    content: "↗";
+    padding-right: 5px;
+    margin-right: 5px;
+  }
+}
 
 @media (max-width:365px) and (min-height:601px) {
   #meta {

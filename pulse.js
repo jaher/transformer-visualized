@@ -1,3 +1,4 @@
+import { normalizePulse } from "./norm-motion.mjs";
 import { sweep } from "./sweep.mjs";
 import { refill } from "./refill.mjs";
 import { winding } from "./rotation.mjs";
@@ -35,6 +36,14 @@ export function pulseLayer(scene, material) {
         n = sweep(trace, wheel, a, focus.y);
       else if (transfer) n = bank.write(trace, a);
       else if (trace.step.memory) n = refill(trace, bank.source, a);
+      else if (section === "Normalization")
+        n = normalizePulse(
+          trace,
+          (trace.step.source ? bank.source : bank).gauges,
+          bank.raisedGate(),
+          focus.z === 3 ? focus.y : 0,
+          a,
+        );
       else if (section === "Output")
         n = arrive(trace, bank.readout, a, focus.z === 13 ? focus.y : 0);
       else if (section === "Input" || section === "Position")

@@ -124,6 +124,8 @@ At the raised gate, use **Z** or press the right stick to cycle through **Self**
 
 The decoder arches show the last token at the gate. Each pair has a violet input and a mint output. The bars extend from the center according to the sign of the channel. You can select a bar on any of the three lit faces.
 
+Run a prompt to trace each input through the gate to its output. When a token is pinned at the raised gate, the playback readout identifies the token and shows its norm statistics. Open **Values** to follow the same channel.
+
 ### Trace the residual stream
 
 Follow the four cyan strands on either side of the decoder to the illuminated **+** contacts. Amber marks self-attention, rose marks cross-attention and violet marks the feed-forward network. During playback the active contact brightens with the RMS of the update for the final token. Click a strand or a contact to open the receiving sum and inspect the channel with the largest absolute change. Both banks show the same values. The four strands trace the route of the full 16-channel stream.
@@ -343,6 +345,7 @@ node tests/normalization.cjs
 node tests/norm-places.cjs
 node tests/gate-lamps.cjs
 node tests/edge-depth.cjs
+node tests/norm-motion.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

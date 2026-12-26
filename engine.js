@@ -397,6 +397,8 @@ export function engine(canvas) {
     traces.begin();
     const seeds = [];
     const transfers = exchanges(traces.visible, selection, rise);
+    transfers.gauges = [];
+    transfers.raisedGate = gates.raisedGate;
     // Preserve packet phase and background position across prompt/config changes.
     let stream = 0x325842;
     function jitter() {
@@ -644,7 +646,7 @@ export function engine(canvas) {
       plaque("MASK", mint, x + 1.84, 2.99, 3.57, 1.5, 0.3);
       plaque(model.cfg.mlp, violet, x + 4.88, -3.11, 3.88, 2.4, 0.34);
       arch(x, model.cfg.norm === "RMSNorm" ? blue : mint);
-      mountGates(model, l, frames.facet, boxes);
+      transfers.gauges[l] = mountGates(model, l, frames.facet, boxes);
       for (const site of [0, 1])
         zone(
           "Normalization",

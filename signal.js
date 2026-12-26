@@ -45,10 +45,17 @@ function explanation(step, cfg) {
       : "The decoder learned 20 word embeddings. Unseen tokens use the initial vector for that spelling."
     : "Normalized encoder output for cross-attention.";
 }
-export function signalView(panel, move, resume, token, highlight = () => {}) {
+export function signalView(
+  panel,
+  move,
+  resume,
+  token,
+  highlight = () => {},
+  initial = 0,
+) {
   panel("Live tensor", template, true);
   const selector = $("packetLane");
-  let channel = 0,
+  let channel = initial,
     previous;
   $("priorStep").onclick = () => move(-1);
   $("nextStep").onclick = () => move(1);

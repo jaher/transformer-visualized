@@ -2221,3 +2221,44 @@ The detail comparison approaches the first encoder arch with LayerNorm from the 
 | Fold inside | 54.5 | 19.5 | 11474 | 10.26 |
 
 All 85 local Chromium groups passed, including 256 complete records. Firefox and WebKit passed both layouts. Desktop and fold flight measured 55.1/54.5 FPS, previously 58.4/58.4. The overview ran at 59.9/60.3 FPS with one frame copy and one particle draw. The encoder arch zoom measured 47.1 FPS on desktop, down from 58 in the preceding run. The new channel lights stay fixed during playback.
+
+## Animating normalization
+
+The playback projects each signed input into its normalized channel. Reused rows are excluded from the write sequence. Numerical checks cover 13,104 frames, 16,704 signed paths and 1,950,804 samples with 1,512 reused rows. Chromium compares 33,152 GPU samples across 104 frames, including pause and token changes.
+
+At the same LayerNorm encoder arch as the previous comparison, two desktop visits to each build in reverse order on the second round gave four zoom samples apiece. The medians were 25.35 FPS before adding the encoder lights and 25.85 FPS after. During these runs the shared host reported elevated CPU pressure. A separate repeat of the regular route follows, using a single browser at a time. These figures retain the slower measurements for both implementations. The two additional screenshots compare the same instant 59.1% of the way through the second decoder block’s cross-attention normalization.
+
+Previous build during the slowdown
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 1 | 0 | 30.39 |
+| Desktop zoom | 32.5 | 11.9 | 14872 | 8.62 |
+| Desktop inside | 29 | 18.5 | 17241 | 11.29 |
+| Fold overview | 59.9 | 1 | 0 | 11.56 |
+| Fold zoom | 55 | 11 | 11414 | 6.47 |
+| Fold inside | 43.5 | 19.5 | 10989 | 10 |
+
+Animated gates during the slowdown
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.1 | 1 | 0 | 30.39 |
+| Desktop zoom | 29.6 | 11.7 | 14386 | 8.62 |
+| Desktop inside | 28.2 | 18.6 | 17216 | 11.29 |
+| Fold overview | 60 | 1 | 0 | 11.56 |
+| Fold zoom | 51.7 | 11.2 | 11728 | 6.47 |
+| Fold inside | 44.7 | 19.6 | 10953 | 10 |
+
+First measurement of the animated gates
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 1 | 0 | 30.39 |
+| Desktop zoom | 30.1 | 12 | 15033 | 8.62 |
+| Desktop inside | 29.4 | 18.6 | 17337 | 11.29 |
+| Fold overview | 60 | 1 | 0 | 11.56 |
+| Fold zoom | 51.7 | 11.4 | 11979 | 6.47 |
+| Fold inside | 50.3 | 19.6 | 10913 | 10 |
+
+All 86 local Chromium groups passed. Firefox and WebKit passed both widths. All 256 records matched. Desktop and fold flight measured 29.4/50.3 FPS, previously 55.1/54.5. The overview ran at 60/60 FPS with one frame copy and one particle draw. A close repeat during high CPU pressure gave 29/43.5 FPS before and 28.2/44.7 FPS after. Moving views remain well below 60 FPS under load.

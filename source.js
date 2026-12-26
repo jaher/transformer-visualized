@@ -43,6 +43,7 @@ export function sourceBank(
     colors,
   },
 ) {
+  const gauges = [];
   const { encoder } = model,
     n = encoder.tokens.length;
   const lane = (i) => sourceLane(i, n);
@@ -170,7 +171,7 @@ export function sourceBank(
     base(x + 2.91, 6.7, teal);
     arch(x, teal);
     arch(x + sourceFrame.mlp, ice);
-    mountGates(model, l, frames.facet, boxes, true);
+    gauges[l] = mountGates(model, l, frames.facet, boxes, true);
     plaque("ENCODER 0" + (l + 1), teal, x + 2.91, 0.63, -7.56, 3.8, 0.358);
     const last = rows.at(-1);
     box(x + 1.58, 2.495, -11, 2.666, 0.639, 5.92, ink);
@@ -419,6 +420,7 @@ export function sourceBank(
   beam([11.3, 4.069, -7.93], [11.3, 4.069, -7.1], 0.086, amber);
   beam([11.3, 4.069, -7.1], [-9.15, 4.069, -7.1], 0.067, amber);
   return {
+    gauges,
     source: true,
     slots: rack,
     selection: { t: -1, d: 0 },
