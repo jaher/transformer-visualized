@@ -35,7 +35,34 @@ export function portals() {
     float side=min(u,pattern.z-u);
     float dx=clamp(fwidth(u)*.58,.001,.24),dy=clamp(fwidth(v)*.58,.001,.24);
     vec3 c=face;
-    if(kind>8.5){
+    if(kind>10.5){
+      // Opposed pairs use a common scale for raw and normalized values.
+      // Position zero stays dark for a zero input, including under minification.
+      float a=u<0.?pattern.z:kind-12.;
+      vec3 tint=u<0.?vec3(.59,.255,1.):vec3(.061,1.,.76);
+      vec2 q=abs(vec2(abs(u)-.42,v));
+      float shoulder=max(max(q.x-.338,q.y-.883),q.x+q.y-1.118);
+      float border=stripe(shoulder,.061,max(dx,dy));
+      float well=(1.-smoothstep(-dx,dx,shoulder));
+      float strip=1.-smoothstep(.211-dx,.211+dx,q.x);
+      float lo=min(0.,a)*.795,hi=max(0.,a)*.795;
+      float power=strip*(smoothstep(lo-dy,lo+dy,v)-smoothstep(hi-dy,hi+dy,v));
+      float ridge=clamp(.58+.53*v-.37*u,0.,1.);
+      c=face*(.64-.57*well)+vec3(.008,.019,.044)*well;
+      c+=vec3(.094,.15,.237)*border*ridge;
+      c+=vec3(.35,.42,.56)*stripe(shoulder-.045,.009,max(dx,dy))*ridge;
+      float tick=stripe(abs(mod(v+.0994,.19875)-.0994),.008,dy);
+      float scale=tick*stripe(q.x-.274,.016,dx)*(1.-smoothstep(.79,.84,q.y));
+      c+=mix(tint,vec3(.55,.78,.914),.46)*scale*.8;
+      // Reflections roll off toward the edges of each tube.
+      float glass=clamp(1.-q.x*q.x*22.,0.,1.);
+      float core=stripe(abs(u)-.333,.028,dx);
+      c+=tint*(.038*well+power*(.48+.46*glass+.23*abs(a)));
+      c+=vec3(.327,.63,.91)*stripe(v,.011,dy)*.51;
+      c+=vec3(.325,.395,.47)*core*(.034+.71*power)*well;
+      c+=vec3(.031,.063,.07)*stripe(v+.38-.22*u,.071,dy)*well;
+      c+=tint*stripe(v-.795*a,.016,dy)*strip*.43*smoothstep(.015,.08,abs(a));
+    }else if(kind>8.5){
       // Recessed shelves and an inset gold conductor on each corner.
       float frame=stripe(side-.047,.019,dx);
       float rib=stripe(mod(v+.037,.308)-.154,.021,dy)*(1.-smoothstep(.045,.146,dy));

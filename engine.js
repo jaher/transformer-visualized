@@ -1,4 +1,5 @@
 import { flightPath } from "./flight-path.mjs";
+import { mountGates } from "./gate-lamps.mjs";
 import { gateNames, gateX } from "./normalization.mjs";
 import { visor, glassPane } from "./visor.js";
 import { positionBank } from "./position.mjs";
@@ -643,6 +644,7 @@ export function engine(canvas) {
       plaque("MASK", mint, x + 1.84, 2.99, 3.57, 1.5, 0.3);
       plaque(model.cfg.mlp, violet, x + 4.88, -3.11, 3.88, 2.4, 0.34);
       arch(x, model.cfg.norm === "RMSNorm" ? blue : mint);
+      mountGates(model, l, frames.facet, boxes);
       for (const site of [0, 1])
         zone(
           "Normalization",
@@ -650,7 +652,7 @@ export function engine(canvas) {
           gateX(l, site),
           0,
           0,
-          0.4,
+          0.382,
           6.2,
           7.1,
           0,
@@ -1118,6 +1120,8 @@ export function engine(canvas) {
       return ray;
     });
     const possible = new Set();
+    let headFallback,
+      headDistance = Infinity;
     for (const zone of boxes) {
       const isArc = zone.caption.startsWith("Head ");
       const ray = isArc ? rays[zone.l] : pointer.ray;
@@ -1129,10 +1133,14 @@ export function engine(canvas) {
         if (bank === zone.l && selection.x !== zone.l * 4 + zone.head + 1)
           continue;
         possible.add(zone.l);
-        // The exit of an attention search volume is empty air. Keep
-        // testing the actual ribbons when flying through it, but let
-        // a visible gate behind the volume receive the pointer.
-        if (zone.box.containsPoint(ray.origin)) continue;
+        // The bounds only accelerate ribbon picking. A real surface,
+        // including one visible through a gap between heads, takes
+        // precedence over the empty space at either end of the box.
+        if (d < headDistance && !zone.box.containsPoint(ray.origin)) {
+          headDistance = d;
+          headFallback = zone;
+        }
+        continue;
       }
       if (d < closest) {
         const resolved = zone.resolve
@@ -1145,7 +1153,7 @@ export function engine(canvas) {
         result = resolved;
       }
     }
-    let limit = result?.caption.startsWith("Head ") ? Infinity : closest;
+    let limit = closest;
     for (const l of possible) {
       const arc = traces.intersect(
         rays[l],
@@ -1160,7 +1168,9 @@ export function engine(canvas) {
       }
     }
     return (
-      traces.crossHit(pointer.ray, pointer.near, pointer.far, limit) ?? result
+      traces.crossHit(pointer.ray, pointer.near, pointer.far, limit) ??
+      result ??
+      headFallback
     );
   }
   let hover;

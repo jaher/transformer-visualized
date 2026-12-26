@@ -122,6 +122,8 @@ Choose **Normalization** in the inspector. Compare the inputs before self-attent
 
 At the raised gate, use **Z** or press the right stick to cycle through **Self**, **Cross** and **MLP** where available. Keep **Last** to follow generation or select a token. The D-pad moves between tokens and channels. This [cross-attention example](https://jaher.github.io/transformer-visualized/#flight/3/2?view=1&site=cross&architecture=Encoder%E2%80%93decoder&norm=LayerNorm&c=7&q=3) uses LayerNorm on the third target token in block two.
 
+The decoder arches show the last token at the gate. Each pair has a violet input and a mint output. The bars extend from the center according to the sign of the channel. You can select a bar on any of the three lit faces.
+
 ### Trace the residual stream
 
 Follow the four cyan strands on either side of the decoder to the illuminated **+** contacts. Amber marks self-attention, rose marks cross-attention and violet marks the feed-forward network. During playback the active contact brightens with the RMS of the update for the final token. Click a strand or a contact to open the receiving sum and inspect the channel with the largest absolute change. Both banks show the same values. The four strands trace the route of the full 16-channel stream.
@@ -337,6 +339,7 @@ node tests/sweep.cjs
 node tests/review.cjs
 node tests/normalization.cjs
 node tests/norm-places.cjs
+node tests/gate-lamps.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

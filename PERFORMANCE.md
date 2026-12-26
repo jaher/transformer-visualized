@@ -2165,3 +2165,31 @@ The detail comparison uses the same block 2 link with LayerNorm, site Cross, tok
 | Fold inside | 59.3 | 19.5 | 11618 | 10.47 |
 
 All 83 local Chromium groups passed, including the 256 full station records. Firefox and WebKit passed on both layouts. Desktop and fold flight measured 53.5/59.3 FPS, previously 35.6/57.8. The overview ran at 60/60 FPS with one frame copy and one particle draw. The desktop zoom at the raised gate dropped from 47 to 46 FPS. Switching between views can still stall even when the destination holds 60 FPS.
+
+## Lighting both sides of the normalization equation
+
+Each decoder arch uses a common scale for the input and normalized channels. The strips share the existing frame geometry and material. The tests check 1,728 strips, 13,824 pairs, 7,047 negative values and 207,360 angled selections. The browser also checks 36 front, rear and roof taps in a paired model with MLA, INT4 storage and MoE. It compares the signed inputs and outputs for both RMSNorm and LayerNorm.
+
+The comparison looks across channels 9 through 16 on the first decoder arch with LayerNorm. The camera faces the same physical beam on both builds.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before, 5 | Desktop detail | 59.9 | 1 | 0 | 30.39 |
+| Before, 5 | Desktop zoom | 48.7 | 9.9 | 11347 | 8.62 |
+| Before, 5 | Fold detail | 59.9 | 1 | 0 | 11.56 |
+| Before, 5 | Fold zoom | 60 | 10.2 | 7063 | 6.47 |
+| After, 5 | Desktop detail | 60 | 1 | 0 | 30.39 |
+| After, 5 | Desktop zoom | 58.3 | 9.6 | 11057 | 8.62 |
+| After, 5 | Fold detail | 60.2 | 1 | 0 | 11.56 |
+| After, 5 | Fold zoom | 60 | 10.2 | 7182 | 6.47 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 1 | 0 | 30.39 |
+| Desktop zoom | 58 | 9.7 | 11525 | 8.62 |
+| Desktop inside | 58.4 | 18.5 | 17363 | 11.29 |
+| Fold overview | 60 | 1 | 0 | 11.56 |
+| Fold zoom | 60 | 10.2 | 10409 | 6.47 |
+| Fold inside | 58.4 | 19.4 | 11613 | 10.47 |
+
+All 84 local Chromium groups passed, including all 256 complete records. Firefox and WebKit passed at both widths. Desktop and fold flight measured 58.4/58.4 FPS, previously 53.5/59.3. The overview ran at 59.9/60 FPS with one frame copy and one particle draw. At this view the fold zoom adds 119 triangles and stays at 60 FPS. The arch display is limited to the last token. The raised gate lets you choose any token.
