@@ -1975,3 +1975,18 @@ The source entrance connects 6,240 paths under the supported sequence lengths an
 | Fold inside | 58.1 | 19.4 | 11551 | 10.47 |
 
 All 76 local Chromium groups passed, including all 256 panels. Firefox and WebKit passed on both layouts. Desktop and fold flight measured 56.3/58.1 FPS, previously 58.7/60.1. The overview ran at 60/59.9 FPS with one frame copy and one particle draw. Source flow is visible in encoder–decoder mode. Measurements use software WebGL and vary with host load.
+
+## Filling the encoder memory towers
+
+The source memory checks cover 36,864 junctions and 2,939,904 path samples over 2,040 states. Peak occupancy stayed at 3,584 of 3,808 available particles. Chromium checked 28,224 GPU samples over 12 frames including the pause and handoff to the decoder.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 1 | 0 | 30.39 |
+| Desktop zoom | 52.5 | 10 | 11747 | 8.62 |
+| Desktop inside | 57.9 | 18.5 | 17315 | 11.29 |
+| Fold overview | 60 | 1 | 0 | 11.56 |
+| Fold zoom | 59.9 | 10.2 | 10211 | 6.47 |
+| Fold inside | 54.5 | 19.5 | 11513 | 10.47 |
+
+All 77 local Chromium groups passed, including all 256 panels. Firefox and WebKit passed at both widths. Desktop and fold flight measured 57.9/54.5 FPS, previously 56.3/58.1. The overview ran at 60/60 FPS with one frame copy and one particle draw. At 16 source tokens the side walls overlap from some angles. The usual tracking shot follows the decoder and does not isolate the cost of filling the encoder towers.

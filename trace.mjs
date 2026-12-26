@@ -137,6 +137,7 @@ export function sequence(model, source = false) {
       tokens.length + " normalized source vectors",
       2,
     );
+    rows.at(-1).memory = true;
   } else {
     const shares = m.ranking
       .slice(0, 3)

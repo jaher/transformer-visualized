@@ -1,3 +1,4 @@
+import { refill } from "./refill.mjs";
 import { winding } from "./rotation.mjs";
 import { admission } from "./admission.mjs";
 import { arrive } from "./arrival.mjs";
@@ -29,6 +30,7 @@ export function pulseLayer(scene, material) {
     if (trace) {
       const { section, transfer } = trace.step;
       if (transfer) n = bank.write(trace, a);
+      else if (trace.step.memory) n = refill(trace, bank.source, a);
       else if (section === "Output")
         n = arrive(trace, bank.readout, a, focus.z === 13 ? focus.y : 0);
       else if (section === "Input" || section === "Position")
