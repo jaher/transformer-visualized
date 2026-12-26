@@ -268,100 +268,23 @@ The three Spaces exports contain 244 techniques. A separate architecture catalog
 
 The deployed bundle is checked in. Editing the scene requires Node.js and npm. Run `npm ci`, `npm run build`, and `npm test`. Serve the repository root with `python3 -m http.server 8080` and open [localhost](http://localhost:8080/).
 
-Set CHROMIUM if the browser executable differs from /usr/bin/chromium. With the server running, use the following commands.
+Run **`npm run verify`** to check the bundle against the source, run the numerical tests and launch the Chromium suite on a temporary loopback server. The build derives each JavaScript and stylesheet version from its contents to prevent mixed cached releases. The runner checks those URLs and the bytes of both pages, scripts, styles, fonts, logo and four catalogs. It serves only these files, closes the server on completion and leaves screenshots in `/tmp`. Set `CHROMIUM` to your browser executable or install a local copy with `npx playwright install chromium`.
 
 ```sh
-node tests/browser.cjs
-node tests/coverage.cjs
-node tests/picking.cjs
-node tests/flight.cjs
-node tests/navigation.cjs
-node tests/cache.cjs
-node tests/dual.cjs
-node tests/layout.cjs
-node tests/ride.cjs
-node tests/beams.cjs
-node tests/output.cjs
-node tests/dense.cjs
-node tests/gates.cjs
-node tests/chamber.cjs
-node tests/vault.cjs
-node tests/precision.cjs
-node tests/training.cjs
-node tests/residual.cjs
-node tests/continuity.cjs
-node tests/ports.cjs
-node tests/faces.cjs
-node tests/reader.cjs
-node tests/paths.cjs
-node tests/overview.cjs
-node tests/lookup.cjs
-node tests/contact.cjs
-node tests/restore.cjs
-node tests/flight-path.cjs
-node tests/initial-load.cjs
-node tests/rail.cjs
-node tests/recovery.cjs
-node tests/displays.cjs
-node tests/packets.cjs
-node tests/source.cjs
-node tests/map.cjs
-node tests/return.cjs
-node tests/checkpoint.cjs
-node tests/skyline.cjs
-node tests/sharing.cjs
-node tests/story.cjs
-node tests/tour-tensors.cjs
-node tests/twin.cjs
-node tests/curves.cjs
-node tests/compass.cjs
-node tests/lens.cjs
-node tests/mirror.cjs
-node tests/source-ride.cjs
-node tests/composer.cjs
-node tests/share.cjs
-node tests/river.cjs
-node tests/hints.cjs
-node tests/cache-flow.cjs
-node tests/products.cjs
-node tests/exchange.cjs
-node tests/tempo.cjs
-node tests/playback-layout.cjs
-node tests/expansion.cjs
-node tests/pressure.cjs
-node tests/gating.cjs
-node tests/engines.cjs
-node tests/focus.cjs
-node tests/chamber-cells.cjs
-node tests/contribution.cjs
-node tests/projection.cjs
-node tests/wall.cjs
-node tests/arrival.cjs
-node tests/cartridge.cjs
-node tests/inlet.cjs
-node tests/admission.cjs
-node tests/position.cjs
-node tests/rotation.cjs
-node tests/dial.cjs
-node tests/atlas.cjs
-node tests/furnace.cjs
-node tests/bookshelf.cjs
-node tests/refill.cjs
-node tests/score-row.cjs
-node tests/rotor.cjs
-node tests/sweep.cjs
-node tests/review.cjs
-node tests/normalization.cjs
-node tests/norm-places.cjs
-node tests/gate-lamps.cjs
-node tests/edge-depth.cjs
-node tests/norm-motion.cjs
-node tests/guide.cjs
-node tests/terminals.cjs
-node tests/takeoff.cjs
-node tests/surfaces.cjs
-node tests/probe.cjs
-node tests/dock.cjs
+npm run verify -- --list
+npm run verify -- coverage flight navigation
+npm run verify -- --jobs 2
+npm run verify -- --live
+```
+
+Passing case names runs the selected browser checks and the bundle and asset checks. The default runs all cases in sequence. The optional worker count accepts 1 through 4. The **`--live`** flag opens GitHub Pages and compares it with this checkout. Use it after deploying the same revision.
+
+### Measure the renderer
+
+Serve the repository on port 8080 and run one benchmark at a time. Parallel browser tests compete for the same software renderer. The profile records FPS, draw count, triangles, estimated texture use and screenshots at 1360 × 850 and 344 × 790.
+
+```sh
+RIDE=1 node tests/profile.cjs http://localhost:8080/ ride
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
@@ -382,7 +305,7 @@ FULL=1 TRIALS=3 node tests/timing.cjs
 
 For a three-engine smoke test, install the Playwright browsers and run `node tests/engines.cjs http://localhost:8080/ chromium firefox webkit`. The Chromium binary defaults to `/usr/bin/chromium`. Set `CHROMIUM` if it lives elsewhere. Set `HEADED=1` when using a Linux display for WebKit or Firefox with Mesa. Each engine checks the drawing buffer, plays a new prompt, reads the weighted value channels and opens a complete RoPE entry by touch at 344 pixels.
 
-The first test covers the reference, including comparison, filters, original visualizations, learning paths and responsive layouts. The scene tests check all 256 records against their original fields, WebGL, sampling, tours, keyboard, simulated gamepad, touch, cache storage and quantization. Screenshots stay under /tmp. See [measurements](PERFORMANCE.md), the [catalog schema](data/SCHEMA.md), the [reference specification](SPEC.md) and the [Three.js license](assets/three-license.txt).
+The `browser` case covers the reference, including comparison, filters, original visualizations, learning paths and responsive layouts. The scene tests check all 256 records against their original fields, WebGL, sampling, tours, keyboard, simulated gamepad, touch, cache storage and quantization. Screenshots stay under /tmp. See [measurements](PERFORMANCE.md), the [catalog schema](data/SCHEMA.md), the [reference specification](SPEC.md) and the [Three.js license](assets/three-license.txt).
 
 ## Architecture explorer
 

@@ -2532,3 +2532,22 @@ The first and second tables retain the paired repeat and the original sample, re
 | Fold inside | 55 | 19.6 | 12342 | 10.26 |
 
 All 92 Chromium groups, 256 records, Firefox and WebKit passed. Desktop and fold flight measured 51.5/55 FPS, previously 29.5/46.3. The overview ran at 58.6/59.6 FPS with one frame copy and one particle draw. The matched repeat gave 60/60.2 then 36.7/46.6 FPS, reversing the change in flight performance. This layout change makes no speed claim. Long entries still scroll in short landscape.
+
+## Reproduce the browser and asset checks
+
+Run `npm run verify -- --list` to see every Chromium group. The command checks that the built bundle agrees with the sources before starting browser jobs. The local server uses a free loopback port. The live option compares all 17 served files byte for byte with the checkout. Build tags are derived from the JS bundle and CSS so an unchanged asset keeps its URL.
+
+The original lockfile only recorded an esbuild binary package for Linux ARM64. Selecting Linux x64 with install scripts disabled left the package directory empty. Regenerating the lockfile without a local dependency tree added the 25 other optional platforms, keeping the existing versions, URLs and integrity hashes. Repeating the x64 install selected the x86-64 executable. The build ran on ARM64 and matched the deployed JavaScript from the previous revision byte for byte.
+
+The runner rejected stale JavaScript and CSS, duplicate versioned URLs, a source edit without a matching rebuild, an unknown case and worker counts outside one to four. Two consecutive runs of the versioning step produced an identical page.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 1 | 0 | 30.39 |
+| Desktop zoom | 44.5 | 10 | 14347 | 8.62 |
+| Desktop inside | 59.2 | 18.6 | 19413 | 11.29 |
+| Fold overview | 60.3 | 1 | 0 | 11.56 |
+| Fold zoom | 60 | 10.2 | 12626 | 6.47 |
+| Fold inside | 59.5 | 19.6 | 12309 | 10.23 |
+
+All 92 Chromium groups ran through the new command. The 256 records and Firefox and WebKit checks passed. Desktop and fold flight measured 59.2/59.5 FPS, previously 51.5/55. The overview ran at 59.9/60.3 FPS with one frame copy and one particle draw. The JavaScript bundle is unchanged. The difference is run-to-run variation. The software driver can still miss frames under load.
