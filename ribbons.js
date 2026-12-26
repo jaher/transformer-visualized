@@ -67,8 +67,27 @@ export function ribbons(selection, rise, rowScope, software) {
       varying vec3 tint;
       varying float span;
       void main(){
-        float core=1.-abs(span);
-        gl_FragColor=vec4(tint*(.55+.86*core)+.128*core*core*length(tint),1.);
+        float d=abs(span);
+        float core=1.-d;
+        float level=length(tint);
+        vec3 beam=tint*(.55+.86*core)+.128*core*core*level;
+        // The arc's cross-section is continuous through each subdivision.
+        // Fade fine internal reflections before they become subpixel. Both
+        // sides use the same profile when the camera crosses the tangent.
+        float pixel=fwidth(span);
+        float reveal=1.-smoothstep(.046,.224,pixel);
+        if(reveal>0.){
+          float shoulder=abs(d-.765);
+          float rail=1.-smoothstep(.024,.073+pixel*.5,shoulder);
+          float crown=1.-smoothstep(.056,.164+pixel,d);
+          float slot=smoothstep(.012,.092+pixel,abs(d-.51));
+          float incidence=sqrt(max(0.,1.-d*d));
+          vec3 glass=tint*(.13+.65*incidence+.28*core)*(.31+.69*slot);
+          glass+=tint*(.44*crown+.68*rail+.087*d);
+          glass+=level*vec3(.355,.394,.45)*(.93*crown+.46*rail);
+          beam=mix(beam,glass,reveal);
+        }
+        gl_FragColor=vec4(beam,1.);
       }`,
   });
   let paths = [],

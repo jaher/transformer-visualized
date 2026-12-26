@@ -44,21 +44,24 @@ require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
     };
     const snapshot = async () => {
       await p.waitForTimeout(780);
-      return p.evaluate(
-        () =>
-          new Promise((resolve) =>
-            requestAnimationFrame(() => {
-              const ctx = document.createElement("canvas").getContext("2d");
-              ctx.imageSmoothingQuality = "high";
-              ctx.drawImage(document.getElementById("world"), 0, 0, 86, 54);
-              resolve(
-                Array.from(ctx.getImageData(0, 0, 86, 54).data).filter(
-                  (v, i) => i % 4 !== 3,
-                ),
-              );
-            }),
-          ),
-      );
+      // A stationary view can retain its composited image even after
+      // WebGL discards the drawing buffer. Compare what stayed visible.
+      const shot = await p.screenshot({
+        style: "body > :not(#world) { visibility: hidden !important }",
+      });
+      const pixels = await p.evaluate(async (data) => {
+        const img = new Image();
+        img.src = "data:image/png;base64," + data;
+        await img.decode();
+        const ctx = new OffscreenCanvas(86, 54).getContext("2d");
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, 0, 0, 86, 54);
+        return Array.from(ctx.getImageData(0, 0, 86, 54).data).filter(
+          (_, i) => i % 4 !== 3,
+        );
+      }, shot.toString("base64"));
+      assert(pixels.filter((v) => v > 100).length > 50, "Missing vault image");
+      return pixels;
     };
     const active = () => p.evaluate(() => document.activeElement.dataset.place);
     await p.goto((process.argv[2] || "http://localhost:8080/") + "#flight/4/1");

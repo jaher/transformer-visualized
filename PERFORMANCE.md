@@ -2585,3 +2585,46 @@ The first and second tables retain the paired repeat and the original sample, re
 | Fold inside | 46 | 19.5 | 11509 | 10 |
 
 All 93 Chromium groups, 256 records, Firefox and WebKit passed. Desktop and fold flight measured 45/46 FPS, previously 59.2/59.5. The overview ran at 59.9/60.3 FPS with one frame copy and one particle draw. The sign of the desktop flight difference changed in the repeat. The timing samples do not establish a speedup in motion. The still view continues to poll for input.
+
+## Directional highlights on attention ribbons
+
+The shader uses a cylindrical light profile and two fine lines along each ribbon. The lines fade when their spacing approaches a pixel. Across 32 desktop views sampled during the transition and token flight, 1,229 of 23,930,832 pixels differed with a maximum difference of five in any channel. All 8,696,320 pixels of the 32 fold views matched. I also compared 15 views after the full image had settled at each size. On desktop 7,947 pixels of 17,340,000 changed with a peak of five channel levels. All 4,076,400 fold pixels matched. The effect is concentrated on close views of wide arcs.
+
+A public map run sampled the WebGL drawing buffer after compositing. The image difference rose to 29.66 on a 0–255 scale even though a check of the displayed vault found no change after cancelling the map. The comparison now uses two browser screenshots with the controls hidden. Each must show a lit scene before the original difference limit of five applies.
+
+I measured the attention deck separately after the camera arrived and again with continuous wheel input. All four windows lasted 3.1 seconds. The public smoke test samples an overlapping interval during the approach while other browsers may still be active.
+
+| Attention | Camera | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Desktop | Stationary | 59.6 | 2 | 0 | 33.06 |
+| Desktop | Zooming | 45.7 | 12.4 | 15218 | 11.29 |
+| Fold | Stationary | 60 | 2 | 0 | 14.23 |
+| Fold | Zooming | 60 | 12.8 | 13996 | 9.13 |
+
+The first and second tables retain the paired repeat and the original sample, respectively. For the repeat I ran the previous release and then this build in separate Chromium processes on the same host. Both used the same camera sequence.
+
+| Repeat | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Previous | Desktop overview | 60.1 | 1.0 | 0 | 30.39 |
+| Previous | Desktop zoom | 40.1 | 10.1 | 14535 | 8.62 |
+| Previous | Desktop flight | 48.6 | 18.6 | 19493 | 11.29 |
+| Previous | Fold overview | 58.7 | 1.0 | 0 | 11.56 |
+| Previous | Fold zoom | 56.4 | 10.3 | 12721 | 6.47 |
+| Previous | Fold flight | 48.1 | 19.5 | 11806 | 10.24 |
+| Current | Desktop overview | 60.0 | 1.0 | 0 | 30.39 |
+| Current | Desktop zoom | 39.3 | 10.2 | 14690 | 8.62 |
+| Current | Desktop flight | 43.5 | 18.6 | 18935 | 11.29 |
+| Current | Fold overview | 60.0 | 1.0 | 0 | 11.56 |
+| Current | Fold zoom | 54.2 | 10.4 | 12814 | 6.47 |
+| Current | Fold flight | 60.0 | 19.6 | 12176 | 10.1 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 1 | 0 | 30.39 |
+| Desktop zoom | 29 | 11.5 | 17058 | 8.62 |
+| Desktop inside | 41.5 | 18.6 | 19274 | 11.29 |
+| Fold overview | 59.3 | 1 | 0 | 11.56 |
+| Fold zoom | 59 | 10.4 | 12834 | 6.47 |
+| Fold inside | 53.1 | 19.6 | 11896 | 10 |
+
+All 93 Chromium groups, 256 records and the Firefox and WebKit checks passed. Desktop and fold flight measured 41.5/53.1 FPS, previously 45/46. The overview ran at 59.9/59.3 FPS with one frame copy and one particle draw. The desktop zoom change narrowed to 40.1 versus 39.3 FPS in the paired repeat. Software flight remains sensitive to host load. Very thin diagonals can still step on narrow screens.
