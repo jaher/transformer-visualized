@@ -2066,3 +2066,31 @@ The first comparison uses block two with the same five tokens. Before shows the 
 | Fold inside | 37 | 19.4 | 10863 | 10 |
 
 All 79 local Chromium groups passed, including 256 full records, 648 wheel contacts on 16 screens and the two recovery delays. Firefox and WebKit passed both layouts. Desktop and fold flight measured 26.3/37 FPS, previously 22.6/55.8. The overview ran at 59.9/60 FPS with one frame copy and one particle draw. The wheel held 59.9 FPS at rest on both screens. Its 344 px zoom submitted more triangles than the arcs and reached 39 FPS. Movement remains below the 60 FPS target on the software renderer.
+
+## Following the weighted value operation
+
+The wheel and the playback timeline use the same clock. The selected query can be a reused row. The tests follow 1,100,976 samples through 12,240 states, including 1,224 masked positions, 96 reused rows and 840 active arcs. The browser checks 1,715 GPU samples and 14 pauses.
+
+| Build, 5 tokens | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Previous | Desktop detail | 60.1 | 1 | 0 | 33.06 |
+| Previous | Desktop operation | 59.9 | 3.9 | 542 | 34.39 |
+| Previous | Fold detail | 60 | 1 | 0 | 14.23 |
+| Previous | Fold operation | 60.1 | 3.9 | 542 | 15.56 |
+| Current | Desktop detail | 59.9 | 1 | 0 | 33.06 |
+| Current | Desktop operation | 40.8 | 4 | 542 | 34.39 |
+| Current | Fold detail | 60.2 | 1 | 0 | 14.23 |
+| Current | Fold operation | 60.3 | 4 | 542 | 15.56 |
+
+Detail holds the wheel at block 2, H2, Q4, K3. Operation measures 1.9 seconds of weighted values at 0.1×. The camera stays still for both.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.3 | 1 | 0 | 30.39 |
+| Desktop zoom | 54.7 | 9.7 | 11274 | 8.62 |
+| Desktop inside | 45.5 | 18.5 | 17280 | 11.29 |
+| Fold overview | 59.9 | 1 | 0 | 11.56 |
+| Fold zoom | 59.3 | 10.3 | 10215 | 6.47 |
+| Fold inside | 44 | 19.5 | 11021 | 10 |
+
+All 80 local Chromium groups passed, including 256 complete records and the animation at 14 paused phases. Firefox and WebKit passed both layouts. Desktop and fold flight measured 45.5/44 FPS, previously 26.3/37. The overview ran at 59.3/59.9 FPS with one frame copy and one particle draw. The desktop wheel animation ran at 40.8 FPS, down from 59.9. The fold ran at 60.3 FPS, previously 60.1. Both kept the triangle and texture budgets. Host load and adaptive resolution vary between runs, so the flight increase is not a measured speedup from this change.

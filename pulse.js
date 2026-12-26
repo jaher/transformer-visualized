@@ -1,3 +1,4 @@
+import { sweep } from "./sweep.mjs";
 import { refill } from "./refill.mjs";
 import { winding } from "./rotation.mjs";
 import { admission } from "./admission.mjs";
@@ -29,7 +30,10 @@ export function pulseLayer(scene, material) {
     let n = 0;
     if (trace) {
       const { section, transfer } = trace.step;
-      if (transfer) n = bank.write(trace, a);
+      const wheel = transfer === "self" && focus.z === 14 ? bank.score() : null;
+      if (wheel && wheel.row.layer === trace.step.layer)
+        n = sweep(trace, wheel, a, focus.y);
+      else if (transfer) n = bank.write(trace, a);
       else if (trace.step.memory) n = refill(trace, bank.source, a);
       else if (section === "Output")
         n = arrive(trace, bank.readout, a, focus.z === 13 ? focus.y : 0);

@@ -150,6 +150,8 @@ In the tensor inspector, select **Attention**, **Encoder** or **Cross-attention*
 
 For a spatial view of decoder attention, open **Scores** (Σ) or go straight to [query four in block two](https://jaher.github.io/transformer-visualized/#flight/scores/2?view=1&q=4&k=3&h=2). Each sector represents a key. The four blades show the signed products. Crosses mark masked keys, filled tracks show the exponentials and the inner arc lengths show normalized weights. Select a sector and choose **Inspect** for the calculation. **Arcs** returns to the heads.
 
+Run a prompt with Scores open. During **Weighted values** in the selected block, lights travel from each product to the scaling step. Masked paths stop there. The others pass through the exponential, normalization and multiplication by V. The playback controls pause the same calculation.
+
 ### Rebuild a Q, K or V scalar
 
 Run a prompt or start the tour. At the Q · KV operation, choose **Values** or click a moving token. Choose Q, K or V and one of its channels. Open **Trace projection** to see each normalized input multiplied by its weight. Select a product for the unrounded operands. The signed bars compare products within that row.
@@ -325,6 +327,7 @@ node tests/bookshelf.cjs
 node tests/refill.cjs
 node tests/score-row.cjs
 node tests/rotor.cjs
+node tests/sweep.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

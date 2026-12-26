@@ -908,6 +908,7 @@ export function engine(canvas) {
         seed,
       }),
     );
+    transfers.score = gates.score;
     transfers.readout = readoutPaths(model);
     boxes.push(projectionGrid(model));
     skyline(model, {

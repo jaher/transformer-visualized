@@ -1,4 +1,5 @@
 import { districtRail } from "./district-rail.js";
+import { phaseName } from "./sweep.mjs";
 import { rotorView } from "./rotor.mjs";
 import { scoreControls } from "./score-controls.js";
 import { dialView } from "./dial.mjs";
@@ -1582,6 +1583,22 @@ function tick(time) {
     if (trace.step.section === "KV cache") {
       const text = bankStatus(trace, model);
       if ($("#readout").textContent !== text) $("#readout").textContent = text;
+    }
+    if (
+      scoring &&
+      trace.step.transfer === "self" &&
+      trace.step.layer === gateLayer
+    ) {
+      const { head, query } = scores.state();
+      const label =
+        "H" +
+        (head + 1) +
+        " · Q" +
+        (query + 1) +
+        " · " +
+        (query < trace.step.skip ? "Cached query" : phaseName(trace.phase));
+      if ($("#readout").textContent !== label)
+        $("#readout").textContent = label;
     }
     presentFrame = trace;
     if (signal) signal(trace, timeline.steps, model);

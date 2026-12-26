@@ -21,6 +21,8 @@ export function rotor(model, layer, h = 0, q = -1, k = -1) {
     ...row.terms.flatMap((t) => t.products.map(Math.abs)),
   );
   let start = top;
+  const width = Math.min(step * 0.945, 1.23);
+  const expWidth = Math.min(width * 0.91, 0.815);
   const blades = row.terms.map((term) => {
     const u = top - step * term.k;
     const stop = start - term.weight * twoPi;
@@ -28,11 +30,20 @@ export function rotor(model, layer, h = 0, q = -1, k = -1) {
       const a = u - (i - 1.5) * Math.min(0.109, step * 0.209);
       return { v, a, depth: 0.032 + (0.315 * Math.abs(v)) / max };
     });
-    const item = { ...term, u, start, stop, products };
+    const expStart = u - 0.5 * expWidth;
+    const item = {
+      ...term,
+      u,
+      start,
+      stop,
+      products,
+      expStart,
+      expEnd: expStart + term.exp * expWidth,
+    };
     start = stop;
     return item;
   });
-  return { row, selected, step, blades };
+  return { row, selected, step, blades, width, expWidth };
 }
 // Outer sectors have equal targets, even for a blocked key. The inner
 // sectors partition exactly one turn in proportion to probability.

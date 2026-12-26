@@ -1,3 +1,4 @@
+import { contact } from "./sweep.mjs";
 import { Color, Plane, Vector3 } from "three";
 import {
   twoPi,
@@ -19,7 +20,7 @@ const percent = (p) => (100 * p).toFixed(p > 0.99999 ? 0 : 2) + "%";
 export function scoreDeck(model, l, tools, plaque, selection) {
   const h = Math.floor((selection.x - 1) / 4) === l ? (selection.x - 1) % 4 : 0;
   const wheel = rotor(model, l, h, selection.y, selection.z);
-  const { blades, selected, row, step } = wheel,
+  const { blades, selected, row, width, expWidth } = wheel,
     chosen = blades[selected];
   const tone = headColors[h];
   const { dial, ring, box, beam } = tools;
@@ -84,7 +85,25 @@ export function scoreDeck(model, l, tools, plaque, selection) {
       a,
     );
   }
-  const width = Math.min(step * 0.945, 1.23);
+  // The four output contacts follow the signed weighted mixture.
+  row.value.forEach((value, d) => {
+    const p = polar(1.275, contact(d), 0.576);
+    box(p.x, p.y, p.z, 0.144, 0.181, 0.057, metal, false, contact(d));
+    box(
+      p.x,
+      p.y,
+      0.613,
+      0.08,
+      0.113,
+      0.033,
+      shade(
+        value < 0 ? rose : "#72fadb",
+        0.31 + 0.94 * Math.tanh(Math.abs(value)),
+      ),
+      true,
+      contact(d),
+    );
+  });
   for (const b of blades) {
     const active = selected === b.k;
     const color = b.mask ? rose : active ? gold : tone;
@@ -113,11 +132,10 @@ export function scoreDeck(model, l, tools, plaque, selection) {
       0.742,
       0.288,
     );
-    const expWidth = Math.min(width * 0.91, 0.815);
-    const x = a - expWidth * 0.5;
+    const x = b.expStart;
     arc(2.272, 0.222, 0.257, ink, x, x + expWidth);
     arc(2.246, 0.163, 0.269, shade(color, 0.14), x, x + expWidth);
-    arc(2.246, 0.163, 0.276, color, x, x + expWidth * b.exp);
+    arc(2.246, 0.163, 0.276, color, x, b.expEnd);
     if (b.mask) {
       const v = polar(2.17, a, 0.289);
       for (const turn of [-0.76, 0.76])
@@ -219,4 +237,5 @@ export function scoreDeck(model, l, tools, plaque, selection) {
       };
     },
   });
+  return wheel;
 }

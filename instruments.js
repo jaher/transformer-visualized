@@ -365,6 +365,7 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
     }),
     new T.MeshBasicMaterial({ vertexColors: true }),
   ];
+  let wheel = null;
   let link = { query: -1, h: 0, key: -1 };
   let atlas,
     object,
@@ -380,6 +381,7 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
   const base = 2.99;
   function clear() {
     if (!object) return;
+    wheel = null;
     scene.remove(object);
     lens.packets();
     object.traverse((child) => child.geometry?.dispose());
@@ -434,7 +436,8 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
     const tool = hardware(finish);
     atlas ??= lettering(512);
     atlas.begin();
-    if (stage === 14) scoreDeck(model, layer, tool, atlas.plaque, selection);
+    if (stage === 14)
+      wheel = scoreDeck(model, layer, tool, atlas.plaque, selection);
     else if (stage === 13) outputDeck(model, tool, atlas.plaque);
     else if (stage >= 11)
       bridge(
@@ -580,6 +583,7 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
       link = { query, h, key };
       if (stage >= 11) build();
     },
+    score: () => (stage === 14 ? wheel : null),
     edge() {
       if (stage === 4 || stage === 14) build();
     },
