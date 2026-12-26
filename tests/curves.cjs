@@ -77,12 +77,25 @@ const { chromium } = require("playwright");
         () => {
           if (document.getElementById("boot").hidden) return true;
           // Simulate expensive browser work during both warm-up frames.
-          frame(24, 3000);
+          const submitted = frame(24, 3000);
+          if (submitted.draws) {
+            (window.warmup ??= []).push({
+              ...submitted,
+              width: document.getElementById("world").width,
+            });
+          }
           return false;
         },
         null,
         { polling: 70 },
       );
+      // The full image must already be available before the loader
+      // clears, even after the delayed motion shaders on a cold start.
+      const warmup = await p.evaluate(() => window.warmup);
+      console.log("Opening passes", width, warmup);
+      assert.ok(warmup[0].triangles > 22000);
+      assert.equal(warmup[0].width, width);
+      assert.deepEqual(warmup[1], { triangles: 0, draws: 1, blits: 1, width });
       const rates = await p.evaluate(() => {
         const value = () => document.getElementById("fps").textContent;
         frame(50);

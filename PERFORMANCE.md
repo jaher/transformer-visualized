@@ -1893,3 +1893,31 @@ Chromium checked all 55 title and count pairs across 280 × 620, 320 × 568, 344
 | Fold inside | 60 | 19.5 | 11617 | 10.47 |
 
 All 75 Chromium groups passed. Firefox and WebKit loaded all 256 links and passed the desktop and fold checks. Desktop and fold flight measured 56.8/60 FPS, previously 55.2/59. The overview ran at 60/60.3 FPS with one frame copy and one particle draw. The compact strip uses smaller targets than the wide layout. Sliding across the strip gives a larger area for correcting a tap before release.
+
+## Preparing the first camera move before opening the scene
+
+A first visit started with a motion preview, even when the initial camera was stationary. The next frame hid the loader while the driver was still preparing the full view. In one trace the following submission arrived 907 ms later. Drawing only the full view moved the cost to the first wheel input. In an initial comparison it rose from 42 to 452 ms on desktop. Exercising the preview shaders on a tiny framebuffer still took 221 ms on that input.
+
+For an initial camera jump on software WebGL, the first callback now runs the preview and the complete transition at the same pose. The loader stays on screen. The next callback can display the supersampled image from the cache, with particles moving independently. Live playback, hardware rendering and normal camera motion retain their paths. The FPS counter and the 1.2 second measurement interval are unchanged.
+
+I ran three cold launches per build and size with Chromium and SwiftShader, alternating order alongside two other browser checks. I timed WebGL submissions from the first callback that hid the loader through a second after the initial FPS display. These medians measure time to reveal, that first displayed rate and the longest gap after reveal. Column pairs give the old and new results.
+
+| Viewport | Reveal ms | First FPS | Longest gap ms |
+|---|---:|---:|---:|
+| 1360 × 850 | 2,333.7 → 3,101.5 | 29 → 60 | 611 → 28 |
+| 344 × 790 | 2,548.3 → 2,939.8 | 33 → 60 | 378 → 23 |
+
+In separate runs of `TRIALS=3 node tests/settle.cjs before-url after-url`, a readback synchronized the first image and each wheel step. Time to the first synchronized image went from 3,702 to 3,407 ms on desktop and 2,915 to 3,191 ms on the fold. First input rose from 46 to 50 ms and 21 to 27 ms. First full redraw rose from 176 to 188 ms and 86 to 96 ms. Later wheel steps cost 39.6 and 24.7 ms on the new build. These numbers include host contention. The paired startup tests do not predict uninterrupted flight speed.
+
+I also fixed the browser tests for links to the dial, input and output wall. A shared link can drop the deployment query and reload the page. One production dial test probed targets that were still behind the loader. The tests now wait for the newly opened scene to dismiss it before taking measurements. The target assertions are unchanged.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 1 | 0 | 30.39 |
+| Desktop zoom | 37.2 | 10.5 | 12529 | 8.62 |
+| Desktop inside | 36.5 | 18.4 | 16666 | 11.29 |
+| Fold overview | 60.2 | 1 | 0 | 11.56 |
+| Fold zoom | 56 | 10.8 | 10853 | 6.47 |
+| Fold inside | 41.9 | 19.5 | 10920 | 10 |
+
+All 75 Chromium groups passed locally. The three reload cases passed again with distinct revision queries. Firefox and WebKit passed on desktop and fold layouts. Desktop and fold flight measured 36.5/41.9 FPS, previously 56.8/60. The overview ran at 59.9/60.2 FPS with one frame copy and one particle draw. Warming the pipeline adds time before the loader opens. The opening measurements above cover software WebGL. Live motion still misses 60 FPS on this renderer.

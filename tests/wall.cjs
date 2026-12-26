@@ -199,6 +199,9 @@ require("./district.cjs")("8", async ({ p, proof, index }) => {
   await p.tap("#project");
   assert(p.url().endsWith("#flight/8"));
   await p.goto(url);
+  // Shared links omit a revision query and can load a fresh document.
+  // Wait for a presented scene before checking its pointer targets.
+  await p.waitForFunction(() => document.getElementById("boot")?.hidden);
   await p.waitForSelector("#wallToken");
   await check(16, 11);
   await measure(344, 790, { rank: 16, channel: 11 });

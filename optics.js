@@ -405,134 +405,162 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
       settle = 0;
       cut = false;
     } else if (changed) settle = time + 160;
-    const moving = time < settle;
+    // The initial jump has no prior view to blend from. Warm the real
+    // motion pipeline on software WebGL, then finish this same pose at
+    // full quality before handing the first frame to the browser.
+    const prime =
+      firstPreview &&
+      jumped &&
+      software &&
+      time < settle &&
+      quality < 0.8 &&
+      !trace &&
+      !receipt;
+    if (prime) settle = 0;
     renderer.getSize(viewport);
     const area = viewport.x * viewport.y * density * density;
-    const fast = moving && quality < 0.8;
     const requested =
       jumped && adaptive && software ? Math.max(quality, 0.58) : quality;
     const motionScale =
       adaptive && requested < 0.62
         ? Math.min(requested, Math.max(0.38, Math.sqrt(motionBudget / area)))
         : requested;
-    // On large software-rendered frames, present the moving preview
-    // directly and leave bilinear scaling to the browser compositor.
-    const direct = fast && adaptive && software && area > 560000;
-    settleFrame(
-      time,
-      changed || dirty,
-      wasMoving && !moving && quality < 0.8 && !changed && !dirty,
-    );
-    const pixelRatio = direct ? density * motionScale : density;
-    if (renderer.getPixelRatio() !== pixelRatio) {
-      renderer.setPixelRatio(pixelRatio);
-      dirty = true;
-    }
-    const res = renderer.getDrawingBufferSize(uniforms.resolution.value);
-    const sweep = progress == null ? -50 : -14 + progress * 28;
-    uniforms.sweep.value = sweep;
-    uniforms.plane.value = plane;
-    if (trace)
-      uniforms.fillKV.value.set(
-        recordsAt(trace, 0),
-        recordsAt(trace, 1),
-        recordsAt(trace, 2),
+    for (let remaining = prime ? 2 : 1; remaining > 0; remaining--) {
+      const moving = remaining === 2 || time < settle;
+      const fast = moving && quality < 0.8;
+      const warmBlend = prime && !moving;
+      // On large software-rendered frames, present the moving preview
+      // directly and leave bilinear scaling to the browser compositor.
+      const direct = fast && adaptive && software && area > 560000;
+      settleFrame(
+        time,
+        !warmBlend && (changed || dirty),
+        warmBlend ||
+          (wasMoving && !moving && quality < 0.8 && !changed && !dirty),
       );
-    uniforms.projecting.value =
-      trace?.step.section === "KV cache" ? trace.step.layer : -1;
-    uniforms.addAt.value =
-      trace && !trace.step.source && trace.step.section === "Residual"
-        ? trace.step.x
-        : -100;
-    if (
-      changed ||
-      dirty ||
-      moving !== wasMoving ||
-      (fast && progress != null)
-    ) {
-      const factor = moving
-        ? direct
-          ? 1
-          : motionScale
-        : Math.max(1, Math.min(1.55, Math.sqrt(2600000 / (res.x * res.y))));
-      const w = Math.ceil(res.x * factor),
-        h = Math.ceil(res.y * factor);
-      view.setSize(w, h);
-      film.setSize(
-        direct ? 1 : Math.min(w, res.x),
-        direct ? 1 : Math.min(h, res.y),
-      );
-      glow.setSize(Math.ceil(w / 6), Math.ceil(h / 6));
-      uniforms.pixel.value.set(1 / w, 1 / h);
-      uniforms.focus.value = camera.position.distanceTo(controls.target);
-      const isolate = Math.max(
-        focal.y,
-        Math.min(1, rise.x + rise.y + rise.z),
-        uniforms.reading.value.y,
-      );
-      mirror.render(renderer, camera, clip, w, h, 1 - isolate, fast, software);
-      clip(h, fast);
-      renderer.setRenderTarget(view);
-      renderer.render(scene, camera);
-      renderer.setRenderTarget(glow);
-      renderer.render(bright, camera);
-      {
-        air.setSize(glow.width, glow.height);
-        renderer.setRenderTarget(air);
-        renderer.render(veil, camera);
+      const pixelRatio = direct ? density * motionScale : density;
+      if (renderer.getPixelRatio() !== pixelRatio) {
+        renderer.setPixelRatio(pixelRatio);
+        dirty = true;
       }
-      if (!direct) {
+      const res = renderer.getDrawingBufferSize(uniforms.resolution.value);
+      const sweep = progress == null ? -50 : -14 + progress * 28;
+      uniforms.sweep.value = sweep;
+      uniforms.plane.value = plane;
+      if (trace)
+        uniforms.fillKV.value.set(
+          recordsAt(trace, 0),
+          recordsAt(trace, 1),
+          recordsAt(trace, 2),
+        );
+      uniforms.projecting.value =
+        trace?.step.section === "KV cache" ? trace.step.layer : -1;
+      uniforms.addAt.value =
+        trace && !trace.step.source && trace.step.section === "Residual"
+          ? trace.step.x
+          : -100;
+      if (
+        changed ||
+        dirty ||
+        moving !== wasMoving ||
+        (fast && progress != null)
+      ) {
+        const factor = moving
+          ? direct
+            ? 1
+            : motionScale
+          : Math.max(1, Math.min(1.55, Math.sqrt(2600000 / (res.x * res.y))));
+        const w = Math.ceil(res.x * factor),
+          h = Math.ceil(res.y * factor);
+        view.setSize(w, h);
+        film.setSize(
+          direct ? 1 : Math.min(w, res.x),
+          direct ? 1 : Math.min(h, res.y),
+        );
+        glow.setSize(Math.ceil(w / 6), Math.ceil(h / 6));
+        uniforms.pixel.value.set(1 / w, 1 / h);
+        uniforms.focus.value = camera.position.distanceTo(controls.target);
+        const isolate = Math.max(
+          focal.y,
+          Math.min(1, rise.x + rise.y + rise.z),
+          uniforms.reading.value.y,
+        );
+        mirror.render(
+          renderer,
+          camera,
+          clip,
+          w,
+          h,
+          1 - isolate,
+          fast,
+          software,
+        );
+        clip(h, fast);
+        renderer.setRenderTarget(view);
+        renderer.render(scene, camera);
+        renderer.setRenderTarget(glow);
+        renderer.render(bright, camera);
+        {
+          air.setSize(glow.width, glow.height);
+          renderer.setRenderTarget(air);
+          renderer.render(veil, camera);
+        }
+        if (!direct) {
+          renderer.setRenderTarget(film);
+          renderer.render(fast ? preview : lens, camera);
+        }
+        renderer.setRenderTarget(null);
+        dirty = false;
+        wasMoving = moving;
+      }
+      if (fast && !direct) uniforms.sweep.value = -50;
+      uniforms.clock.value = (trace?.elapsed ?? time) * 0.001;
+      if (
+        software &&
+        !moving &&
+        sweep <= -40 &&
+        uniforms.blend.value === 1 &&
+        film.width === res.x &&
+        film.height === res.y
+      ) {
+        // An idle frame has no color transform. Use the driver copy path
+        // instead of dispatching a fragment for every background pixel.
+        const gl = renderer.getContext();
+        // Start a fresh back buffer before copying. With
+        // preserveDrawingBuffer off, Chromium can otherwise defer the
+        // implicit post-compositor clear until the first particle draw.
+        renderer.clear(true, false, false);
         renderer.setRenderTarget(film);
-        renderer.render(fast ? preview : lens, camera);
+        gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+        gl.blitFramebuffer(
+          0,
+          0,
+          res.x,
+          res.y,
+          0,
+          0,
+          res.x,
+          res.y,
+          gl.COLOR_BUFFER_BIT,
+          gl.NEAREST,
+        );
+        // Rebind both targets through Three so its state cache stays in sync.
+        renderer.setRenderTarget(null);
+      } else renderer.render(direct ? preview : playback, camera);
+      uniforms.sweep.value = sweep;
+      renderer.autoClear = false;
+      renderer.render(particles, camera);
+      renderer.autoClear = true;
+      // The first image is still behind the loader. Complete the
+      // transition now so the scene opens at full resolution.
+      if (warmBlend) settleFrame(time, true, false);
+      // Submit the first software preview as one complete frame. Otherwise
+      // a CPU driver can defer part of the pipeline setup to the first input.
+      // This is a submission hint, with no readback or wait on the GPU.
+      if (fast && software && firstPreview) {
+        firstPreview = false;
+        renderer.getContext().flush();
       }
-      renderer.setRenderTarget(null);
-      dirty = false;
-      wasMoving = moving;
-    }
-    if (fast && !direct) uniforms.sweep.value = -50;
-    uniforms.clock.value = (trace?.elapsed ?? time) * 0.001;
-    if (
-      software &&
-      !moving &&
-      sweep <= -40 &&
-      uniforms.blend.value === 1 &&
-      film.width === res.x &&
-      film.height === res.y
-    ) {
-      // An idle frame has no color transform. Use the driver copy path
-      // instead of dispatching a fragment for every background pixel.
-      const gl = renderer.getContext();
-      // Start a fresh back buffer before copying. With
-      // preserveDrawingBuffer off, Chromium can otherwise defer the
-      // implicit post-compositor clear until the first particle draw.
-      renderer.clear(true, false, false);
-      renderer.setRenderTarget(film);
-      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-      gl.blitFramebuffer(
-        0,
-        0,
-        res.x,
-        res.y,
-        0,
-        0,
-        res.x,
-        res.y,
-        gl.COLOR_BUFFER_BIT,
-        gl.NEAREST,
-      );
-      // Rebind both targets through Three so its state cache stays in sync.
-      renderer.setRenderTarget(null);
-    } else renderer.render(direct ? preview : playback, camera);
-    uniforms.sweep.value = sweep;
-    renderer.autoClear = false;
-    renderer.render(particles, camera);
-    renderer.autoClear = true;
-    // Submit the first software preview as one complete frame. Otherwise
-    // a CPU driver can defer part of the pipeline setup to the first input.
-    // This is a submission hint, with no readback or wait on the GPU.
-    if (fast && software && firstPreview) {
-      firstPreview = false;
-      renderer.getContext().flush();
     }
   }
   return {

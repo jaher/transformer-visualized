@@ -185,6 +185,9 @@ require("./district.cjs")("1/tokens", async ({ p, proof, index }) => {
   await p.selectOption("#inputView", "Bars");
   assert(p.url().endsWith("#flight/1"));
   await p.goto(url);
+  // Shared links omit a revision query and can load a fresh document.
+  // Wait for a presented scene before checking its pointer targets.
+  await p.waitForFunction(() => document.getElementById("boot")?.hidden);
   await p.waitForSelector("#lane");
   assert.equal(await index("lane"), 3);
   assert.equal(await index("component"), 2);

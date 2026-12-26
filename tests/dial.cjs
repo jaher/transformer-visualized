@@ -190,6 +190,9 @@ require("./district.cjs")(
     await p.keyboard.press("Escape");
     await p.selectOption("#dialToken", { index: 0 });
     await p.goto(url);
+    // Shared links omit a revision query and can load a fresh document.
+    // Wait for a presented scene before checking its pointer targets.
+    await p.waitForFunction(() => document.getElementById("boot")?.hidden);
     await check(0);
     await choose("None");
     await check(0, true);
