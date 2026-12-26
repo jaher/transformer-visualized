@@ -20,25 +20,30 @@ export function twinView(w, h) {
   bounds(-14.81, 16.32, -4.41, 3.25, -4.29, 4.53);
   bounds(-11.85, 10, 3, 6.4, -4.29, 3.72);
   bounds(12.18, 16.22, 1.6, 5.09, -3.16, 3.16);
-  const short = h < 465;
-  const top = short
-    ? 67
-    : h <= 600 && w <= 560
-      ? 164
-      : h <= 620
-        ? 132
-        : w < 840
-          ? Math.max(0.12 * h + 151, 193)
-          : w < 1170
-            ? 140
-            : 103;
+  const stripY = h >= 461 && h <= 740 && w <= 760 ? (h <= 600 ? 143 : 202) : 0;
+  const short = h <= 460;
+  const top = stripY
+    ? stripY + 22
+    : portrait && w >= 840
+      ? 0.128 * h + 158
+      : short
+        ? 67
+        : h <= 620
+          ? 132
+          : w < 840
+            ? Math.max(0.12 * h + 151, 193)
+            : w < 1170
+              ? 140
+              : 137;
   const lower = w < 761 ? 0.02 * h + 104 : 0.04 * h + 115;
-  const bottom = h - (short ? 96 : lower + (portrait && h > 620 ? 54 : 0));
+  const bottom =
+    h - (short ? 96 : lower + (portrait && h > 620 && !stripY ? 54 : 0));
   const left = w >= 1170 ? 171 : w > 850 ? 156 : w <= 600 ? 32 : 58;
-  const rightEdge = w - (w <= 760 ? 43 : 77);
+  const rightEdge = w - (w <= 760 ? 43 : Math.max(77, 0.03 * w + 45));
   const envelope = points.map((p) => p.clone().add(center));
   return {
     envelope,
+    stripY,
     ...fitSubject(
       center,
       points,

@@ -1855,3 +1855,24 @@ I also held the engine request in Chromium and captured the pending screen on a 
 | Fold inside | 59 | 19.4 | 11175 | 10.1 |
 
 All 74 local Chromium groups passed. Firefox and WebKit opened the 3D scene and inspected the same model and catalog. Desktop and fold flight measured 40.4/59 FPS, previously 36.9/53.7. The overview ran at 60/60 FPS with one frame copy and one particle draw. The loader changes request order. Frame rates vary with the host. Recovery still requires a working network connection.
+
+## Fitting the machine between the controls
+
+The home camera now fits seven bounding boxes to the perspective frustum. It uses the slopes of the unobstructed edges to solve for the closest distance and optical centre. A smooth blend brings the view back to the wide composition as the aspect ratio grows. The headings also use smaller type at very narrow widths.
+
+I recorded interface rectangles in Chromium at 65 sizes. I projected 256 station centres and 56 corners of the cases and rails into each set. The previous camera left 48 centres within two pixels of a control or behind it, and at least one sampled corner crossed a boundary on 51 layouts. The new counts were zero for both. At 344 × 790 the minimum station margin increased from 20 to 24 CSS pixels and the nearest sampled corner went from 3 to 9. The automated regression test exercises 29 layouts. These checks cover the default home pose. Free flight can still take an object behind a control.
+
+I repeated the layout check with both stacks turned on. The first revision hid at least one route on 19 of 76 screens, including Decoder at 320 × 568. The camera now leaves room for a row of three routes above the stacks on short screens, and reserves space for the heading on tall tablets. All three appeared on all 76 screens. The browser test checks the positions at 30 sizes and exercises the mouse and touch shortcuts.
+
+A second sweep used copies of the actual overview markup and the camera and label code in a Chromium iframe. In 1,269 layouts per view it projected 324,864 single-stack station centres and 60,912 points of the dual-stack envelope. None fell under the main controls. All three route buttons remained visible and none of the tested control groups overlapped by more than one pixel in both dimensions. The iframe test measures layout independently of WebGL.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.2 | 1 | 0 | 30.39 |
+| Desktop zoom | 51.9 | 10 | 11794 | 8.62 |
+| Desktop inside | 55.2 | 18.4 | 17010 | 11.29 |
+| Fold overview | 60 | 1 | 0 | 11.56 |
+| Fold zoom | 60 | 10.2 | 10213 | 6.47 |
+| Fold inside | 59 | 19.4 | 11602 | 10.47 |
+
+All 74 Chromium groups passed on the revised view, including the 414 × 392 Inspect target in the embedding and position views. Firefox and WebKit passed on desktop and fold layouts. Desktop and fold flight measured 55.2/59 FPS, previously 40.4/59. The overview ran at 60.2/60 FPS with one frame copy and one particle draw. The projection tests use composed home views. A free camera can still fly behind a control.

@@ -7,7 +7,7 @@ export function twinMarkers(camera, visit) {
   const host = document.getElementById("twins");
   const buttons = Array.from(host.querySelectorAll("button"));
   for (const b of buttons) b.onclick = () => visit(b.dataset.route);
-  let size, eye, cage, dirty;
+  let size, eye, cage, stripY, dirty;
   function place() {
     const w = innerWidth,
       h = innerHeight;
@@ -70,11 +70,12 @@ export function twinMarkers(camera, visit) {
       }
       return high;
     }
-    if (h <= 600 && w <= 560 && h >= 510) {
-      const y = top - 21;
-      add(encoder, w * 0.5 - 99, y, "none");
+    if (stripY) {
+      const y = stripY,
+        gap = Math.min(126, w / 2 - 45);
+      add(encoder, w * 0.5 - gap, y, "none");
       add(cross, w * 0.5, y, "none");
-      add(decoder, w * 0.5 + 99, y, "none");
+      add(decoder, w * 0.5 + gap, y, "none");
     } else if (w / h < 0.94) {
       const encoderX = project(new Vector3(-1, 3.2, -11)).x;
       const decoderX = project(new Vector3(-1, 0, 0)).x;
@@ -103,11 +104,22 @@ export function twinMarkers(camera, visit) {
       add(cross, right + 73, 0.331 * h, "left");
     }
     if (buttons.some((b) => b.hidden) && h > 620) {
+      // Only avoid controls that intersect the height of this row.
       const y = top - 24;
-      const left = blocks[1].right + 7;
-      const right = blocks[4].bottom > y - 17 ? blocks[4].left - 5 : w - 12;
+      const [, hud, map, cameraBar, mini] = blocks;
+      const crosses = (r) => r.bottom > y - 22 && r.top < y + 22;
+      const left = Math.max(
+        12,
+        crosses(hud) ? hud.right + 8 : 0,
+        crosses(map) ? map.right + 8 : 0,
+      );
+      const right = Math.min(
+        w - 12,
+        crosses(cameraBar) ? cameraBar.left - 8 : w,
+        crosses(mini) ? mini.left - 8 : w,
+      );
       const mid = (left + right) / 2;
-      if (right - left > 320) {
+      if (right - left >= 320) {
         // On mid-sized screens use one direct route strip in the
         // gap between the title and the minimap.
         blocks.length = staticCount;
@@ -127,9 +139,15 @@ export function twinMarkers(camera, visit) {
     if (now !== size) {
       size = now;
       dirty = true;
-      const { position, offset, envelope } = twinView(innerWidth, innerHeight);
+      const {
+        position,
+        offset,
+        envelope,
+        stripY: y,
+      } = twinView(innerWidth, innerHeight);
       eye = position.add(offset);
       cage = envelope;
+      stripY = y;
     }
     const visible = camera.position.distanceToSquared(eye) < 0.00001;
     if (host.hidden === visible) host.hidden = !visible;

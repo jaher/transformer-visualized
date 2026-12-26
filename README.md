@@ -24,6 +24,8 @@ After you pause typing for 220 ms, the model updates the scene and inspector. Ru
 
 When you switch districts, the camera takes a level turn around the stack. You can interrupt it with a drag or the flight controls. With reduced motion enabled, a jump goes straight to its destination.
 
+In portrait orientation the overview looks along the token lanes from the entrance. The nearest cartridges hold your prompt. The gold output towers mark the far end. Use **Home** to return to the overview after turning your device.
+
 ### Give the machine the whole screen
 
 Press **H**, select **Hide controls** in the header or use **View/Select** on a gamepad. The upper-right buttons still let you start a flight, pause playback or restore the interface. Tour captions stay on screen. **F** toggles fullscreen when the browser supports it. **Escape** or gamepad **B** restores the controls. Opening a record or inspecting a tensor brings back the interface automatically.

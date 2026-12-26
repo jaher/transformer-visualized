@@ -3497,3 +3497,144 @@ body.clear
     max-width: min(148px, calc(100% - 108px));
   }
 }
+
+@media (max-width:365px) and (min-height:601px) {
+  #meta {
+    font-size: clamp(8.35px, 2.84vw, 10px);
+    letter-spacing: .03em;
+  }
+}
+@media (max-width: 339px) and (min-height: 601px) {
+  #crumb {
+    font-size: 18px;
+    letter-spacing: -.75px;
+  }
+}
+@media (max-width: 339px) {
+  #tour {
+    padding: 0 6px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+}
+
+/* Keep the stage rail and the camera tools clear of the footer. */
+@media (max-width: 760px) and (min-height: 601px) {
+  #map {
+    top: min(48%, calc(100% - 407px));
+    gap: 0;
+  }
+  #map button {
+    height: clamp(22px, 3.36vh, 28px);
+  }
+}
+@media (max-height: 740px) and (max-width: 760px) and (min-height: 461px),
+  (max-width: 449px) and (max-height: 460px) {
+  #map {
+    top: 59px;
+    left: 50%;
+    transform: translateX(-50%);
+    flex-direction: row;
+    gap: 0;
+    width: min(316px, calc(100vw - 10px));
+  }
+  #map button {
+    flex: 1;
+    min-width: 0;
+    height: 24px;
+    padding: 0;
+    justify-content: center;
+  }
+  #hud {
+    top: 90px;
+  }
+}
+@media (max-width: 560px) and (max-height: 600px) {
+  #mini {
+    right: 48px;
+  }
+}
+@media (max-width: 560px) and (min-height: 461px) and (max-height: 600px) {
+  #camera {
+    top: max(89px, calc(100% - 428px));
+    transform: none;
+    gap: 2px;
+  }
+  #camera button {
+    height: clamp(20px, (100vh - 311px)/7, 29px);
+  }
+}
+@media (max-width: 449px) and (max-height: 460px) {
+  #mini {
+    top: 88px;
+  }
+  #camera {
+    top: 89px;
+    transform: none;
+    gap: 1px;
+  }
+  #camera button {
+    height: clamp(19px, calc(16vh - 48px), 29px);
+  }
+  #hud,
+  body:has(#mini.pair) #hud {
+    left: 3%;
+  }
+}
+@media (max-width: 760px) and (min-height: 601px) and (max-height: 740px) {
+  #camera {
+    top: min(47%, calc(100% - 335px));
+    gap: 4px;
+  }
+  #camera button {
+    height: 30px;
+  }
+  #mini {
+    top: 87px;
+    right: 2.5%;
+    height: 29px;
+  }
+}
+
+/* Reserve the route strip above both stacks on short screens. */
+@media (min-height: 461px) and (max-height: 740px) and (max-width: 760px) {
+  #twins button {
+    font-size: 11px;
+    min-width: 76px;
+    padding: 0 6px;
+    height: 29px;
+  }
+  body:has(#twins:not([hidden])) #camera {
+    transform: none;
+    top: max(224px, calc(100% - 425px));
+  }
+}
+@media (min-height: 461px) and (max-height: 600px) and (max-width: 760px) {
+  body:not(.detail-view) #mini {
+    right: 3%;
+    top: 88px;
+  }
+  body:not(.detail-view) #camera {
+    top: max(128px, calc(100% - 428px));
+    transform: none;
+  }
+  body:has(#twins:not([hidden])) #camera {
+    top: max(165px, calc(100% - 428px));
+  }
+  body:has(#twins:not([hidden])) #hud {
+    left: 3%;
+    width: calc(94% - 94px);
+  }
+}
+@media (max-width: 310px) {
+  #twins button {
+    font-size: 11px;
+    min-width: 76px;
+    padding: 0 6px;
+  }
+}
+@media (max-width: 560px) and (max-height: 600px) {
+  #camera #inspect {
+    min-height: 26px;
+  }
+}
