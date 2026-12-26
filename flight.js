@@ -1,4 +1,5 @@
 import { districtRail } from "./district-rail.js";
+import { maskView } from "./mask-view.mjs";
 import { flightGuide } from "./guide.js";
 import { normView } from "./norm-view.mjs";
 import { normControls } from "./norm-controls.js";
@@ -132,7 +133,7 @@ function beginRide() {
   duration = 16500;
   bank = -1;
   $("#headbar").hidden = true;
-  scoring = false;
+  scoring = matrix = false;
   scores.load(null);
   world.gates(0);
   $("#gatebar").hidden = true;
@@ -145,6 +146,15 @@ function beginRide() {
 }
 $("#ride").onclick = beginRide;
 $("#rowScope").onchange = setScope;
+const compactScope = matchMedia("(max-width: 339px)");
+function scopeLabels() {
+  for (const option of $("#rowScope").options)
+    option.label = compactScope.matches
+      ? option.value.split(" ")[0]
+      : option.value;
+}
+compactScope.addEventListener("change", scopeLabels);
+scopeLabels();
 for (const key of ["mask", "attention"]) {
   const mode = $("#deck-" + key);
   if (key === "mask") {
@@ -169,6 +179,8 @@ let model,
   selected = 0,
   projected = false,
   scoring = false,
+  matrix = false,
+  maskRegion = null,
   entrance = null,
   dial = -1,
   loop = false,
@@ -392,7 +404,7 @@ function build(previous, full = false) {
       aimCase(false);
     if (bank >= 0 && before !== model.tokens.length && !manualView) {
       const head = solo;
-      go(4, false, V(-8 + bank * 7, 0, 0));
+      go(4, false, V(-8 + bank * 7, 0, 0), null, matrix ? "matrix" : null);
       selectHead(head);
     }
   }
@@ -598,8 +610,12 @@ function inspect(model, panel, layer, token, head, section, key = -1) {
       } else if (l == null) world.selectEdge(bank, solo);
       else {
         if (bank >= 0 && bank !== l) {
-          go(4, false, V(-8 + l * 7, 5.43, 0));
-          history.replaceState(null, "", "#flight/4/" + (l + 1));
+          go(4, false, V(-8 + l * 7, 5.43, 0), null, matrix ? "matrix" : null);
+          history.replaceState(
+            null,
+            "",
+            (matrix ? "#flight/matrix/" : "#flight/4/") + (l + 1),
+          );
         }
         world.selectEdge(l, h, t, k);
       }
@@ -886,7 +902,14 @@ function go(i, instant = false, position = null, offset = null, view = null) {
     i === 2 && !current && Number.isInteger(view)
       ? Math.max(-1, Math.min(view, model.tokens.length - 1))
       : -1;
-  bridgeView = projected || entrance || scoring || i === 2 ? null : view;
+  matrix = i === 4 && !current && view === "matrix";
+  $("#maskZoom").setAttribute("aria-pressed", String(matrix));
+  $("#maskZoom").textContent = matrix ? "Arcs" : "Matrix";
+  $("#maskZoom").title = matrix
+    ? "Show attention beams · Z"
+    : "Zoom in on the softmax matrix · Z";
+  bridgeView =
+    projected || entrance || scoring || matrix || i === 2 ? null : view;
   $("#projector").hidden = $("#focusTerm").hidden = !projected;
   document.body.classList.toggle("projecting", projected);
   const project = $("#project");
@@ -920,7 +943,7 @@ function go(i, instant = false, position = null, offset = null, view = null) {
   $("#headbar").hidden = bank < 0;
   if (!scoring) selectHead(-1);
   scores.load(scoring ? model : null, layer);
-  world.expand(bank, instant);
+  world.expand(bank, instant, matrix);
   gateLayer = layer;
   const instrument =
     !entrance && !current && [1, 2, 3, 5, 6, 7, 9, 10].includes(i);
@@ -938,6 +961,7 @@ function go(i, instant = false, position = null, offset = null, view = null) {
             : 0,
     layer,
     instant,
+    matrix,
   );
   if (instrument && i === 1) {
     const wide = innerWidth / innerHeight;
@@ -1003,7 +1027,11 @@ function go(i, instant = false, position = null, offset = null, view = null) {
   if (scoring)
     ({ position, offset } = rotorView(layer, innerWidth, innerHeight));
   if (elevated) {
-    ({ position, offset } = headView(
+    ({
+      position,
+      offset,
+      box: maskRegion,
+    } = (matrix ? maskView : headView)(
       model.tokens.length,
       layer,
       innerWidth,
@@ -1026,8 +1054,9 @@ function go(i, instant = false, position = null, offset = null, view = null) {
   }
   if (!i && !position)
     position = V(...overview(innerWidth, innerHeight).target);
-  $("#browse").textContent =
-    districts[i] + " · " + entries.filter((e) => e.stage === i).length + " ↗";
+  const total = entries.filter((e) => e.stage === i).length;
+  $("#browse").textContent = districts[i] + " · " + total + " ↗";
+  $("#browse").dataset.short = total + " ↗";
   const [name, x] = stages[i];
   document.body.classList.toggle("detail-view", !!i);
   $("#crumb").textContent = scoring
@@ -1057,6 +1086,25 @@ function go(i, instant = false, position = null, offset = null, view = null) {
   world.fly(position, offset, instant);
 }
 const rail = districtRail($("#map"), $("#hud"), stages, entries, navigate);
+function toggleMatrix() {
+  if (
+    bank < 0 ||
+    current ||
+    tour.active() ||
+    start !== null ||
+    !$("aside").hidden
+  )
+    return;
+  const h = solo;
+  go(4, false, V(-8 + bank * 7, 0.5, 0), null, matrix ? null : "matrix");
+  selectHead(h);
+  history.pushState(
+    null,
+    "",
+    "#flight/" + (matrix ? "matrix" : "4") + "/" + (bank + 1),
+  );
+}
+$("#maskZoom").onclick = toggleMatrix;
 function zoom(f) {
   freeCamera();
   finishRide();
@@ -1085,8 +1133,10 @@ function dismissMap(restore = true) {
     world.gates(
       entrance ? 0 : scoring ? 14 : projected ? 13 : instrument,
       gateLayer,
+      false,
+      matrix,
     );
-    world.expand(bank);
+    world.expand(bank, false, matrix);
     world.fly(departure.target, departure.offset);
     $("#crumb").focus({ preventScroll: true });
   }
@@ -1548,6 +1598,7 @@ const move = navigation(world, {
       start === null
     )
       return openGuide();
+    if (cycle && bank >= 0) return toggleMatrix();
     if (cycle && selected !== 3) return;
     if (scoring) scores.step(dx, dy);
     else if (projected) wall.step(dx, dy);
@@ -1587,7 +1638,7 @@ window.onresize = () => {
   else if (scoring) go(4, false, V(-8 + gateLayer * 7, 0.5, 0), null, "scores");
   else if (bank >= 0) {
     const head = solo;
-    go(4, false, V(-8 + bank * 7, 5.43, 0));
+    go(4, false, V(-8 + bank * 7, 5.43, 0), null, matrix ? "matrix" : null);
     selectHead(head);
   } else if ([3, 5, 6, 7, 10].includes(selected))
     go(selected, false, V(-9.6 + gateLayer * 7, 0, 0));
@@ -2056,6 +2107,7 @@ const shared = createSharing(() => {
     query: selected === 2 ? dial : (selectedLink?.q ?? lane),
     key: selectedLink?.k,
     scoring,
+    matrix,
     ...(scoring ? scores.state() : {}),
     component,
     ...(selected === 3 ? norms.link() : {}),
@@ -2128,9 +2180,9 @@ function arrive(path, id, block, instant, preserve) {
     return go(1, instant, null, null, block);
   if (path === "flight" && id === "2" && block === "dial")
     return go(2, instant, null, null, model.tokens.length - 1);
-  if (path === "flight" && id === "scores") {
+  if (path === "flight" && (id === "scores" || id === "matrix")) {
     const l = [1, 2, 3].includes(+block) ? +block - 1 : 0;
-    return go(4, instant, V(-8 + l * 7, 0.5, 0), null, "scores");
+    return go(4, instant, V(-8 + l * 7, 0.5, 0), null, id);
   }
   if (path === "flight" && id === "8" && block === "logits")
     return go(8, instant, null, null, "logits");
@@ -2300,8 +2352,8 @@ canvas.addEventListener("pointermove", (e) => {
       e,
       caption,
       hit.section === "Output" && selected === 8,
-      hit.box,
-      hit.dial,
+      matrix ? maskRegion : hit.box,
+      matrix || hit.dial,
     );
   } else showHint(e, null);
 });
@@ -2345,7 +2397,9 @@ window.addEventListener("keydown", (e) => {
   if (
     e.key.toLowerCase() === "z" &&
     (projected ||
-      ([1, 2, 3].includes(selected) && !current && start === null)) &&
+      (([1, 2, 3].includes(selected) || bank >= 0) &&
+        !current &&
+        start === null)) &&
     !tour.active() &&
     $("aside").hidden &&
     !e.target.matches("input,select,textarea") &&
@@ -2355,6 +2409,7 @@ window.addEventListener("keydown", (e) => {
   ) {
     if (!e.repeat) {
       if (projected) $("#focusTerm").click();
+      else if (bank >= 0) toggleMatrix();
       else if (selected === 3) norms.step(0, 0, true);
       else if (selected === 2)
         chooseDial(dial < 0 ? model.tokens.length - 1 : -1);

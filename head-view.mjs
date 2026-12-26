@@ -1,6 +1,7 @@
 import { Vector3 } from "three";
 const V = (...args) => new Vector3(...args);
-export const railLift = (narrow) => (narrow ? 9.43 : 5.64);
+export const railLift = (narrow, matrix = false) =>
+  narrow ? (matrix ? 13.42 : 9.43) : 5.64;
 export function deck(n, narrow) {
   const pitch = Math.min(0.94, 6 / n),
     len = Math.max(n * pitch, 2);

@@ -23,6 +23,7 @@ function locationFor({
   cfg,
   projected,
   scoring,
+  matrix,
   entrance,
   query,
 }) {
@@ -30,6 +31,7 @@ function locationFor({
   if (stage === 1 && ["tokens", "zoom"].includes(entrance))
     return "flight/1/" + entrance;
   if (stage === 2 && query >= 0) return "flight/2/dial";
+  if (matrix && stage === 4) return "flight/matrix/" + (layer + 1);
   if (scoring && stage === 4) return "flight/scores/" + (layer + 1);
   if (projected && stage === 8) return "flight/8/logits";
   if (bridge) return "flight/" + bridge + "/" + (layer + 1);

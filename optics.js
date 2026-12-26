@@ -81,6 +81,7 @@ export function optics(
             worldRay=mat3(eye)*dir;
             gl_Position=vec4(position.xy,0.,1.);
           }`,
+        // On folds, keep the lit half-width beyond the outer Q label at 1.851.
         fragmentShader: `varying vec2 v; varying vec3 worldRay; uniform sampler2D source,depthMap,bloom,still;uniform float focus,clock,sweep,plane;uniform vec3 rise,focal,district,districtSize;uniform vec2 pixel,reading;uniform vec3 fillKV,addressing;uniform mat4 eye,projectInv;
 float linearDepth(float d){return .09*180./(180.-d*(180.-.09));}
 float spot(vec3 p){
@@ -97,7 +98,7 @@ float spot(vec3 p){
    float y=p.y-max(0.,rise[i]-3.12);
    float selected=(1.-smoothstep(1.79,1.99,abs(p.x-center)))*smoothstep(1.18,1.41,y)*(1.-smoothstep(3.03,3.4,abs(p.z)));
    float maskPlate=(1.-smoothstep(.57,.86,abs(p.x-center+.37)))*smoothstep(3.1,3.51,y)*smoothstep(.65,1.02,p.z)*(1.-smoothstep(6.28,6.56,p.z));
-   float foldMask=(1.-smoothstep(.31,.42,abs(p.x-center+2.63)))*smoothstep(-2.93,-2.61,y)*(1.-smoothstep(2.89,3.13,y))*(1.-smoothstep(1.62,1.73,abs(p.z-.816)));
+   float foldMask=(1.-smoothstep(.31,.42,abs(p.x-center+2.63)))*smoothstep(-2.93,-2.61,y)*(1.-smoothstep(2.89,3.13,y))*(1.-smoothstep(1.88,2.01,abs(p.z-.816)));
    selected=max(selected,mix(maskPlate,foldMask,smoothstep(5.64,7.52,rise[i])));
    factor*=1.-activeHead*(1.-selected)*.94;
  }

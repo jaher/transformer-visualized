@@ -49,7 +49,7 @@ const inputNotes = [
     ["I", "Inspect the current tensor"],
     [
       "Z",
-      "Zoom into a token, position dial or logit. At Normalization, cycle gates.",
+      "Zoom in on a token, position dial, attention matrix or logit. At Normalization, cycle gates.",
     ],
     ["P", "Play or pause a softmax row at Attention → Scores"],
     [
@@ -72,7 +72,7 @@ const inputNotes = [
     ],
     [
       "Stick press",
-      "Open this guide from Overview. At Normalization, cycle gates.",
+      "Open this guide from Overview. At Normalization, cycle gates. At Attention, zoom in on the matrix.",
     ],
     ["View", "Hide or restore controls with View or Select"],
     ["Start", "Return to the overview"],

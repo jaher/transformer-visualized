@@ -164,6 +164,8 @@ Change **MHA** in the head controls to rewire the four head ports below the rail
 
 Compare **Window 2**, **Window 4** and **Window 8** with **Sink + 2** or **Sink + 4**. Each window counts the current token. A sink keeps the first key visible after it leaves the window. It counts that key only once. Rose marks future keys, violet marks older excluded keys and gold highlights the retained first key. Change the mask in Attention or Scores and select a cell to inspect the same pair.
 
+Open [the matrix in block two](https://jaher.github.io/transformer-visualized/#flight/matrix/2?view=1&h=3&mask=Sink+%2B+2) or choose **Matrix** in Attention. Use **Z** or press the right stick to switch views. Rows show queries and columns show keys. Select a cell for its exact weight. The small percentages on the plate are rounded, so they may sum to slightly more or less than 100%.
+
 The **Visible queries** selector in the head controls switches between All queries and Last query. Model → Attention beams also offers Auto. Auto draws the final query above eight tokens to keep the long prompt legible. The full causal matrix stays in the scene and inspector. Choosing another heatmap row reveals that query’s paths.
 
 In the tensor inspector, select **Attention**, **Encoder** or **Cross-attention**. Pick a key in the Softmax row. The panel shows the four products, their sum divided by √4, the mask, and the exponential after subtracting the largest allowed score. Divide by the sum of these exponentials to get the weight. Compare that key’s weighted value with the sum over all keys.

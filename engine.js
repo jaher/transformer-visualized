@@ -1308,12 +1308,12 @@ export function engine(canvas) {
     if (entry) marker.position.set(...entry.point);
   }
   let lift;
-  function expand(layer = -1, instant = false) {
+  function expand(layer = -1, instant = false, matrix = false) {
     const destination = V();
     if (layer >= 0)
       destination.setComponent(
         layer,
-        railLift(innerWidth / innerHeight < 0.76),
+        railLift(innerWidth / innerHeight < 0.76, matrix),
       );
     if (instant || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       lift = null;

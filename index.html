@@ -19,7 +19,7 @@
     <link rel="preload" as="fetch" crossorigin href="data/techniques.json" />
     <link rel="preload" as="fetch" crossorigin href="data/kv-cache.json" />
     <link rel="preload" as="fetch" crossorigin href="data/architectures.json" />
-    <link rel="stylesheet" href="flight.css?v=b2aec85268419ed2" />
+    <link rel="stylesheet" href="flight.css?v=92f8801bdba34563" />
   </head>
   <body>
     <canvas
@@ -87,6 +87,7 @@
         aria-controls="content"
         title="Flight map · M"
       ></button>
+      <button id="maskZoom" type="button">Matrix</button>
       <div id="meta"></div>
       <button id="browse">Browse district ↗</button>
       <select id="focusMask" aria-label="Attention mask"></select>
@@ -280,8 +281,8 @@
         </select>
         <select id="deck-mask" aria-label="Attention mask"></select>
         <select id="rowScope" aria-label="Visible queries">
-          <option>All queries</option>
-          <option>Last query</option>
+          <option value="All queries">All queries</option>
+          <option value="Last query">Last query</option>
         </select>
       </div>
       <button type="button" id="readout" disabled hidden></button>
@@ -365,6 +366,6 @@
       <div id="linkLine"><input id="snapshotUrl" readonly aria-label="View link"><button id="copyView" class="primary">Copy link</button></div>
       <p id="linkStatus" role="status"></p>
     </dialog>
-    <script id="machineScript" type="module" src="assets/flight.js?v=c65a6985bdf368b8"></script>
+    <script id="machineScript" type="module" src="assets/flight.js?v=798596c38a4b5c84"></script>
   </body>
 </html>

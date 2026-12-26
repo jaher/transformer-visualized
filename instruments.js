@@ -406,6 +406,7 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
     zones = [],
     model,
     stage = 0,
+    matrix = false,
     layer = 0,
     amount = 0,
     transition;
@@ -484,7 +485,7 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
         stage === 12,
       );
     else if (stage === 4)
-      attentionDeck(model, layer, tool, atlas.plaque, selection);
+      attentionDeck(model, layer, tool, atlas.plaque, selection, matrix);
     else if (stage === 2) positionFace(model, tool, atlas.plaque);
     else {
       const assemble = {
@@ -502,12 +503,12 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
     }
     tool.finish(object, materials);
     if (tool.packets.length) lens.packets(tool.packets, object);
-    object.add(atlas.finish());
+    object.add(atlas.finish(matrix));
     scene.add(object);
     zones = tool.zones;
     draw(amount);
   }
-  function set(next, bank = 0, instant = false) {
+  function set(next, bank = 0, instant = false, focusMask = false) {
     if (![1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14].includes(next)) next = 0;
     const narrow = innerWidth / innerHeight < 0.76;
     const change =
@@ -515,12 +516,14 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
       layer !== bank ||
       ((next === 4 || next >= 11) && object?.userData.narrow !== narrow);
     if (!next && !object) return;
+    const refit = next === 4 && matrix !== focusMask;
+    matrix = focusMask;
     stage = next;
     if (next) layer = bank;
     if (next && change) {
       amount = 0;
       build();
-    }
+    } else if (refit) build();
     const end = next ? 1 : 0;
     if (instant || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       transition = null;

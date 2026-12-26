@@ -2675,3 +2675,37 @@ At close range, the loop can use 40 samples with a continuous tangent at the top
 | Fold inside | 52.2 | 19.6 | 12169 | 10.26 |
 
 All 94 Chromium groups passed along with Firefox and WebKit. All 256 entries matched. Desktop and fold flight measured 46.1/52.2 FPS, previously 29.9/39.3. The overview ran at 58.7/60.2 FPS with one frame copy and one particle draw. The previous build also reached 46.3/46.1 FPS on a repeat, so these samples do not establish a speedup. Near the raised attention deck, rendering every loop at the closest level adds up to 2,880 triangles for five tokens.
+
+## Inspect up to 256 matrix cells
+
+The camera frames the existing 3D probability plate and labels both axes. Tests check 67,320 corners and 20,002 label intervals, then project 8,704 cells across 34 screens. Initial tests missed a title under the mask control on a 320 × 568 screen. The browser now checks the entire plate against the controls at three context lengths, including the title, axes and bottom caption. A separate CSS sweep projected the same frame against 5,005 viewport layouts. The first pass found 186 gaps below one pixel at the map strip or camera buttons. Allowing for their relative position resolved all 186. The fold view lifts the plate above nearby structures, and the share control remains accessible in short landscape.
+
+The first fold shader dimmed the Q row captions when the matrix held 16 tokens. Extending the lit section to include the whole column raised the minimum count of bright violet pixels per caption from 1 to 32 at 344 × 790. A regression test reads all 16 labels back from the browser screenshot.
+
+The first and second tables retain the paired repeat and the original sample, respectively. For the repeat I ran the previous release and then this build in separate Chromium processes on the same host. Both used the same camera sequence.
+
+| Repeat | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Previous | Desktop overview | 57.9 | 1.0 | 0 | 30.39 |
+| Previous | Desktop zoom | 23.5 | 11.7 | 17310 | 8.62 |
+| Previous | Desktop flight | 22.2 | 18.5 | 19429 | 11.29 |
+| Previous | Fold overview | 60.0 | 1.0 | 0 | 11.56 |
+| Previous | Fold zoom | 45.8 | 12.0 | 15377 | 6.47 |
+| Previous | Fold flight | 39.5 | 19.5 | 11817 | 10.0 |
+| Current | Desktop overview | 59.9 | 1.0 | 0 | 30.39 |
+| Current | Desktop zoom | 33.0 | 11.7 | 17351 | 8.62 |
+| Current | Desktop flight | 23.2 | 18.6 | 19666 | 11.29 |
+| Current | Fold overview | 59.9 | 1.0 | 0 | 11.56 |
+| Current | Fold zoom | 51.2 | 11.4 | 14545 | 6.47 |
+| Current | Fold flight | 43.2 | 19.6 | 12077 | 10.0 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.1 | 1 | 0 | 30.39 |
+| Desktop zoom | 29.1 | 12 | 17867 | 8.62 |
+| Desktop inside | 20.8 | 18.6 | 19043 | 11.29 |
+| Fold overview | 60 | 1 | 0 | 11.56 |
+| Fold zoom | 46.7 | 11.7 | 14957 | 6.47 |
+| Fold inside | 40.4 | 19.6 | 12324 | 10 |
+
+All 95 Chromium groups passed along with Firefox and WebKit. The browser opened all 256 records. An initial fold sample began at 203 per thousand of the flight. The timing guard rejected it and the unchanged test passed on retry. Desktop and fold flight measured 20.8/40.4 FPS, previously 46.1/52.2. The overview ran at 60.1/60 FPS with one frame copy and one particle draw. The paired repeat measured 22.2/39.5 FPS on the previous build and 23.2/43.2 on this build. Dense matrices still have small tap targets on the fold.

@@ -17,6 +17,7 @@ export function lettering(height = 1024) {
   const material = new T.ShaderMaterial({
     uniforms: {
       letters: { value: texture },
+      reading: { value: 1 },
       pixelRatio: { value: new T.Vector2() },
       base: { value: new T.Color("#081422") },
     },
@@ -33,7 +34,7 @@ export function lettering(height = 1024) {
       }
     `,
     fragmentShader: `
-      uniform sampler2D letters;
+      uniform sampler2D letters; uniform float reading;
       uniform vec2 pixelRatio;
       uniform vec3 base;
       varying vec2 point,face;
@@ -47,7 +48,7 @@ export function lettering(height = 1024) {
         vec2 px=dFdx(face)*pixelRatio.x,py=dFdy(face)*pixelRatio.y;
         vec2 sq=px*px+py*py;
         float span=sqrt(max(sq.x,sq.y));
-        float fade=1.-smoothstep(.102,.265,span);
+        float fade=1.-smoothstep(.102,.265,span*reading);
         // Bound the filter in texture space to keep neighboring glyphs
         // outside the footprint, even when a grazing ray hits the edge.
         vec2 kernel=(abs(dx)+abs(dy))*size;
@@ -162,7 +163,8 @@ export function lettering(height = 1024) {
     }
     texture.needsUpdate = true;
   }
-  function finish() {
+  function finish(reading = false) {
+    material.uniforms.reading.value = reading ? 0.24 : 1;
     const key = JSON.stringify(labels);
     if (key !== last) {
       cards = atlasGrid(labels, canvas.width, canvas.height);

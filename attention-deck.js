@@ -1,3 +1,4 @@
+import { percentText } from "./mask-view.mjs";
 import { policy, sinkKey } from "./masks.mjs";
 import { deck } from "./head-view.mjs";
 import { sharing } from "./sharing.js";
@@ -12,7 +13,14 @@ const xy = (d) => -1.08 + 0.72 * d;
 
 // The rails sit at the actual arc endpoints. Their token pitch is the
 // pitch of the input lanes, and their scalar lights read the chosen head.
-export function attentionDeck(model, l, tools, plaque, selection) {
+export function attentionDeck(
+  model,
+  l,
+  tools,
+  plaque,
+  selection,
+  matrix = false,
+) {
   const { box, hit, beam, packet } = tools;
   const { rows, cache } = model.layers[l];
   const filter = policy(model.cfg.mask);
@@ -236,14 +244,40 @@ export function attentionDeck(model, l, tools, plaque, selection) {
     0.283,
     "left",
   );
+  if (matrix) {
+    for (let i = 0; i < n; i++) {
+      const slide = (i - (n - 1) * 0.5) * step;
+      const h = Math.min(0.16, step * 0.7);
+      plaque(
+        "Q" + (i + 1),
+        tone,
+        panelX - 0.104,
+        mid - slide,
+        center - size * 0.5 - 0.246,
+        0.269,
+        h,
+        "left",
+      );
+      plaque(
+        "K" + (i + 1),
+        gold,
+        panelX - 0.104,
+        mid - size * 0.5 - 0.133,
+        center + slide,
+        Math.min(0.349, 0.93 * step),
+        h,
+        "left",
+      );
+    }
+  }
   plaque(
-    n <= 5 ? "SOFTMAX  %" : "P = SOFTMAX",
+    matrix ? "SOFTMAX  %" : n <= 5 ? "SOFTMAX  %" : "P = SOFTMAX",
     gold,
     panelX - 0.085,
-    mid - size * 0.5 - 0.193,
+    mid - size * 0.5 - (matrix ? 0.343 : 0.193),
     center,
     size,
-    0.25,
+    matrix ? 0.147 : 0.25,
     "left",
   );
   if (narrow) {
@@ -291,9 +325,8 @@ export function attentionDeck(model, l, tools, plaque, selection) {
         c,
         true,
       );
-      if (w && n <= 5) {
-        const value =
-          w < 0.0005 ? "<.1" : (100 * w).toFixed(w > 0.9995 ? 0 : 1);
+      if (w && (matrix || n <= 5)) {
+        const value = percentText(w, n >= 9);
         plaque(
           value,
           chosen ? gold : "#ebffff",
@@ -301,14 +334,14 @@ export function attentionDeck(model, l, tools, plaque, selection) {
           y,
           z,
           Math.min(1.56, step * 0.755),
-          Math.min(0.64, step * 0.367),
+          Math.min(0.64, step * (matrix ? 0.535 : 0.367)),
           "left",
         );
       }
       if (anchor) {
         box(
           panelX - height - 0.008,
-          y - 0.305 * step,
+          y - (matrix ? 0.35 : 0.305) * step,
           z,
           0.016,
           0.075 * step,
@@ -317,7 +350,7 @@ export function attentionDeck(model, l, tools, plaque, selection) {
           true,
         );
       }
-      if (!w && n <= 9) {
+      if (!w && (matrix || n <= 9)) {
         const k = step * 0.21,
           slope = j < i ? -k : k;
         beam(
