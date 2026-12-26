@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
-import { Triangle, Vector3, Ray } from "three";
-import { gateLamps } from "../gate-lamps.mjs";
+import { Box3, Triangle, Vector3, Ray } from "three";
+import { bridgeArc } from "../exchange.mjs";
+import { bypassPoint } from "../junctions.mjs";
+import { gateLamps, crossFrame } from "../gate-lamps.mjs";
 import { gateResult } from "../normalization.mjs";
 import { decode } from "../decoder.mjs";
 
@@ -25,7 +27,7 @@ for (const n of [1, 5, 16])
         });
         for (const source of model.encoder ? [false, true] : [false])
           for (let l = 0; l < 3; l++)
-            for (let site = 0; site < 2; site++) {
+            for (const site of !source && model.encoder ? [0, 1, 2] : [0, 1]) {
               const stack = source ? model.encoder : model;
               const base = gateResult(stack, l, stack.tokens.length - 1, site);
               const peak = Math.max(
@@ -59,11 +61,10 @@ for (const n of [1, 5, 16])
                     source ? "Encoder norm" : "Normalization",
                   );
                   if (source) assert.equal(lamp.key.query, 16 - n);
-                  assert.equal(
+                  assert(
                     new Triangle(...vertices.slice(0, 3))
                       .getNormal(new Vector3())
-                      .dot(normal),
-                    1,
+                      .distanceTo(normal) < 1e-12,
                   );
                   assert(box.containsPoint(center));
                   for (let i = 0; i < 4; i++) {
@@ -80,7 +81,7 @@ for (const n of [1, 5, 16])
                     for (const skew of [-0.58, 0, 0.58]) {
                       const p = center.clone().lerp(aiming, 0.97);
                       const origin = p.clone().add(normal);
-                      origin.z += skew;
+                      origin[site === 2 ? "x" : "z"] += skew;
                       const ray = new Ray(
                         origin,
                         p.clone().sub(origin).normalize(),
@@ -101,6 +102,34 @@ for (const n of [1, 5, 16])
               assert(counts.every((x) => x === 3));
             }
       }
+// Conservative envelope around the glass, chamfers, plaque and pulse
+// trails. Check every retrieval ribbon where it crosses the gate plane.
+let min = Infinity,
+  clear = 0;
+for (let l = 0; l < 3; l++) {
+  const { x, y, z, scale: s } = crossFrame(l);
+  const box = new Box3().setFromCenterAndSize(
+    new Vector3(x, y, z),
+    new Vector3(7.3 * s, 6.24 * s + 0.22, 0.52),
+  );
+  const check = (p, r) => {
+    const gap = box.distanceToPoint(p) - r;
+    min = Math.min(min, gap);
+    assert(gap > 0.45, JSON.stringify({ l, p, gap }));
+    clear++;
+  };
+  for (let h = 0; h < 4; h++) {
+    for (const w of [0, 0.05, 0.5, 1]) {
+      for (const shift of [-0.3, 0, 0.3]) {
+        const arc = bridgeArc(x - 1.675 + 0.52 + h * 0.77, shift, w);
+        for (let i = 0; i <= 240; i++) check(arc(i / 240), 0.021 + 0.094 * w);
+      }
+    }
+    for (let i = 0; i <= 1000; i++)
+      check(new Vector3(...bypassPoint(i / 1000, h, -1)), 0.052);
+  }
+}
+console.log(clear, "bridge and residual clearances, minimum", min.toFixed(4));
 console.log(
   surfaces,
   "gate strips,",

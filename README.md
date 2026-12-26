@@ -190,6 +190,8 @@ At the end of the encoder pass, the normalized values travel to both walls and t
 
 The source arches use the same violet and mint channels. In **Encoder norm**, choose a source token and compare the inputs before self-attention and feed-forward. Select a beam above the source sequence to see which query and key it connects.
 
+The gold **PRE · CROSS** arch at each bridge normalizes the decoder’s self-attention residual. Its output forms the cross-attention queries. The encoder memory supplies the keys and values.
+
 ### Follow an encoder key
 
 Open [encoder self-attention](https://jaher.github.io/transformer-visualized/#flight/encoder/2) or [cross-attention](https://jaher.github.io/transformer-visualized/#flight/cross/2). Choose a block, head, query and source key. The four controls work on touch screens too. In self-attention, both positions are in the source. In cross-attention, the query comes from the target. Both can read all source positions.

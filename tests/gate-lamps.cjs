@@ -20,7 +20,7 @@ require("./district.cjs")("0", async ({ p, proof, index, fold }) => {
       const prompt = source ? (w === 344 ? "sky" : words) : decoderPrompt;
       const model = decode(prompt, cfg);
       for (let layer = 0; layer < 3; layer++)
-        for (const site of [0, 1]) {
+        for (const site of source ? [0, 1] : [0, 1, 2]) {
           const surfaces = gateLamps(model, layer, site, source);
           // Vary the camera approach and use both halves of the crossbar.
           for (const direction of [0, 1, 2]) {
@@ -33,7 +33,7 @@ require("./district.cjs")("0", async ({ p, proof, index, fold }) => {
             const { normal } = surface;
             const offset = normal.clone().multiplyScalar(0.874);
             offset.z += 0.072;
-            if (normal.x) offset.y = 0.059;
+            if (normal.x || normal.z) offset.y = 0.059;
             else offset.x = -0.224;
             const pose = [...lamp.center.toArray(), ...offset.toArray()].join(
               ",",
@@ -77,6 +77,8 @@ require("./district.cjs")("0", async ({ p, proof, index, fold }) => {
                 read,
               ]),
             );
+            if (direction === 2 && layer === 1 && site === 2)
+              await proof("cross-plate-" + w);
             if (direction === 2 && layer === 1 && site === 1)
               await proof((source ? "source-plate-" : "gate-plate-") + w);
             if (w === 344) await p.touchscreen.tap(w / 2, y);

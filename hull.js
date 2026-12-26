@@ -162,8 +162,9 @@ export function portals() {
     engraving = [];
     indices = [];
   }
-  function add(x, tone, cy = 0, cz = 0, scale = 1) {
+  function add(x, tone, cy = 0, cz = 0, scale = 1, across = false) {
     const rgb = new T.Color(tone).toArray();
+    const start = positions.length;
     const ring = [
       [-0.191, -0.134],
       [-0.191, 0.134],
@@ -210,8 +211,15 @@ export function portals() {
           [0, b],
         ]) {
           const [py, pz] = outline(r, i + end);
-          positions.push(x + u * scale, cy + py * scale, cz + pz * scale);
-          normals.push(-dr / size, (ny * dx) / size, (nz * dx) / size);
+          // Cross-attention turns the same metal profile by a quarter
+          // turn around Y. Its texture still measures local arc length.
+          if (across) {
+            positions.push(x + pz * scale, cy + py * scale, cz - u * scale);
+            normals.push((nz * dx) / size, (ny * dx) / size, dr / size);
+          } else {
+            positions.push(x + u * scale, cy + py * scale, cz + pz * scale);
+            normals.push(-dr / size, (ny * dx) / size, (nz * dx) / size);
+          }
           paint.push(...rgb);
           engraving.push(
             length * scale * end,
@@ -230,6 +238,32 @@ export function portals() {
         );
       }
     }
+    if (!across) return;
+    // The bridge looks back towards the residual adders. Its window
+    // must pass a ray through to the river, including on a narrow fold.
+    // Test the same front-facing quads as the metal rim. Keep these
+    // local positions independent of the changing draw index.
+    const rim = new Float32Array(positions.slice(start));
+    const a = new T.Vector3(),
+      b = a.clone(),
+      c = a.clone(),
+      d = a.clone(),
+      q = a.clone();
+    return (ray) => {
+      let distance = Infinity;
+      for (let i = 0; i < rim.length; i += 12) {
+        a.fromArray(rim, i);
+        b.fromArray(rim, i + 3);
+        c.fromArray(rim, i + 6);
+        d.fromArray(rim, i + 9);
+        if (
+          ray.intersectTriangle(a, b, c, true, q) ||
+          ray.intersectTriangle(a, c, d, true, q)
+        )
+          distance = Math.min(distance, ray.origin.distanceTo(q));
+      }
+      return distance;
+    };
   }
   function facet(points, attributes, rgb) {
     const normal = new T.Vector3()

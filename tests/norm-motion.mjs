@@ -64,10 +64,13 @@ for (const n of [1, 5, 16])
                     assert(gatePoint(tr, u + e).distanceTo(p) < 1e-7);
                 }
                 const roof = !face && Math.abs(tr.arch.y) > 0.01;
-                const axis = roof ? "x" : "y";
+                const axis = roof ? (site === 2 ? "z" : "x") : "y";
+                const reverse = roof && site === 2 ? -1 : 1;
                 const span = face
                   ? 1.44
-                  : (roof ? 0.126 : 0.129) * (src ? 0.891 : 1) * 0.795;
+                  : (roof ? 0.126 : 0.129) *
+                    (src ? 0.891 : site === 2 ? 0.595 : 1) *
+                    0.795;
                 const scale =
                   span /
                   Math.max(
@@ -75,8 +78,8 @@ for (const n of [1, 5, 16])
                     ...gate.input.map(Math.abs),
                     ...gate.stat.output.map(Math.abs),
                   );
-                close(tr.b[axis] - tr.a[axis], scale * tr.before);
-                close(tr.d[axis] - tr.c[axis], scale * tr.after);
+                close(tr.b[axis] - tr.a[axis], reverse * scale * tr.before);
+                close(tr.d[axis] - tr.c[axis], reverse * scale * tr.after);
                 close(tr.a.distanceTo(tr.b), Math.abs(scale * tr.before));
                 close(tr.c.distanceTo(tr.d), Math.abs(scale * tr.after));
                 segments++;

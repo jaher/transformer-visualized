@@ -1,5 +1,5 @@
 import { flightPath } from "./flight-path.mjs";
-import { mountGates } from "./gate-lamps.mjs";
+import { mountGates, crossFrame } from "./gate-lamps.mjs";
 import { gateNames, gateX } from "./normalization.mjs";
 import { visor, glassPane } from "./visor.js";
 import { positionBank } from "./position.mjs";
@@ -647,6 +647,56 @@ export function engine(canvas) {
       plaque(model.cfg.mlp, violet, x + 4.88, -3.11, 3.88, 2.4, 0.34);
       arch(x, model.cfg.norm === "RMSNorm" ? blue : mint);
       transfers.gauges[l] = mountGates(model, l, frames.facet, boxes);
+      if (model.encoder) {
+        const { x: u, y, z, scale: s } = crossFrame(l);
+        const rimContact = frames.add(u, gold, y, z, s, true);
+        box(u, y, z, 6.8 * s, 5.6 * s, 0.03, gold, glass);
+        plaque(
+          "PRE · CROSS",
+          gold,
+          u,
+          y + 2.92 * s,
+          z + 0.227 * s,
+          2.14 * s,
+          0.25 * s,
+        );
+        // Carry the frame above the service aisle on twin outriggers.
+        for (const sign of [-1, 1]) {
+          const xx = u + sign * 2.07 * s;
+          const upper = y - 3.025 * s;
+          const deck = -3.11;
+          box(xx, upper, -4.715, 0.231, 0.195, 1.922, steel);
+          box(
+            xx,
+            (upper + deck) / 2,
+            -3.744,
+            0.235,
+            upper - deck + 0.16,
+            0.216,
+            steel,
+          );
+          box(xx, deck, -3.772, 0.315, 0.284, 0.321, dark);
+          led(xx, deck, -3.943, 0.193, 0.085, 0.026, gold);
+
+          led(xx, y - 2.923 * s, -4.685, 0.112, 0.063, 1.408, gold);
+        }
+        zone(
+          "Normalization",
+          l,
+          u,
+          y,
+          z,
+          7.3 * s,
+          6.24 * s,
+          0.39 * s,
+          0,
+          n - 1,
+          model.cfg.norm + " · " + gateNames[2],
+          -1,
+          { site: 2, channel: 0 },
+          rimContact,
+        );
+      }
       for (const site of [0, 1])
         zone(
           "Normalization",

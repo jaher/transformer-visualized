@@ -2262,3 +2262,31 @@ First measurement of the animated gates
 | Fold inside | 50.3 | 19.6 | 10913 | 10 |
 
 All 86 local Chromium groups passed. Firefox and WebKit passed both widths. All 256 records matched. Desktop and fold flight measured 29.4/50.3 FPS, previously 55.1/54.5. The overview ran at 60/60 FPS with one frame copy and one particle draw. A close repeat during high CPU pressure gave 29/43.5 FPS before and 28.2/44.7 FPS after. Moving views remain well below 60 FPS under load.
+
+## Mounting the cross-attention gates
+
+Each bridge has a separate normalization gate turned toward the source memory. Checks cover 46,716 clearances with a minimum separation of 0.698 scene units. They cover 3,024 strips, 24,192 pairs, 362,880 angled contacts and 2,312,064 path samples. In 552 views the clipping test kept all 358,863 required triangles. Chromium checks 90 gate taps, 41,216 light samples over 128 frames and 30 adder and skip paths. An initial design blocked the cross-attention adder with a transparent hit box and the preceding feed-forward adder with the rim. The revised gate uses the rendered rim triangles for contacts and leaves room for the previous adder beyond the jamb.
+
+The detail comparison approaches the second cross-attention arch with LayerNorm from the same position on both builds.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before, 5 | Desktop detail | 60.2 | 1 | 0 | 30.39 |
+| Before, 5 | Desktop zoom | 59.6 | 9.2 | 3352 | 8.62 |
+| Before, 5 | Fold detail | 59.9 | 1 | 0 | 11.56 |
+| Before, 5 | Fold zoom | 60 | 9.7 | 1742 | 6.47 |
+| After, 5 | Desktop detail | 60.2 | 1 | 0 | 30.39 |
+| After, 5 | Desktop zoom | 54.2 | 9.4 | 3485 | 8.62 |
+| After, 5 | Fold detail | 60 | 1 | 0 | 11.56 |
+| After, 5 | Fold zoom | 60 | 9.7 | 1789 | 6.47 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 1 | 0 | 30.39 |
+| Desktop zoom | 53.7 | 9.9 | 11803 | 8.62 |
+| Desktop inside | 60 | 18.6 | 17332 | 11.29 |
+| Fold overview | 60 | 1 | 0 | 11.56 |
+| Fold zoom | 59.3 | 10.3 | 10418 | 6.47 |
+| Fold inside | 60 | 19.6 | 11471 | 10.26 |
+
+All 86 local Chromium groups passed, including 256 complete records and both approaches to the adders. Firefox and WebKit passed both layouts. Desktop and fold flight measured 60/60 FPS, previously 29.4/50.3. The overview ran at 59.9/60 FPS with one frame copy and one particle draw. The previous sample ran under heavier CPU contention. The difference in flight speed cannot be attributed to the new bridges. The first visit to Attention can still pause on software WebGL.

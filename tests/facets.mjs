@@ -1,5 +1,13 @@
 import assert from "node:assert/strict";
-import { Frustum, Matrix4, PerspectiveCamera, Triangle, Vector3 } from "three";
+import {
+  Frustum,
+  Matrix4,
+  PerspectiveCamera,
+  Ray,
+  Triangle,
+  Vector3,
+} from "three";
+import { crossFrame } from "../gate-lamps.mjs";
 import { portals } from "../hull.js";
 import { stamp, sockets } from "../cartridge.mjs";
 import { portZ } from "../inlet.mjs";
@@ -23,6 +31,31 @@ for (const n of [1, 5, 16]) {
     for (const x of [-11, -9, -6, -3, 0, 3, 6, 9, 12]) {
       frames.add(x, "#6acdef", 0, depth, depth ? 0.64 : 1);
     }
+  for (let layer = 0; layer < 3; layer++) {
+    const { x, y, z, scale } = crossFrame(layer);
+    const contact = frames.add(x, "#ffc066", y, z, scale, true);
+    // The hollow centre exposes the bypass on either side of the bridge.
+    // The metal at both jambs must still be pickable from either direction.
+    for (const sign of [-1, 1])
+      for (const side of [-1, 1]) {
+        const ray = new Ray(
+          new Vector3(x + 3.45 * side * scale, y, z + sign * 4),
+          new Vector3(0, 0, -sign),
+        );
+        assert(Math.abs(contact(ray) - (4 - 0.191 * scale)) < 1e-5);
+        ray.origin.x = x + 1.475 * side;
+        assert.equal(contact(ray), Infinity);
+        // The preceding MLP junction is 2.455 units off the centre.
+        // Its 0.5-unit cap must also be visible beyond the outer jamb.
+        for (const offset of [2.205, 2.455, 2.705]) {
+          ray.origin.x = x + side * offset;
+          assert.equal(contact(ray), Infinity);
+        }
+        ray.origin.x = x + side * 1.475;
+        ray.direction.set(0.05 * side, 0.023, -sign).normalize();
+        assert.equal(contact(ray), Infinity);
+      }
+  }
   const tokens = Array.from({ length: n }, (_, i) => "t" + i).join(" ");
   const model = decode(tokens);
   assert.equal(model.tokens.length, n);

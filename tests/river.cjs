@@ -75,20 +75,27 @@ require("./district.cjs")("0", async ({ p, index, fold, proof }) => {
       hits++;
     };
     for (const [i, j] of sites.entries()) {
-      const side = i % 2 ? -1 : 1;
-      const z = bypassPoint((j.at + 12) / 24, 1.5, side)[2];
-      const label = await focus(j.at, 0.237, z + side * 0.26, side);
-      assert(
-        label.startsWith(
-          j.name + " add · C" + (j.channel + 1) + " · Δ " + j.update.toFixed(4),
-        ),
-        j.at + " " + side + " " + label,
-      );
-      if (i === 0) {
-        await p.mouse.move(width / 2, height / 2);
-        await proof("river-" + width);
+      // The bridge is between the rear viewpoint and the adder. Verify
+      // both paths into every junction in the two-stack machine.
+      for (const side of model.encoder ? [-1, 1] : [i % 2 ? -1 : 1]) {
+        const z = bypassPoint((j.at + 12) / 24, 1.5, side)[2];
+        const label = await focus(j.at, 0.237, z + side * 0.26, side);
+        assert(
+          label.startsWith(
+            j.name +
+              " add · C" +
+              (j.channel + 1) +
+              " · Δ " +
+              j.update.toFixed(4),
+          ),
+          j.at + " " + side + " " + label,
+        );
+        if (i === 0) {
+          await p.mouse.move(width / 2, height / 2);
+          await proof("river-" + width);
+        }
+        await click(j);
       }
-      await click(j);
     }
     for (const x of [-8.32, -4.56, 2.4]) {
       const j = sites.find((j) => j.at >= x);
