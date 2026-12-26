@@ -276,12 +276,6 @@ label {
   align-items: center;
   margin-bottom: 15px;
 }
-#boot {
-  position: fixed;
-  inset: 45% 0 auto;
-  text-align: center;
-  z-index: 9;
-}
 [hidden] {
   display: none !important;
 }
@@ -1306,24 +1300,68 @@ body.riding #prediction {
   }
 }
 #boot {
-  background: #061223e6;
-  padding: 22px 24px;
-  left: 50%;
-  right: auto;
-  transform: translateX(-50%);
-  width: min(340px, 90%);
-  border: 1px solid var(--line);
-  border-radius: 17px;
-  line-height: 1.6;
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  padding: 12px;
+  background: radial-gradient(ellipse at 50% 42%, #0a2436, #030812 64%);
+  color: #bbccdf;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
 }
-#boot:before {
+body:has(#boot:not([hidden])) > :not(#boot, #world, script, dialog) {
+  visibility: hidden;
+}
+.startup {
+  order: -2;
+  font-weight: 600;
+  color: white;
+  font-size: 22px;
+  letter-spacing: -0.055em;
+}
+.startup svg {
   display: block;
+  width: min(78px, 23vh);
+  height: auto;
+  margin: 0 auto 7px;
+  filter: drop-shadow(0 3px 19px #3af9ed33);
+}
+.startup span {
+  color: var(--mint);
+}
+.startupActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.startupActions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 9px;
+}
+#boot #retryScene {
+  color: var(--mint);
+}
+#boot::before {
   content: "";
+  order: -1;
   height: 2px;
-  margin-bottom: 15px;
-  background: linear-gradient(90deg, transparent, #60f4d9, transparent) 0%
+  width: min(228px, 75%);
+  background: linear-gradient(90deg, #34606f33, #60f4d9, #34606f33) 0%
     50%/200% 100%;
   animation: current 1.6s ease-in-out infinite alternate;
+}
+#boot:has(#retryScene:not([hidden]))::before {
+  animation: none;
+  background: var(--line);
 }
 @keyframes current {
   from {

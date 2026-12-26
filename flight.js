@@ -69,11 +69,15 @@ const stages = [
   ["Training", 2.65, "#ff94ab"],
   ["Quantization", 10.5, "#ffb986"],
 ];
-const entries = await load().catch((error) => {
+const entries = await load((loaded) => {
   $("#boot").firstChild.textContent =
-    "Could not load the four data files. Reload or ";
+    "Loading stations · " + loaded + " of 256… ";
+}).catch((error) => {
+  $("#boot").firstChild.textContent = "The station library is incomplete. ";
+  $("#retryScene").hidden = false;
   throw error;
 });
+$("#boot").firstChild.textContent = "Starting WebGL… ";
 function createWorld() {
   try {
     return engine($("#world"));

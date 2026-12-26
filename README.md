@@ -72,6 +72,8 @@ Turn on the loop next to **Run** for autoregression. A gold trail connects the s
 
 ### Rendering and recovery
 
+The four catalogs load in parallel with the engine. The startup screen tracks the number of verified stations. An interrupted or incomplete file gets one retry with a fresh response. If a file is still unavailable, choose **Try again** to return to the same link. **Open reference** takes you to the original atlas.
+
 **Auto** uses a lower resolution during sustained slow movement and restores detail when you stop. If the browser reports only a generic device class, the engine prepares compact geometry at startup. It begins at full motion resolution. After repeated slow moving frames, Auto can use the smaller software rendering budget for the rest of the page session. Cinematic restores full rendering detail on either geometry path. The 3D drawing buffer is capped at about 1.61 million pixels on detected software WebGL and 2.7 million on other renderers. **Performance** uses a smaller fixed budget. **Cinematic** allows up to 8.29 million pixels. UI text and picking use the display’s CSS coordinates in all modes. The device ratio is limited to 1.65, with a separate driver limit for the largest texture.
 
 The FPS indicator counts frames submitted after the scene appears. It starts fresh if you switch tabs or WebGL restarts. A long pause while the tab is visible counts toward the rate. On software WebGL, six consecutive moving frames of at least 48 ms can lower the motion resolution. Settling the camera restores detail, and the lights keep moving over the cached view.
@@ -255,6 +257,7 @@ node tests/lookup.cjs
 node tests/contact.cjs
 node tests/restore.cjs
 node tests/flight-path.cjs
+node tests/initial-load.cjs
 node tests/recovery.cjs
 node tests/displays.cjs
 node tests/packets.cjs

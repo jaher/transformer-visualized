@@ -1836,3 +1836,22 @@ The HUD now measures submission intervals after the first image. The test delaye
 | Fold inside | 53.7 | 19.5 | 10976 | 10 |
 
 All 73 local Chromium cases passed, including a field comparison for 256 stations. Firefox and WebKit passed the cross-browser sample. The overview takes one additional blit per frame. Zoom and flight take none. In the standard route desktop zoom dropped from 59.3 to 29.6 FPS. I checked the same two builds in two alternating trials of three batches per route, reversing the tab order for the second trial. Each batch contained 72 frames at 788 px wide. Across the six batches the median moving frame time was 22.75 → 22.11 ms for zoom and 32.07 → 30.97 ms for flight. The faster build changed with the trial order. Both submitted 21,067 triangles for zoom and 20,823 for flight. Motion still falls short of 60 FPS on this software renderer.
+
+## Loading every station before opening the scene
+
+The page requests the four JSON files in parallel with the WebGL script. Each response must carry the expected number of distinct, named entries. A failed or stalled read gets one fresh attempt after 240 ms, with a six-second timeout per request. A missing script or a second failed read exposes a reload button and a link to the reference. The reload keeps the location hash.
+
+The numerical suite tested disconnection, HTTP 502, timeout, invalid JSON, a short list and a duplicate. Each case retried just one request and produced the exact 256 entries in order. A permanently incomplete list failed closed. The browser test delayed the script, observed four early requests and checked that a short attention list triggered one refresh. It then blocked the catalog and script in separate visits, reloaded at 344 px and recovered the Grouped-Query Attention entry. These faults are simulated within the test browser.
+
+I also held the engine request in Chromium and captured the pending screen on a 1360 × 850 desktop and a 344 × 790 phone. The previous page started zero catalog requests while waiting. The new page started all four. After release each page fetched each file once and opened the same Grouped-Query Attention link. This checks request ordering independently of network speed.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 1 | 0 | 30.39 |
+| Desktop zoom | 53.7 | 9.8 | 11487 | 8.62 |
+| Desktop inside | 40.4 | 18.4 | 16938 | 11.29 |
+| Fold overview | 60 | 1 | 0 | 11.56 |
+| Fold zoom | 59 | 10.3 | 10697 | 6.47 |
+| Fold inside | 59 | 19.4 | 11175 | 10.1 |
+
+All 74 local Chromium groups passed. Firefox and WebKit opened the 3D scene and inspected the same model and catalog. Desktop and fold flight measured 40.4/59 FPS, previously 36.9/53.7. The overview ran at 60/60 FPS with one frame copy and one particle draw. The loader changes request order. Frame rates vary with the host. Recovery still requires a working network connection.

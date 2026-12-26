@@ -15,7 +15,11 @@
     </script>
     <title>Transformer Atlas</title>
     <link rel="icon" href="assets/logo.svg" />
-    <link rel="stylesheet" href="flight.css?v=transferFrame1" />
+    <link rel="preload" as="fetch" crossorigin href="data/attention.json" />
+    <link rel="preload" as="fetch" crossorigin href="data/techniques.json" />
+    <link rel="preload" as="fetch" crossorigin href="data/kv-cache.json" />
+    <link rel="preload" as="fetch" crossorigin href="data/architectures.json" />
+    <link rel="stylesheet" href="flight.css?v=fourFiles1" />
   </head>
   <body>
     <canvas
@@ -23,9 +27,36 @@
       tabindex="-1"
       aria-label="Interactive decoder. Drag to orbit, scroll to zoom."
     ></canvas>
-    <div id="boot">
-      Initializing WebGL… <a href="reference.html">Open reference</a>
+    <div id="boot" role="status">
+      Loading the transformer…
+      <div class="startup">
+        <svg viewBox="0 0 80 76" fill="none" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 42 40 26 71 42 71 49 40 65 9 49Z" fill="#0e3258" stroke="#5086c6"/>
+          <path d="M9 42 40 58 71 42 M40 58V65" stroke="#88bdff"/>
+          <path d="M9 31 40 15 71 31 71 38 40 54 9 38Z" fill="#124761" stroke="#80aefe"/>
+          <path d="M9 31 40 47 71 31 M40 47V54" stroke="#7fd3fb"/>
+          <path d="M9 20 40 4 71 20 71 27 40 43 9 27Z" fill="#0d384b" stroke="#56e9d3"/>
+          <path d="M9 20 40 36 71 20 40 4Z" fill="#22566c" stroke="#bafff5"/>
+          <path d="M27 20 40 13 53 20 40 27Z" fill="#68f5dc"/>
+          <path d="M40 36V43" stroke="#bcfff1"/>
+        </svg>
+        Transformer <span>Atlas</span>
+      </div>
+      <div class="startupActions">
+        <button type="button" id="retryScene" hidden>Try again</button>
+        <a href="reference.html">Open reference</a>
+      </div>
     </div>
+    <script>
+      const retryScene = document.getElementById("retryScene");
+      retryScene.onclick = () => location.reload();
+      document.addEventListener("error", (event) => {
+        if (event.target.id !== "machineScript") return;
+        document.getElementById("boot").firstChild.textContent =
+          "The 3D engine could not be downloaded. ";
+        retryScene.hidden = false;
+      }, true);
+    </script>
     <header>
       <a class="brand" href="#overview"
         ><svg viewBox="0 0 32 32">
@@ -322,6 +353,6 @@
       <div id="linkLine"><input id="snapshotUrl" readonly aria-label="View link"><button id="copyView" class="primary">Copy link</button></div>
       <p id="linkStatus" role="status"></p>
     </dialog>
-    <script type="module" src="assets/flight.js?v=transferFrame1"></script>
+    <script id="machineScript" type="module" src="assets/flight.js?v=fourFiles1"></script>
   </body>
 </html>

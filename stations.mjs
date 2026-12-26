@@ -92,18 +92,54 @@ export function stations(data) {
     }),
   );
 }
-export async function load() {
-  const entries = stations(
-    Object.fromEntries(
-      await Promise.all(
-        Object.entries(files).map(async ([key, f]) => {
-          const response = await fetch("./data/" + f + ".json");
-          if (!response.ok) throw Error(f);
-          return [key, await response.json()];
-        }),
-      ),
-    ),
-  );
+
+const sizes = { attention: 120, techniques: 76, cache: 48, architectures: 12 };
+
+// A failed or truncated request affects only that file. A second read
+// bypasses a bad cache entry. No partial bank may reach the pick tables.
+async function catalog(key, name) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const timer = new AbortController();
+    const limit = setTimeout(() => timer.abort(), 6000);
+    try {
+      const response = await fetch("./data/" + name + ".json", {
+        signal: timer.signal,
+        cache: attempt ? "reload" : "default",
+      });
+      if (!response.ok) throw Error(name + " returned HTTP " + response.status);
+      const rows = await response.json();
+      if (
+        !Array.isArray(rows) ||
+        rows.length !== sizes[key] ||
+        rows.some((r) => !r?.name || !(r.slug || r.id)) ||
+        new Set(rows.map((r) => String(r.slug || r.id))).size !== rows.length
+      )
+        throw Error("Incomplete " + name + " catalog");
+      return rows;
+    } catch (error) {
+      if (attempt) throw error;
+    } finally {
+      clearTimeout(limit);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 240));
+  }
+}
+export async function load(report = () => {}) {
+  let loaded = 0,
+    stopped = false;
+  report(0);
+  const tables = await Promise.all(
+    Object.entries(files).map(async ([key, name]) => {
+      const rows = await catalog(key, name);
+      loaded += rows.length;
+      if (!stopped) report(loaded);
+      return [key, rows];
+    }),
+  ).catch((error) => {
+    stopped = true;
+    throw error;
+  });
+  const entries = stations(Object.fromEntries(tables));
   if (entries.length !== 256 || new Set(entries.map((e) => e.id)).size !== 256)
     throw Error("Incomplete atlas");
   return entries;
