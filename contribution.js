@@ -3,7 +3,7 @@ const decimal = (n) => n.toFixed(4);
 const sign = (n) => (n > 0 ? "+" : "") + decimal(n);
 // Split the positive and negative totals around a common zero. Each key
 // is a neuron, scaled to the largest routed term in this output only.
-export function columnView(row, d, m) {
+export function columnView(row, d, m, encoder = false) {
   const { plus, minus, net, peak, terms } = routedColumn(row, d);
   const frac = 50 / Math.max(1e-12, plus, -minus);
   const cells = terms
@@ -56,6 +56,10 @@ export function columnView(row, d, m) {
     (d + 1) +
     " &nbsp; " +
     sign(terms[m]) +
-    "</output><p>Rose rails sum negative terms. Mint rails sum positive ones. Tap either rail to trace its largest term by magnitude.</p></dd>"
+    "</output><p>" +
+    (encoder
+      ? "Select a neuron to trace its routed term. The rose and mint bars show the negative and positive totals. The cylinders show the last source token."
+      : "Rose rails sum negative terms. Mint rails sum positive ones. Tap either rail to trace its largest term by magnitude.") +
+    "</p></dd>"
   );
 }

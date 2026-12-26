@@ -1705,3 +1705,35 @@ The first comparison below focuses on one position dial. The following run uses 
 | Fold inside | 59.7 | 19.5 | 11609 | 10.47 |
 
 All 71 local browser cases passed. The close-up held the same estimated texture allocation at both screen sizes. The usual desktop zoom stayed under the target at 57.1 FPS. Flight recovered from 35.1 to 60 FPS on desktop and from 55.3 to 59.7 on the fold as host load dropped. The two runs differ in contention, so that change does not isolate the effect of lettering. The display still limits legibility for short text viewed from across the machine.
+
+## Following the source expansion
+
+Each of the three encoder banks exposes 32 products, 16 Down outputs and a highlighted path for the strongest contribution. The encoder reuses the cylinder material and keeps all banks in one draw. The checks cover 33,408 activations including 17,041 negative values, and 1,570,176 clearance tests. Chromium checks 18 contact points and 30 contributions, including 16 source tokens with a single decoder token.
+
+A before/after screenshot check also exposed a distance fade that hid the input words in the overview. The display now uses the shorter projected face dimension in CSS pixels so packing other glyphs cannot change the fade. The Chromium check reads the finished frame at all ten tray centers across both sizes. It runs alongside the mask, bleed, color fallback and UV checks.
+
+The first comparison faces an encoder MoE chamber. The decoder measurements follow it.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before, 5 | Desktop detail | 60.3 | 2 | 2 | 30.39 |
+| Before, 5 | Desktop zoom | 57 | 9.3 | 3471 | 8.62 |
+| Before, 5 | Fold detail | 60.2 | 2 | 2 | 11.56 |
+| Before, 5 | Fold zoom | 60.2 | 9.7 | 1663 | 6.47 |
+| After, 5 | Desktop detail | 52 | 2 | 2 | 30.39 |
+| After, 5 | Desktop zoom | 38 | 10.8 | 3997 | 8.62 |
+| After, 5 | Fold detail | 59.6 | 2 | 2 | 11.56 |
+| After, 5 | Fold zoom | 60.1 | 9.8 | 1511 | 6.47 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 30.39 |
+| Desktop zoom | 52 | 9.9 | 11564 | 8.62 |
+| Desktop inside | 25.9 | 18.4 | 16900 | 11.29 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 55.6 | 10.9 | 11442 | 6.47 |
+| Fold inside | 45.4 | 19.5 | 11074 | 10 |
+
+All 72 local Chromium cases passed, including repeat checks of the first 26 cases with the new label shader. The first live encoder link test on the prior release passed on retry. The harness now waits for the canonical address. The desktop encoder zoom measured 38 FPS. The standard flight measured 25.9 and 45.4 FPS. Software rendering under contention remains the main weakness.
+
+In a separate controlled camera comparison, four alternating trials of 72 frames gave median renderer times of 21.59 → 22.53 ms in flight, 32.60 → 34.03 ms with two stacks and 38.96 → 33.17 ms at full length. The last two scenes drew 714 and 416 fewer triangles. Host CPU pressure rose from 8.8% to 56.4% over the experiment. These are rendering times with an instrumented clock and GPU synchronization, separate from the real-time FPS measurements.

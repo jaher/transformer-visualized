@@ -837,9 +837,30 @@ export function engine(canvas) {
       });
       for (let h = 0; h < 4; h++) glow(x + 0.55 + h * 0.72, 1, 0, 5, colors[h]);
     });
+    const chambers = [];
+    if (model.encoder)
+      sourceBank(model, {
+        register: transfers.register,
+        chambers,
+        V,
+        frames,
+        orb,
+        glass,
+        box,
+        led,
+        glow,
+        line,
+        path,
+        plaque,
+        zone,
+        seed,
+        colors,
+      });
+
     machine.add(
       expansion(model, finish, useBatches ? clippers : null, {
         pipes: transfers.pipes,
+        all: chambers,
         V,
         box,
         led,
@@ -865,23 +886,6 @@ export function engine(canvas) {
       zone,
       facadeGlass,
     });
-    if (model.encoder)
-      sourceBank(model, {
-        register: transfers.register,
-        V,
-        frames,
-        orb,
-        glass,
-        box,
-        led,
-        glow,
-        line,
-        path,
-        plaque,
-        zone,
-        seed,
-        colors,
-      });
     visor(box, glass);
     for (const { geo, mat, items } of batches.values()) {
       // On CPU rasterizers a separate tiny instance per LED or beam

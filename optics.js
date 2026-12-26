@@ -227,7 +227,11 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
    p.y+=.11*sin(phase*37.699);
    p.z=-11.+position.z*(2.67+.81*pow(abs(sin(phase*18.84956)),2.));
  }
- else if(path.x==-4.)p.x=-12.579+23.*phase;
+ else if(path.x==-4.){
+    p.x=-12.579+23.*phase;
+    float lane=mod(max(0.,p.x+9.6),7.);
+    p.y-=1.79*clamp(min((lane-3.30)/.097,(5.73-lane)/.121),0.,1.);
+ }
  else if(path.x==0.){p.x=-14.+phase*28.;p.y+=.08*sin(6.28*phase+path.w);}
  else if(path.x==1.){p.x+=.08*sin(phase*3.14159);p.z=mix(position.z,path.y,phase);p.y+=sin(phase*3.14159)*(1.5+abs(path.y-position.z)*.75);}
  else if(path.x==2. || path.x==-9.){p.y+=phase*path.y;}

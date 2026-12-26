@@ -1,3 +1,5 @@
+import { intersectCell } from "./reactor.mjs";
+import { furnaceX, canopy, sourceCells } from "./furnace.mjs";
 import { encoderArc, bridgeArc } from "./exchange.mjs";
 import { Color } from "three";
 
@@ -18,6 +20,7 @@ export function sourceBank(
   model,
   {
     V,
+    chambers,
     frames,
     orb,
     glass,
@@ -135,7 +138,21 @@ export function sourceBank(
     glow(11.3, 7.022, z, 1.091, amber);
     led(10.411, 2.864, z, 0.052, 3.143, 0.193 * depth, amber);
     led(11.3, 1.734, z, 1.78, 0.058, depth * 1.018, amber);
-    led(-1.079, 3.068, z, 23, 0.036, 0.043, teal);
+    // Carry each source lane below the product bank. The upper run
+    // enters the next attention bank after clearing the output cylinders.
+    const route = [V(-12.579, 3.068, z)];
+    for (let l = 0; l < 3; l++) {
+      const x = -9.6 + 7 * l;
+      route.push(
+        V(x + 3.3, 3.068, z),
+        V(x + 3.397, 1.278, z),
+        V(x + 5.609, 1.278, z),
+        V(x + 5.73, 3.068, z),
+      );
+    }
+    route.push(V(10.421, 3.068, z));
+    for (let k = 1; k < route.length; k++)
+      line(route[k - 1], route[k], 0.034, teal);
     for (let j = 0; j < 9; j++)
       seed(0, 3.098, z, -4, 0, 0.119 + 0.006 * j, j % 2 ? teal : ice);
     zone(
@@ -196,21 +213,6 @@ export function sourceBank(
     arch(x + 3.25, ice);
     plaque("ENCODER 0" + (l + 1), teal, x + 2.91, 0.63, -7.56, 3.8, 0.358);
     const last = rows.at(-1);
-    zone(
-      "Encoder",
-      l,
-      x + 4.92,
-      3.25,
-      -11,
-      3.14,
-      4.81,
-      6.32,
-      0,
-      target,
-      "Encoder " + (l + 1) + " · MLP",
-      -1,
-      { query: n - 1, key: best(last.heads[0].weights) },
-    );
     box(x + 1.58, 2.495, -11, 2.666, 0.639, 5.92, ink);
     box(x + 1.58, 2.164, -11, 2.79, 0.136, 6.026, plate);
     led(x + 1.58, 2.064, -11, 2.74, 0.052, 5.92, teal);
@@ -267,30 +269,129 @@ export function sourceBank(
         { query: q, key: best(rows[q].heads[h].weights) },
       );
     }
-    // Each row of chambers carries one expansion neuron. The side lamps
-    // distinguish positive and negative products after the SiLU gate.
-    for (let i = 0; i < 32; i++) {
-      const u = x + 3.765 + (i % 4) * 0.65;
-      const z = -13.463 + Math.floor(i / 4) * 0.701;
-      const value = last.product[i],
-        height = 0.86 + 2.38 * Math.abs(Math.tanh(value * 1.62));
-      const color = value < 0 ? colors[3] : teal;
-      box(u, 1.225, z, 0.589, 0.433, 0.61, frame);
-      box(u, 1.43 + height * 0.5, z, 0.516, height, 0.535, plate);
-      box(u, 1.43 + height, z, 0.557, 0.156, 0.595, ink);
-      led(u, 1.544 + height, z, 0.48, 0.078, 0.519, color);
-      led(
-        u - 0.262,
-        1.398 + height * 0.5,
-        z,
-        0.026,
-        height,
-        0.153,
-        bright(color, 0.59),
-      );
-      led(u, 1.503, z, 0.549, 0.076, 0.564, bright(color, 0.58));
-      seed(u - 0.285, 1.514, z, 2, height, 0.437 + 0.067 * (i % 6), color);
+    // The deck always displays the final source row. Route picks to
+    // the source inspector even when the decoder sequence is shorter.
+    const set = sourceCells(last, l, n - 1);
+    chambers.push(...set);
+    const anchor = furnaceX(l, 2);
+    box(anchor, 1.213, -11, 2.117, 0.426, 5.57, plate);
+    led(anchor, 1.203, -8.206, 2.03, 0.052, 0.039, teal);
+    for (let i = 0; i < 5; i++) {
+      const px = furnaceX(l, i);
+      box(px, 1.475, -11, 0.399, 0.098, 5.25, ink);
+      led(px, 1.449, -11, 0.405, 0.024, 5.28, i === 4 ? amber : teal);
     }
+    for (const c of set) {
+      const {
+        x,
+        y,
+        z,
+        h,
+        w,
+        depth,
+        base,
+        active,
+        strength,
+        key,
+        caption,
+        tint,
+      } = c;
+      zone(
+        "Encoder MLP",
+        l,
+        x,
+        y,
+        z,
+        2 * w,
+        h,
+        2 * depth,
+        0,
+        target,
+        caption,
+        -1,
+        key,
+        (ray) => intersectCell(c, ray),
+      );
+      if (active || strength > 0.28)
+        seed(x - w, base, z, -9, h, 0.29 + strength * 0.16, tint);
+    }
+    const [a, b] = set.filter((c) => c.active);
+    const term =
+      last.product[a.d] *
+      last.downWeights[b.d][a.d] *
+      last.routing[last.expert];
+    const hit = {
+      section: "Encoder MLP",
+      l,
+      head: 0,
+      token: target,
+      key: a.key,
+      caption: "N" + (a.d + 1) + " → C" + (b.d + 1) + " · " + term.toFixed(4),
+    };
+    for (const c of [a, b]) {
+      const gap = canopy - c.tip;
+      led(c.x, c.tip + 0.5 * gap, c.z, 0.048, gap, 0.048, c.tint);
+      led(c.x, canopy, c.z, 0.149, 0.125, 0.135, c.tint);
+      glow(c.x, c.tip, c.z, 1.74, c.tint);
+    }
+    path(
+      (t) =>
+        V(
+          a.x + (b.x - a.x) * t,
+          canopy + 0.78 * t * (1 - t),
+          a.z + (b.z - a.z) * t,
+        ),
+      18,
+      0.036,
+      amber,
+      null,
+      hit,
+    );
+    for (let i = 0; i < 4; i++) {
+      const px = furnaceX(l, i);
+      const p = last.routing[i];
+      if (last.routing.length === 1) {
+        if (i === 1)
+          plaque(
+            "SiLU × Up",
+            teal,
+            anchor - 0.212,
+            1.332,
+            -8.192,
+            1.535,
+            0.183,
+          );
+        continue;
+      }
+      const h = 0.15 + 1.29 * p,
+        y = 1.433 + h * 0.5;
+      const tint = last.expert === i ? amber : "#688aa4";
+      box(px, y, -8.24, 0.36, h, 0.173, ink);
+      led(px, y, -8.143, 0.274, h, 0.027, tint);
+      led(px, y + h * 0.5, -8.24, 0.365, 0.059, 0.176, tint);
+      plaque("E" + (i + 1), tint, px, 1.333, -8.192, 0.394, 0.167);
+      zone(
+        "Encoder MLP",
+        l,
+        px,
+        y,
+        -8.222,
+        0.365,
+        h + 0.061,
+        0.213,
+        0,
+        target,
+        "Expert " +
+          (i + 1) +
+          (last.expert === i ? " · routed" : "") +
+          " · " +
+          (100 * p).toFixed(2) +
+          "%",
+        -1,
+        a.key,
+      );
+    }
+    plaque("↓", amber, furnaceX(l, 4), 1.334, -8.192, 0.32, 0.17);
     const query = model.layers[l].rows.at(-1).cross;
     query.heads.forEach(({ weights }, h) => {
       const xx = x + 0.52 + h * 0.77,

@@ -23,11 +23,12 @@ export function lettering(height = 1024) {
     vertexShader: `
       attribute vec3 ink;
       attribute vec4 tile;
-      varying vec2 point;
+      attribute vec2 localFace;
+      varying vec2 point,face;
       varying vec4 mask;
       varying vec3 pigment;
       void main(){
-        mask=tile;point=uv;pigment=ink;
+        mask=tile;point=uv;face=localFace;pigment=ink;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }
     `,
@@ -35,23 +36,25 @@ export function lettering(height = 1024) {
       uniform sampler2D letters;
       uniform vec2 pixelRatio;
       uniform vec3 base;
-      varying vec2 point;
+      varying vec2 point,face;
       varying vec4 mask;
       varying vec3 pigment;
       void main(){
         vec2 size=vec2(textureSize(letters,0));
         vec2 dx=dFdx(point),dy=dFdy(point);
-        // Measure legibility in CSS pixels. A change in preview resolution
-        // must not switch the light off on a stationary sign.
-        vec2 footprint=(abs(dx)*pixelRatio.x+abs(dy)*pixelRatio.y)*size;
-        float span=max(footprint.x,footprint.y);
-        float fade=1.-smoothstep(.45*mask.w,1.45*mask.w,span);
+        // Fade by the shorter projected edge in CSS pixels. The atlas
+        // changes density as tokens arrive, independently of the camera.
+        vec2 px=dFdx(face)*pixelRatio.x,py=dFdy(face)*pixelRatio.y;
+        vec2 sq=px*px+py*py;
+        float span=sqrt(max(sq.x,sq.y));
+        float fade=1.-smoothstep(.102,.265,span);
         // Bound the filter in texture space to keep neighboring glyphs
         // outside the footprint, even when a grazing ray hits the edge.
         vec2 kernel=(abs(dx)+abs(dy))*size;
         float taper=min(1.,.51*mask.w/max(.001,max(kernel.x,kernel.y)));
         float a=dot(textureGrad(letters,point,dx*taper,dy*taper).rgb,mask.xyz);
-        a*=.50+.5*a;
+        // Small type loses coverage at the next mip. Preserve its stems.
+        a*=mix(.50+.5*a,1.,smoothstep(.025,.119,span));
         gl_FragColor=vec4(mix(base,pigment,a*fade),1.);
       }
     `,
@@ -167,6 +170,7 @@ export function lettering(height = 1024) {
       last = key;
     }
     const uv = [],
+      corners = [],
       tile = [];
     for (let i = 0; i < slots.length; i += 3) {
       const { x, y, width, height, channel, pad } = cards[slots[i]];
@@ -174,12 +178,14 @@ export function lettering(height = 1024) {
         (x + slots[i + 1] * width * 0.5) / canvas.width,
         1 - (y - slots[i + 2] * height * 0.5) / canvas.height,
       );
+      corners.push(slots[i + 1] * 0.5, slots[i + 2] * 0.5);
       tile.push(+(channel === 0), +(channel === 1), +(channel === 2), pad);
     }
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
     g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
     g.setAttribute("tile", new T.Float32BufferAttribute(tile, 4));
+    g.setAttribute("localFace", new T.Float32BufferAttribute(corners, 2));
     g.setAttribute("ink", new T.Float32BufferAttribute(ink, 3));
     const mesh = new T.Mesh(g, material);
     const viewport = new T.Vector4();

@@ -146,6 +146,8 @@ Open [Encoder–decoder](https://jaher.github.io/transformer-visualized/#flight/
 
 Three bridges connect those records to the final target query in each decoder block. Each head has a distinct color. Width and brightness encode the source softmax. The light at each crest marks the strongest source key. Select it, another strand, a source word or a memory tower to inspect the corresponding values. For dense bundles, use the key selector in the close-up.
 
+The encoder's teal cylinders show the 32 gated products and the amber row shows their 16 Down outputs. Select a product to follow its strongest contribution or an output to find its strongest input. **Encoder MLP** lets you compare all 32 terms for any source token, even when the target is shorter.
+
 ### Follow an encoder key
 
 Open [encoder self-attention](https://jaher.github.io/transformer-visualized/#flight/encoder/2) or [cross-attention](https://jaher.github.io/transformer-visualized/#flight/cross/2). Choose a block, head, query and source key. The four controls work on touch screens too. In self-attention, both positions are in the source. In cross-attention, the query comes from the target. Both can read all source positions.
@@ -287,6 +289,7 @@ node tests/position.cjs
 node tests/rotation.cjs
 node tests/dial.cjs
 node tests/atlas.cjs
+node tests/furnace.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

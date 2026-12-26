@@ -366,8 +366,9 @@ function build(previous, full = false) {
               rank: $("#candidate").selectedIndex,
               channel: $("#channel").selectedIndex,
             }
-          : $("#section").value === "Feed-forward"
+          : ["Feed-forward", "Encoder MLP"].includes($("#section").value)
             ? {
+                query: $("#sourceToken").selectedIndex,
                 index: $("#channel").selectedIndex,
                 neuron: $("#neuron").selectedIndex,
               }

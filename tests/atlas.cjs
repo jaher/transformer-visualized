@@ -181,6 +181,69 @@ const assert = require("node:assert/strict");
         );
       }, hash);
     }
+    // Texture coverage alone cannot detect over-aggressive distance fading.
+    // Project each tray and read its final pixels on a normal overview.
+    const { PerspectiveCamera, Vector3 } = require("three");
+    const { overview } = await import("../overview.mjs");
+    const { portZ } = await import("../inlet.mjs");
+    for (const [width, height] of [
+      [1360, 850],
+      [344, 790],
+    ]) {
+      await p.setViewportSize({ width, height });
+      await p.evaluate(async () => {
+        history.replaceState(
+          null,
+          "",
+          "#flight/0?view=1&prompt=The+future+of+intelligence+is",
+        );
+        window.onhashchange();
+        for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame);
+      });
+      const cam = new PerspectiveCamera(42, width / height, 0.09, 180);
+      const { target, offset } = overview(width, height);
+      cam.position.fromArray(target).add(new Vector3(...offset));
+      cam.lookAt(...target);
+      cam.updateMatrixWorld();
+      const trays = Array.from({ length: 5 }, (_, i) => {
+        const p = new Vector3(-13, 0.726, portZ(i, 5)).project(cam);
+        return [
+          Math.round(width * (1 + p.x) * 0.5),
+          Math.round(height * (1 - p.y) * 0.5),
+        ];
+      });
+      const marks = await p.evaluate(
+        async ({ image, trays }) => {
+          const bmp = new Image();
+          bmp.src = "data:image/png;base64," + image;
+          await bmp.decode();
+          const canvas = document.createElement("canvas");
+          canvas.width = innerWidth;
+          canvas.height = innerHeight;
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(bmp, 0, 0);
+          return trays.map(([x, y]) => {
+            const { data } = ctx.getImageData(x - 6, y - 5, 13, 11);
+            let n = 0;
+            for (let j = 0; j < data.length; j += 4)
+              if (
+                data[j + 1] > 184 &&
+                data[j + 2] > 135 &&
+                data[j + 1] > 1.5 * data[j]
+              )
+                n++;
+            return n;
+          });
+        },
+        { image: (await p.screenshot()).toString("base64"), trays },
+      );
+      const total = marks.reduce((a, v) => a + v);
+      assert(
+        Math.min(...marks) >= 6 && total > (width === 344 ? 62 : 110),
+        "Dim input plates at " + width + " px: " + marks,
+      );
+      console.log(width, "visible prompt strokes", marks);
+    }
     const a = await p.evaluate(() => inkStudy);
     assert.deepEqual(errors, []);
     assert.deepEqual(a.problems, []);

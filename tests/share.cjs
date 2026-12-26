@@ -236,6 +236,8 @@ require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
     assert(!(await p.isChecked("#withText")));
     await p.keyboard.press("Escape");
     await jump(q, "flight/encoder");
+    // URL normalization runs on hashchange after the encoder rebuilds.
+    await q.waitForURL((url) => url.hash === "#flight/encoder/2");
     assert(q.url().endsWith("#flight/encoder/2"), q.url());
     for (const [width, height] of [
       [320, 568],

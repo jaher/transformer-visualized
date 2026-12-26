@@ -6,9 +6,8 @@ export function expansion(
   model,
   finish,
   clippers,
-  { pipes, box, led, plaque, zone, glow, path, seed },
+  { all = [], pipes, box, led, plaque, zone, glow, path, seed },
 ) {
-  const all = [];
   for (const [l, { rows }] of model.layers.entries()) {
     const token = rows.length - 1;
     const row = rows[token];

@@ -61,6 +61,9 @@ export function inspect(
   adjustLesson = () => {},
   onLink = () => {},
 ) {
+  const sourceMlp = "Encoder MLP";
+  if (section === sourceMlp && !model.encoder) section = "Feed-forward";
+  const isMlp = (value) => value === "Feed-forward" || value === sourceMlp;
   const sections = [
     "Input",
     "Position",
@@ -72,7 +75,7 @@ export function inspect(
     "Output",
     "Quantization",
     "Training",
-    ...(model.encoder ? ["Encoder", "Cross-attention"] : []),
+    ...(model.encoder ? ["Encoder", sourceMlp, "Cross-attention"] : []),
   ];
   panel(
     "Tensor inspector",
@@ -111,7 +114,11 @@ export function inspect(
     (model.encoder?.tokens || []).map(
       (v, i) => "Source " + (i + 1) + " · " + v,
     ),
-    sourcePosition(section === "Encoder" ? keyIndex?.query : keyIndex?.key),
+    sourcePosition(
+      section === "Encoder" || section === sourceMlp
+        ? keyIndex?.query
+        : keyIndex?.key,
+    ),
   );
   if (["Encoder", "Cross-attention"].includes(section)) keyIndex = -1;
   const candidate = select(
@@ -135,7 +142,7 @@ export function inspect(
   );
   let bit = initial?.bit ?? -1;
   if (section === "Quantization") keyIndex = -1;
-  const ffn = section === "Feed-forward";
+  const ffn = isMlp(section);
   const outputIndex = ffn
     ? (keyIndex?.index ?? (keyIndex >= 32 ? keyIndex - 32 : 0))
     : 0;
@@ -147,7 +154,9 @@ export function inspect(
           (keyIndex >= 0 && keyIndex < 32
             ? keyIndex
             : strongest(
-                model.layers[layer].rows[token],
+                section === sourceMlp
+                  ? model.encoder.layers[layer].rows[source.selectedIndex]
+                  : model.layers[layer].rows[token],
                 keyIndex >= 32 ? outputIndex : -1,
               )))
       : 0,
@@ -178,10 +187,17 @@ export function inspect(
     originKey.hidden = s.value !== "Encoder";
     source.setAttribute(
       "aria-label",
-      s.value === "Encoder" ? "Encoder query" : "Source key",
+      s.value === "Encoder"
+        ? "Encoder query"
+        : s.value === sourceMlp
+          ? "Source token"
+          : "Source key",
     );
-    source.hidden = !["Encoder", "Cross-attention"].includes(s.value);
-    t.disabled = s.value === "Encoder" || l.disabled;
+    source.hidden = !["Encoder", sourceMlp, "Cross-attention"].includes(
+      s.value,
+    );
+    t.hidden = h.hidden = s.value === sourceMlp;
+    t.disabled = s.value === "Encoder" || s.value === sourceMlp || l.disabled;
     h.disabled = ![
       "Attention",
       "Position",
@@ -193,7 +209,7 @@ export function inspect(
       j = h.selectedIndex,
       k = l.selectedIndex;
     scalar.hidden = s.value !== "Quantization";
-    neuron.hidden = s.value !== "Feed-forward";
+    neuron.hidden = !isMlp(s.value);
     channel.hidden =
       neuron.hidden &&
       !["Input", "Normalization", "Residual", "Output"].includes(s.value);
@@ -613,7 +629,12 @@ export function inspect(
           vector("y = r + MLP", row.output, d);
         break;
       }
+      case sourceMlp:
       case "Feed-forward": {
+        const row =
+          s.value === sourceMlp
+            ? model.encoder.layers[k].rows[source.selectedIndex]
+            : rows[i];
         const m = neuron.selectedIndex,
           d = channel.selectedIndex,
           w = row.downWeights[d];
@@ -663,7 +684,7 @@ export function inspect(
           " = " +
           format(row.down[d]) +
           "</dd><dd>One routed term feeds the selected channel. The last line sums all 32 terms with the same route weight. Height scales by the peak magnitude of each bank. A rose ring at the base and cap marks a negative value.</dd>" +
-          columnView(row, d, m) +
+          columnView(row, d, m, s.value === sourceMlp) +
           (row.routing.length > 1
             ? vector(
                 "Router · expert " + (row.expert + 1),
@@ -803,7 +824,7 @@ export function inspect(
         };
       });
     }
-    if (s.value === "Feed-forward") {
+    if (isMlp(s.value)) {
       const cells = () => output.querySelectorAll(".weights32 button");
       cells().forEach(
         (b, id) =>
