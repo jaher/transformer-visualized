@@ -1,7 +1,7 @@
 import { flightPath } from "./flight-path.mjs";
 import { lumens, terminal, terminalRadius } from "./terminals.mjs";
 import { matrixStrips, visibleStars } from "./screen-cull.mjs";
-import { guideFrame } from "./guide-view.mjs";
+import { guideFrame, sideSheet } from "./guide-view.mjs";
 import { mountGates, crossFrame } from "./gate-lamps.mjs";
 import { gateNames, gateX } from "./normalization.mjs";
 import { visor, glassPane } from "./visor.js";
@@ -90,6 +90,7 @@ export function engine(canvas) {
     playbackMix = 0,
     sideMix = 0,
     sideTarget = 0,
+    fittedTokens = 0,
     bothStacks = false,
     framing,
     playing = 0,
@@ -102,13 +103,16 @@ export function engine(canvas) {
       camera.clearViewOffset();
       return;
     }
-    const fold = w <= 760;
-    const nav = w >= 1210 ? 172 : 0;
-    const covered = 400 + w * 0.02;
+    const dock = sideSheet(w, h);
+    const fold = !dock && w <= 760;
+    const nav = w >= 1210 && !dock ? 172 : 0;
+    const covered = (dock || 400) + w * 0.02;
     const open = w - covered - nav;
-    const magnification = fold
-      ? 0.82
-      : Math.max(0.4, Math.min(0.92, open / (w * 0.63)));
+    const magnification = dock
+      ? Math.min(0.87, (open - 14) / Math.min(w * 0.7, h * 1.48))
+      : fold
+        ? 0.82
+        : Math.max(0.4, Math.min(0.92, open / (w * 0.63)));
     const compact = h <= 528 && w >= 450;
     const lift = compact ? Math.min(10, 0.02 * h) : Math.min(54, 0.075 * h);
     const shrink = compact ? 0.044 : h < 760 ? 0.095 : 0.071;
@@ -116,9 +120,12 @@ export function engine(canvas) {
     // their offsets independently so a transition can reverse mid-flight.
     if (
       sideMix > 0 &&
-      (framing?.w !== w || framing.h !== h || framing.dual !== bothStacks)
+      (framing?.w !== w ||
+        framing.h !== h ||
+        framing.dual !== bothStacks ||
+        framing.tokens !== fittedTokens)
     )
-      framing = guideFrame(w, h, bothStacks);
+      framing = guideFrame(w, h, bothStacks, fittedTokens);
     const ordinary = frameMix - sideMix;
     const ratio =
       1 +
@@ -129,7 +136,7 @@ export function engine(canvas) {
       ordinary * (fold ? 0 : (covered - nav) * 0.5) +
       sideMix * (framing?.dx ?? 0);
     const dy =
-      ordinary * (fold ? 0.25 * h : 0) +
+      ordinary * (dock ? -26 : fold ? 0.25 * h : 0) +
       sideMix * (framing?.dy ?? 0) +
       lift * playbackMix;
     camera.setViewOffset(
@@ -147,10 +154,22 @@ export function engine(canvas) {
     instant = false,
     playback = false,
     side = false,
+    tokens = 0,
   ) {
     const space = Number(playback && !open);
-    const target = Number(open && side);
-    if (+open !== desired || space !== playing || sideTarget !== target) {
+    // Retain the same framing while a panel eases closed. A free orbit
+    // or tracking shot can use the standard optical offset instead.
+    const next =
+      tokens && !side && sideSheet(innerWidth, innerHeight) ? tokens : 0;
+    const changed = open && fittedTokens !== next;
+    if (changed) fittedTokens = next;
+    const target = Number(open && (side || next > 0));
+    if (
+      changed ||
+      +open !== desired ||
+      space !== playing ||
+      sideTarget !== target
+    ) {
       sideTarget = target;
       desired = +open;
       playing = space;

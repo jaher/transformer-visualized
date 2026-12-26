@@ -2863,6 +2863,7 @@ body:has(#narrator:not([hidden])) #prediction {
   color: #95fff0;
 }
 #dotTerms {
+  white-space: normal;
   color: #bacde2;
   font:
     13px/1.5 Inter,
@@ -3952,12 +3953,41 @@ footer:has(#scrub:not([hidden])) #scorebar {
     monospace;
 }
 @media (min-width: 480px) and (max-height: 500px) {
-  aside:has(#guide) {
+  body:has(aside:not([hidden])) :is(#hud, footer, nav, #search, .tools) {
+    visibility: hidden;
+  }
+  body:has(aside:not([hidden])) header {
+    width: calc(98% - min(370px, 57%));
+  }
+  body:has(aside:not([hidden])) :is(.brand b, header .tools, header #search) {
+    display: none;
+  }
+  body:has(aside:not([hidden])) aside:not([hidden]) {
     max-height: calc(100dvh - 15px);
     width: min(370px, 57%);
     z-index: 7;
     top: 6px;
     bottom: auto;
+  }
+  aside .row {
+    padding: 6px 12px;
+    gap: 5px;
+  }
+  #guideModes {
+    top: 52px;
+  }
+  #guidePage button {
+    scroll-margin: 110px 0 10px;
+  }
+  aside #heading {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  aside #close {
+    flex: none;
+  }
+  aside #content {
+    padding: 12px 14px;
   }
 }
 

@@ -1784,6 +1784,13 @@ function tick(time) {
       !destinations &&
       !current,
     !!guide,
+    bank >= 0 &&
+      !manualView &&
+      !destinations &&
+      !ride.active() &&
+      !tour.active()
+      ? model.tokens.length
+      : 0,
   );
   world.frame(time, p, encoding ? -11 : 0, trace, receipt);
   const wantCallouts =

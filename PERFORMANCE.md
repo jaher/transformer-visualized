@@ -2500,3 +2500,35 @@ The first and second tables retain the paired repeat and the original sample, re
 | Fold inside | 46.3 | 19.6 | 11871 | 10 |
 
 All 91 Chromium groups passed, along with 256 complete records in the scene and checks in Firefox and WebKit. Desktop and fold flight measured 29.5/46.3 FPS, previously 42.1/58.6. The overview ran at 59.7/60 FPS with one frame copy and one particle draw. In the repeat on a loaded host, flight went from 24.9/38.4 to 25.9/42.6 FPS. A single narrow light can be difficult to target on landscape phones.
+
+## Read beside the machine in short landscape
+
+On screens at least 480 pixels wide and at most 500 pixels high, the reader uses a full-height side panel. The camera keeps the selected station or attention head in the remaining space. Seven layouts covered 1,792 record and center checks and 1,218 points around the attention arcs. The narrowest reading area was 212 pixels. A double scroll allowance had clipped the last button at 480 × 308. The test now opens the bottom of the panel and rotates back to 344 × 790.
+
+The first and second tables retain the paired repeat and the original sample, respectively. For the repeat I ran the previous release and then this build in separate Chromium processes on the same host. Both used the same camera sequence.
+
+| Repeat | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Previous | Desktop overview | 59.9 | 1.0 | 0 | 30.39 |
+| Previous | Desktop zoom | 48.0 | 9.7 | 13833 | 8.62 |
+| Previous | Desktop flight | 60.0 | 18.6 | 19473 | 11.29 |
+| Previous | Fold overview | 59.0 | 1.0 | 0 | 11.56 |
+| Previous | Fold zoom | 55.8 | 10.3 | 12730 | 6.47 |
+| Previous | Fold flight | 60.2 | 19.6 | 12141 | 10.1 |
+| Current | Desktop overview | 56.7 | 1.0 | 0 | 30.39 |
+| Current | Desktop zoom | 45.1 | 9.7 | 13768 | 8.62 |
+| Current | Desktop flight | 36.7 | 18.6 | 19551 | 11.29 |
+| Current | Fold overview | 60.0 | 1.0 | 0 | 11.56 |
+| Current | Fold zoom | 60.0 | 10.2 | 12628 | 6.47 |
+| Current | Fold flight | 46.6 | 19.5 | 11857 | 10.0 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 58.6 | 1 | 0 | 30.39 |
+| Desktop zoom | 52.5 | 9.8 | 13891 | 8.62 |
+| Desktop inside | 51.5 | 18.7 | 19378 | 11.29 |
+| Fold overview | 59.6 | 1 | 0 | 11.56 |
+| Fold zoom | 58.4 | 10.3 | 12705 | 6.47 |
+| Fold inside | 55 | 19.6 | 12342 | 10.26 |
+
+All 92 Chromium groups, 256 records, Firefox and WebKit passed. Desktop and fold flight measured 51.5/55 FPS, previously 29.5/46.3. The overview ran at 58.6/59.6 FPS with one frame copy and one particle draw. The matched repeat gave 60/60.2 then 36.7/46.6 FPS, reversing the change in flight performance. This layout change makes no speed claim. Long entries still scroll in short landscape.

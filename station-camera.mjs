@@ -1,15 +1,21 @@
+import { sideSheet } from "./guide-view.mjs";
 // Frame the bank around the open reading area. On narrow displays, keep
 // the selected station at readable size and let the next cells run offscreen.
 export function stationCamera(entry, width, height) {
   const { point, side, rack } = entry;
-  const phone = width <= 760;
-  const left = phone ? 10 : width >= 1210 ? 190 : 18;
-  const right = phone ? width - 10 : width * 0.98 - 420;
-  const top = phone ? 64 : 96;
-  const bottom = phone ? height * 0.42 : height - (height < 490 ? 110 : 149);
+  const dock = sideSheet(width, height);
+  const phone = !dock && width <= 760;
+  const left = dock || phone ? 10 : width >= 1210 ? 190 : 18;
+  const right = phone ? width - 10 : width * 0.98 - (dock ? dock + 10 : 420);
+  const top = dock || phone ? 64 : 96;
+  const bottom = dock
+    ? height - 10
+    : phone
+      ? height * 0.42
+      : height - (height < 490 ? 110 : 149);
   const pixels = height / (2 * Math.tan((21 * Math.PI) / 180));
   const surface = point[2] + side * 0.19;
-  const fixed = phone || right - left < 468 || bottom - top < 290;
+  const fixed = !!dock || phone || right - left < 468 || bottom - top < 290;
   const center = fixed ? point : rack.center;
   const extent = Math.min(
     (right - left) / (0.38 * rack.cols + 0.28),

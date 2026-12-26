@@ -100,6 +100,8 @@ A colored diamond marks a catalog entry. Select it or use **Search atlas** to ap
 
 Use ↑ or ↓ to move through search results and Enter to open one. Exact names, slugs and aliases rank first. Select a tag to search across all districts. **Related stations** links variants of the same method across collections, then other entries with a shared source, tags or family. **Fly to** opens the component for this bank. Use the browser’s Back command to return from that flight. When available, **Try** also changes the model. Expand **Original record** for the unchanged stored fields.
 
+On a short landscape screen, the article or tensor opens beside the machine. Scroll the panel independently and close it to regain the full camera area.
+
 ### Inspect an embedding
 
 Open [Embedding](https://jaher.github.io/transformer-visualized/#flight/1) to lift one column per input token. Each extended bar encodes a signed component of the 16-value embedding. Mint means positive and rose means negative. Select a bar or choose the token and channel below it. The highlighted line connects the selected value to the calculation at the entrance. **E** is the embedding, **P** is the positional offset and **IN** is their sum. Sinusoidal mode adds the offset. RoPE rotates queries and keys during attention, so P is zero.
@@ -359,6 +361,7 @@ node tests/terminals.cjs
 node tests/takeoff.cjs
 node tests/surfaces.cjs
 node tests/probe.cjs
+node tests/dock.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
