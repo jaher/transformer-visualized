@@ -26,6 +26,8 @@ When you switch districts, the camera takes a level turn around the stack. You c
 
 In portrait orientation the overview looks along the token lanes from the entrance. The nearest cartridges hold your prompt. The gold output towers mark the far end. Use **Home** to return to the overview after turning your device.
 
+On small screens, hold an icon on the district strip and slide to see each district’s name and number of entries at the top. Lift to fly there or move off the strip before lifting to cancel. A single tap also works.
+
 ### Give the machine the whole screen
 
 Press **H**, select **Hide controls** in the header or use **View/Select** on a gamepad. The upper-right buttons still let you start a flight, pause playback or restore the interface. Tour captions stay on screen. **F** toggles fullscreen when the browser supports it. **Escape** or gamepad **B** restores the controls. Opening a record or inspecting a tensor brings back the interface automatically.
@@ -260,6 +262,7 @@ node tests/contact.cjs
 node tests/restore.cjs
 node tests/flight-path.cjs
 node tests/initial-load.cjs
+node tests/rail.cjs
 node tests/recovery.cjs
 node tests/displays.cjs
 node tests/packets.cjs

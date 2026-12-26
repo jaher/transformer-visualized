@@ -1,3 +1,4 @@
+import { districtRail } from "./district-rail.js";
 import { dialView } from "./dial.mjs";
 import { inlet } from "./inlet.mjs";
 import { outputControls } from "./output-controls.js";
@@ -926,9 +927,7 @@ function go(i, instant = false, position = null, offset = null, view = null) {
         ? "Encoder–decoder"
         : "Decoder stack";
   updateMeta();
-  $("#map")
-    .querySelectorAll("button")
-    .forEach((b, j) => b.classList.toggle("active", i === j));
+  rail.select(i);
   position ??= V(
     x,
     i === 5 ? -2 : i >= 9 ? -3.6 : i === 4 ? 5.43 : i === 8 ? 1 : -0.25,
@@ -944,15 +943,7 @@ function go(i, instant = false, position = null, offset = null, view = null) {
   }
   world.fly(position, offset, instant);
 }
-stages.forEach(([name, x, c], i) => {
-  const b = document.createElement("button");
-  b.style.setProperty("--c", c);
-  b.innerHTML = "<span>" + name + "</span>";
-  b.title = name;
-  b.setAttribute("aria-label", name);
-  b.onclick = () => navigate(i);
-  $("#map").append(b);
-});
+const rail = districtRail($("#map"), $("#hud"), stages, entries, navigate);
 function zoom(f) {
   freeCamera();
   finishRide();

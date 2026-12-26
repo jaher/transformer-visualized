@@ -1876,3 +1876,20 @@ A second sweep used copies of the actual overview markup and the camera and labe
 | Fold inside | 59 | 19.4 | 11602 | 10.47 |
 
 All 74 Chromium groups passed on the revised view, including the 414 × 392 Inspect target in the embedding and position views. Firefox and WebKit passed on desktop and fold layouts. Desktop and fold flight measured 55.2/59 FPS, previously 40.4/59. The overview ran at 60.2/60 FPS with one frame copy and one particle draw. The projection tests use composed home views. A free camera can still fly behind a control.
+
+## Exploring the district strip by touch
+
+The eleven icons identify the components on compact screens. A press on the strip temporarily uses the title area to show a district and the count drawn from its actual stations. Selection changes only on release. The preview uses the existing camera and adds no WebGL textures or draws.
+
+Chromium checked all 55 title and count pairs across 280 × 620, 320 × 568, 344 × 790, 812 × 375 and 760 × 980. The test includes a slide, cancellation, leaving the strip, a tap, keyboard activation and the desktop mouse path. The same 65 overview layouts retained clearance for all stations and the sampled outer corners.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 1 | 0 | 30.39 |
+| Desktop zoom | 59.7 | 9.7 | 11213 | 8.62 |
+| Desktop inside | 56.8 | 18.4 | 17101 | 11.29 |
+| Fold overview | 60.3 | 1 | 0 | 11.56 |
+| Fold zoom | 60 | 10.2 | 10219 | 6.47 |
+| Fold inside | 60 | 19.5 | 11617 | 10.47 |
+
+All 75 Chromium groups passed. Firefox and WebKit loaded all 256 links and passed the desktop and fold checks. Desktop and fold flight measured 56.8/60 FPS, previously 55.2/59. The overview ran at 60/60.3 FPS with one frame copy and one particle draw. The compact strip uses smaller targets than the wide layout. Sliding across the strip gives a larger area for correcting a tap before release.
