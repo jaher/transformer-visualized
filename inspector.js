@@ -1,3 +1,4 @@
+import { columnView } from "./contribution.js";
 import { link } from "./links.mjs";
 import { trainingControls, trainingRecord } from "./coach.js";
 import { read, precisionTrace, unpackFP8 } from "./cache.mjs";
@@ -648,6 +649,7 @@ export function inspect(
           " = " +
           format(row.down[d]) +
           "</dd><dd>One routed term feeds the selected channel. The last line sums all 32 terms with the same route weight. Height scales by the peak magnitude of each bank. A rose ring at the base and cap marks a negative value.</dd>" +
+          columnView(row, d, m) +
           (row.routing.length > 1
             ? vector(
                 "Router · expert " + (row.expert + 1),
@@ -714,6 +716,21 @@ export function inspect(
     else trace();
     const output = document.getElementById("data");
     output.innerHTML = html;
+    if (s.value === "Feed-forward") {
+      const cells = () => output.querySelectorAll(".weights32 button");
+      cells().forEach(
+        (b, id) =>
+          (b.onclick = () => {
+            const panel = output.closest("aside");
+            const top = b.getBoundingClientRect().top;
+            neuron.selectedIndex = id;
+            draw();
+            const key = cells()[id];
+            panel.scrollTop += key.getBoundingClientRect().top - top;
+            key.focus({ preventScroll: true });
+          }),
+      );
+    }
     if (s.value === "Training") {
       trainingControls(
         document.getElementById("trainingControls"),

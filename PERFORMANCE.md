@@ -1411,3 +1411,33 @@ The extra comparison below opens block two in MoE mode with the five-token defau
 | Fold inside | 60 | 19.3 | 12461 | 10.47 |
 
 The 60 local browser scripts passed, including all 256 records. Inside the decoder, Chromium reached 59.8/60 FPS on desktop/fold, using a 638 × 399 preview on desktop. MoE zoom submitted about 21% fewer triangles on desktop and 17% fewer on the fold. It added roughly half a draw per frame and desktop MoE zoom slowed from 56.7 to 55 FPS. Short cells can still be hidden when looking along the bank. Their values remain accessible through the channel and neuron selectors.
+
+## Signed contributions to the Down projection
+
+For each of the 16 outputs, two rails show the positive and negative totals. The model still computes the dot product in neuron order, then multiplies it by the selected route probability. The visual split groups the signed terms after weighting, so floating-point rounding can affect the final few bits. The displayed net uses the actual model output.
+
+The numeric checks compare 245,760 routed terms, 15,360 signed rails and 7,680 output sums. The browser test opens 12 rails, verifies the largest positive or negative term, checks 210 terms and totals and changes the selected neuron 18 times. It checks the resulting scroll position and focus inside the inspector. The additional profile repeats the five-token MoE view in block two.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before, 5 | Desktop detail | 60 | 3 | 2 | 33.06 |
+| Before, 5 | Desktop zoom | 55 | 12.9 | 13063 | 11.29 |
+| Before, 5 | Fold detail | 60.2 | 3 | 2 | 14.23 |
+| Before, 5 | Fold zoom | 60 | 13.3 | 10497 | 9.13 |
+| After, 5 | Desktop detail | 49.7 | 3 | 2 | 33.06 |
+| After, 5 | Desktop zoom | 18.2 | 14.3 | 15657 | 11.29 |
+| After, 5 | Fold detail | 59.9 | 3 | 2 | 14.23 |
+| After, 5 | Fold zoom | 59.9 | 13.3 | 11051 | 9.13 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 30.39 |
+| Desktop zoom | 54.2 | 9.9 | 11542 | 8.62 |
+| Desktop inside | 38.8 | 18.3 | 17691 | 11.29 |
+| Fold overview | 59.9 | 2 | 2 | 11.56 |
+| Fold zoom | 59.9 | 10.3 | 10632 | 6.47 |
+| Fold inside | 54.2 | 19.3 | 11802 | 10 |
+
+All 61 local Chromium scripts passed, including 256 records. Desktop zoom in the MoE chamber fell to 18.2 FPS in the first run. The inside flight fell to 38.8/54.2 FPS on desktop/fold. The host had about 30 runnable or blocked tasks on a one-minute average with 20 logical CPUs. Neither the desktop nor the fold met the flight target in this sample.
+
+To separate run variability from the cost of the new lights, I alternated builds in a single browser, reversing the order between trials. Each trial opened the scene directly and measured 3.1 seconds on a real browser clock. These runs skip the earlier visit to Attention and use fewer textures. Two interior flights per version gave 25.8 and 56.1 FPS before, 45.9 and 41.9 after. Both used 18.3 draws and 8.63 MiB. Four MoE zoom trials per version moved from 53.8 to 51.1 median FPS, 12.95 to 13.55 draws and 13,165 to 14,620 triangles at the same 11.04 MiB. The slowest frame with the rails took 300 ms. The extra geometry is a cost in close view. The different results across trials leave the exact timing effect uncertain.

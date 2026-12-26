@@ -1,3 +1,4 @@
+import { levelRails } from "./contribution.mjs";
 import { chamberCells, banks } from "./reactor.mjs";
 import * as T from "three";
 import { strongest } from "./decoder.mjs";
@@ -74,6 +75,31 @@ export function chamber(
         );
     }
   });
+  for (const rail of levelRails(row, 1.5 * 1.71)) {
+    const { channel, neuron, x, y, z, h, sum, side } = rail;
+    const tint = side > 0 ? teal : "#ff4777";
+    const key = { neuron, index: channel };
+    const caption =
+      (side > 0 ? "Positive" : "Negative") +
+      " · C" +
+      (channel + 1) +
+      " · " +
+      sum.toFixed(4) +
+      " · N" +
+      (neuron + 1);
+    box(x, y, z, 0.116, h, 0.177, iron);
+    box(x, y, z, 0.075, h, 0.19, new T.Color(tint).multiplyScalar(0.66), true);
+    box(x, y + h * 0.5, z, 0.142, 0.045, 0.211, tint, true);
+    hit(
+      x,
+      y,
+      0.143,
+      h + 0.05,
+      { section: "Feed-forward", l, head: 0, token, key, caption },
+      z,
+      0.213,
+    );
+  }
   const level = 3.97;
   // A pair of illuminated service rails ties the lift to the block.
   // Keep them below the deck and away from the active router.

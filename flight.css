@@ -3099,3 +3099,117 @@ body.clear
     transition: none;
   }
 }
+#summation {
+  scroll-margin-top: 112px;
+  --gain: #69edd1;
+  --loss: #ff7fa4;
+  font-variant-numeric: tabular-nums;
+}
+#summation .balance {
+  position: relative;
+  height: 14px;
+  background: #070f21;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+#summation .balance::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  top: -3px;
+  bottom: -3px;
+  background: #c8d8ed;
+}
+#summation .balance i {
+  position: absolute;
+  inset: 2px auto 2px 50%;
+  background: var(--gain);
+  border-radius: 2px;
+}
+#summation .balance i:first-child {
+  right: 50%;
+  left: auto;
+  background: var(--loss);
+}
+.balanceValues {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 6px 0 10px;
+  font:
+    12px ui-monospace,
+    monospace;
+}
+.balanceValues span:first-child {
+  color: var(--loss);
+}
+.balanceValues span:last-child {
+  color: var(--gain);
+}
+.weights32 {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 3px;
+}
+.weights32 button {
+  scroll-margin-top: 82px;
+  --ink: var(--gain);
+  display: grid;
+  grid-template-rows: 28px 16px;
+  justify-items: center;
+  gap: 0;
+  position: relative;
+  padding: 3px 0;
+  height: 51px;
+  border-radius: 6px;
+  background: #0b172a;
+  line-height: 1;
+  font-size: 11px;
+  color: #cddcf6;
+}
+.weights32 button:before {
+  content: "";
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  top: 17px;
+  height: 1px;
+  background: #7394cb6b;
+}
+.weights32 i {
+  width: 53%;
+  margin-top: 2px;
+  height: 13px;
+  background: var(--ink);
+  transform-origin: center bottom;
+  transform: scaleY(var(--column));
+  border-radius: 2px 2px 0 0;
+  align-self: start;
+}
+.weights32 .negative {
+  --ink: var(--loss);
+}
+.weights32 .negative i {
+  transform: scaleY(calc(-1 * var(--column)));
+}
+.weights32 button:hover,
+.weights32 button[aria-pressed="true"] {
+  background: #264160;
+  color: white;
+  border-color: var(--ink);
+}
+#summation output {
+  display: block;
+  text-align: center;
+  font:
+    13px ui-monospace,
+    monospace;
+  color: white;
+  margin: 9px auto;
+}
+#summation p {
+  font-size: 13px;
+  color: #a8bedc;
+  line-height: 1.5;
+}

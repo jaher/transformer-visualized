@@ -106,6 +106,8 @@ During a forward pass, each block lights its cells in order. In MoE, a gold path
 
 At [Feed-forward](https://jaher.github.io/transformer-visualized/#flight/7/2), choose **SwiGLU** or **MoE**. The raised platform shows 112 cylinders above the block. Tap any of the 32 Gate, Up or Product cylinders to follow a neuron. Tap one of the 16 Down cylinders to choose an output. Each overhead junction also opens its scalar, even if another cylinder hides the cap from this angle. A rose rim and base mark a negative value. Each bank scales height to its own peak magnitude. In MoE mode the highest router probability selects one of four experts. That expert’s output is multiplied by its router probability before the residual addition.
 
+Beside each orange Down cylinder, the mint rail sums the positive contributions and the rose rail sums the negative contributions. The rails share a scale across the 16 outputs. Tap a rail to follow the largest term of that sign. In the inspector, select any of the 32 numbered bars to trace the neuron back to Gate and Up. Those bars use the largest absolute term for the selected output as their scale. **Net** is the routed update before adding it to the residual stream.
+
 ### Read an attention edge
 
 Select **Attention** to raise that block’s four heads. Choose H1 through H4 to follow one head, or All to compare. Wider, brighter ribbons carry more probability. A pulse moves from each contributing value toward its query. Point at a ribbon to see the two tokens and weight, then click it to select the same pair in the inspector. In the matrix, rows are queries and columns are keys. Rose cells have zero probability. Select a cell to inspect its dot product, scaling, mask and weighted value. Changing the block in this view also moves the camera.
@@ -254,6 +256,7 @@ node tests/gating.cjs
 node tests/engines.cjs
 node tests/focus.cjs
 node tests/chamber-cells.cjs
+node tests/contribution.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
