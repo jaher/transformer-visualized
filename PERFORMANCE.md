@@ -1364,3 +1364,20 @@ The results below use the same Chromium route as the preceding release.
 | Fold inside | 60 | 19.3 | 12442 | 10.47 |
 
 The 58 Chromium scripts passed, including all 256 records. Chromium held 58.5/60 FPS inside the machine on desktop/fold. Its desktop zoom and Firefox’s desktop ride both ran slower in this sample. WebKit’s desktop ride improved from 25.7 to 32.9 FPS, still well below 60 FPS. A separate WebKit page clearing a single empty WebGL canvas at 591 × 369 and displaying it at 1360 × 850 sustained 60 FPS. The remaining cost needs a comparison that includes the overlaid controls and the draw workload.
+
+## A clear view for flights and tours
+
+The presentation controls leave the camera, model and playback clock in place. The browser script checks the header at 45 sizes, enters and leaves fullscreen when available, freezes a running flight and compares the playhead after restoring the controls. It uses a simulated gamepad, opens the map, switches to a 344-pixel touch viewport, steps through a captioned tour and opens the inspector. The normal profile keeps the complete interface visible for comparison with prior releases.
+
+In a separate 1360 × 850 WebKit wheel test, I alternated the interface and clear view, then ran the same comparison with WebGL draws temporarily replaced by a clear. Each of eight 2.45 s windows followed a 400 ms settling interval. WebKit used a 788-pixel drawing buffer throughout. With the controls visible the two normal runs reached 38.7 and 37.9 FPS. Clear view reached 52.8 and 51.8 FPS. Clearing the buffer without drawing geometry reached 60 FPS in all four windows. These runs submitted different average draw counts (10.1–10.2 versus 9.1–9.2) and the zoom phase varied. They suggest testing moving labels and compositing independently before attributing the difference to individual elements.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 30.39 |
+| Desktop zoom | 55.1 | 9.7 | 11233 | 8.62 |
+| Desktop inside | 59.4 | 18.3 | 18556 | 12.62 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 59.9 | 10.3 | 10627 | 6.47 |
+| Fold inside | 59.4 | 19.3 | 12064 | 10.13 |
+
+All 59 Chromium scripts passed, including all 256 records. Desktop and fold flights reached 59.4 FPS. Adaptive desktop resolution stayed at 788 × 492 in this run, up from 591 × 369. Desktop zoom fell from 57 to 55.1 FPS. Fullscreen availability depends on the browser and embedding permissions. Fold and controller inputs were simulated.

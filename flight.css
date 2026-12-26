@@ -3009,3 +3009,93 @@ body:has(#narrator:not([hidden])) #prediction {
     max-width: calc(100% - 96px);
   }
 }
+
+#clearView {
+  width: 40px;
+  padding: 0;
+  flex-shrink: 0;
+}
+@media (max-width: 760px), (max-height: 680px) {
+  #clearView {
+    width: 36px;
+  }
+}
+@media (max-width: 381px) {
+  header {
+    gap: 6px;
+  }
+  .brand {
+    gap: 3px;
+  }
+}
+@media (max-width: 342px) {
+  .brand {
+    font-size: 0;
+    gap: 1px;
+  }
+  .brand b {
+    display: inline;
+    font-size: 17px;
+  }
+}
+body:has(aside:not([hidden])) #clearView {
+  visibility: hidden;
+}
+#world:focus-visible {
+  outline: 1px solid #63f4dc5c;
+  outline-offset: -1px;
+}
+body.clear
+  :is(
+    header,
+    #hud,
+    nav,
+    #camera,
+    #mini,
+    #labels,
+    #twins,
+    #prediction,
+    footer,
+    #tip
+  ) {
+  display: none !important;
+}
+#focusTray {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  display: flex;
+  gap: 3px;
+  background: #040b1bd6;
+  border: 1px solid var(--line);
+  padding: 3px;
+  border-radius: 14px;
+  opacity: 0.48;
+  transition: opacity 0.23s;
+}
+#focusTray:hover,
+#focusTray:focus-within {
+  opacity: 1;
+}
+#focusTray button {
+  padding: 0;
+  width: 37px;
+  height: 37px;
+  background: transparent;
+  border-color: transparent;
+}
+#focusTray button:hover,
+#focusTray button.on,
+#focusTray button[aria-pressed="true"] {
+  background: #24416d;
+  color: var(--mint);
+}
+#playView:not(.resume) path + path,
+#playView.resume path:first-child {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #focusTray {
+    transition: none;
+  }
+}

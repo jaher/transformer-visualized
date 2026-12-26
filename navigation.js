@@ -140,7 +140,8 @@ export function navigation(world, actions) {
     if (pad) {
       const held = pad.buttons.map((x) => x.pressed);
       const once = (i) => held[i] && !buttons[i];
-      if (once(2)) actions.map();
+      if (once(8)) actions.focus();
+      else if (once(2)) actions.map();
       else if (once(9)) actions.home();
       else if (actions.board()) actions.board().pad(once);
       else if (!panel.hidden && panel.querySelector("#matches")) {

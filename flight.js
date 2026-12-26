@@ -1,3 +1,4 @@
+import { focusView } from "./focus.js";
 import { transport } from "./transport.js";
 import { bankStatus } from "./cache-flow.mjs";
 import { hints } from "./hints.js";
@@ -85,6 +86,10 @@ const cfg = { ...defaults },
   prompt = $("#prompt");
 const inputBar = composer(prompt);
 const ride = tracking(world);
+const focus = focusView({
+  flight: beginRide,
+  pause: () => (tour.active() ? tour.pause() : start !== null && hold()),
+});
 let duration = 8000,
   pausedAt = null,
   quality = "Auto",
@@ -882,6 +887,7 @@ function showMap() {
 }
 $("#crumb").onclick = showMap;
 function panel(title, html, preserveRide = false, preserveTour = false) {
+  focus.toggle(false);
   dismissMap();
   signal = null;
   world.selectChannel();
@@ -927,7 +933,7 @@ $("#minus").onclick = () => zoom(1.3);
 $("#help").onclick = () =>
   panel(
     "Flight controls",
-    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the colored timeline to inspect a stage. The arrows step by operation. Set a playback speed between 0.1× and 2×. Select a moving token or Values to freeze the current vector. Use brackets to step through the math. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>M opens the flight map. Use arrows to choose a destination or its records. Brackets select the block. Gamepad X opens the map. Select with the D-pad and A.</p><p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Select Compare weights at Output to switch between initial and trained predictions. Select Sampled to explore the random draw.</p><p>Toy decoder · 16 channels · 16-token context · word and punctuation tokens.</p>",
+    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the colored timeline to inspect a stage. The arrows step by operation. Set a playback speed between 0.1× and 2×. Select a moving token or Values to freeze the current vector. Use brackets to step through the math. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>M opens the flight map. Use arrows to choose a destination or its records. Brackets select the block. Gamepad X opens the map. Select with the D-pad and A.</p><p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close.</p><p>H hides the controls. Press H again or use the corner button to bring them back. In this view F toggles fullscreen on supported browsers. On a gamepad use View or Select.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Select Compare weights at Output to switch between initial and trained predictions. Select Sampled to explore the random draw.</p><p>Toy decoder · 16 channels · 16-token context · word and punctuation tokens.</p>",
   );
 function refreshComparison() {
   const other = tutor.attach(
@@ -1232,7 +1238,8 @@ function jump(x, z, lane) {
 const move = navigation(world, {
   home: () => navigate(0),
   inspect: () => $("#inspect").click(),
-  close: dismissPanel,
+  close: () => (focus.active() ? focus.toggle(false) : dismissPanel()),
+  focus: () => focus.toggle(),
   tour: () => $("#tour").click(),
   step: stepStage,
   map: showMap,
@@ -1385,11 +1392,17 @@ function tick(time) {
         scrubber.value = step;
     }
   }
+  focus.status(
+    start !== null || tour.active(),
+    tour.active() ? tour.paused() : pausedAt !== null,
+    ride.active(),
+  );
   world.compose(
     !$("aside").hidden && !current && !tour.reading(),
     time,
     false,
     start !== null &&
+      !focus.active() &&
       !ride.active() &&
       !manualView &&
       !destinations &&
@@ -1397,6 +1410,7 @@ function tick(time) {
   );
   world.frame(time, p, encoding ? -11 : 0, trace, receipt);
   const wantCallouts =
+    !focus.active() &&
     !current &&
     (!receipt || receipt.elapsed > 3700) &&
     !tour.active() &&
@@ -1826,7 +1840,7 @@ canvas.onpointerleave = () => {
   world.highlight(current);
 };
 window.addEventListener("keydown", (e) => {
-  if ($("#snapshot").open) return;
+  if ($("#snapshot").open || focus.key(e)) return;
   if (e.key === "Escape") {
     if (tour.reading()) {
       tour.back();

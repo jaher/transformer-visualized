@@ -15,11 +15,12 @@
     </script>
     <title>Transformer Atlas</title>
     <link rel="icon" href="assets/logo.svg" />
-    <link rel="stylesheet" href="flight.css?v=motionGate1" />
+    <link rel="stylesheet" href="flight.css?v=focus1" />
   </head>
   <body>
     <canvas
       id="world"
+      tabindex="-1"
       aria-label="Interactive decoder. Drag to orbit, scroll to zoom."
     ></canvas>
     <div id="boot">
@@ -37,6 +38,9 @@
         <i data-icon="search"></i><span>Search atlas</span><kbd>/</kbd>
       </button>
       <div class="tools">
+        <button id="clearView" aria-label="Hide controls" title="Hide controls · H">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="2"/></svg>
+        </button>
         <button id="settings" aria-label="Model settings">
           <i data-icon="settings"></i><span>Model</span></button
         ><a href="reference.html" class="button" title="Reference library"
@@ -78,6 +82,20 @@
       ><button id="plus" aria-label="Zoom in">+</button
       ><button id="minus" aria-label="Zoom out">−</button
       ><button id="share" aria-label="Share view" title="Share view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.7 14.3l4.6-4.6M13.5 14l-4 4a4.25 4.25 0 0 1-6-6l3.75-3.75M10.5 10l4-4a4.25 4.25 0 1 1 6 6l-3.75 3.75"/></svg></button><button id="help" aria-label="Controls">?</button>
+    </div>
+    <div id="focusTray" role="group" aria-label="View controls" hidden>
+      <button id="flyView" title="Fly through" aria-label="Fly through">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 18-7-7 18-3-8zM11 13 21 3"/></svg>
+      </button>
+      <button id="playView" title="Pause playback" aria-label="Pause playback" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/><path d="M6 4v16l13-8z"/></svg>
+      </button>
+      <button id="fillScreen" title="Fullscreen" aria-label="Fullscreen" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h7v7M4 13v7h7M20 4l-6 6m-4 4-6 6"/></svg>
+      </button>
+      <button id="showControls" title="Show controls · H" aria-label="Show controls">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v5H3m18 0h-5V3M3 16h5v5m8 0v-5h5"/></svg>
+      </button>
     </div>
     <div id="labels"></div>
     <div id="twins" hidden>
@@ -295,6 +313,6 @@
       <div id="linkLine"><input id="snapshotUrl" readonly aria-label="View link"><button id="copyView" class="primary">Copy link</button></div>
       <p id="linkStatus" role="status"></p>
     </dialog>
-    <script type="module" src="assets/flight.js?v=motionGate1"></script>
+    <script type="module" src="assets/flight.js?v=focus1"></script>
   </body>
 </html>

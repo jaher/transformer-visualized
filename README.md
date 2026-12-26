@@ -12,6 +12,7 @@ Drag to orbit. Pinch or scroll to zoom. Right-drag or use two fingers to pan. Us
 | Arrows | Orbit |
 | [ and ] | Previous and next district or tour stop |
 | Home, Escape | Reset camera, close a panel or tour |
+| H, F | Hide or restore controls, toggle fullscreen in the clear view |
 | M | Open or close the flight map |
 | R, Space | Start a tracking shot, pause or resume playback |
 | /, I, T | Search, inspect tensors, start or end a tour |
@@ -20,6 +21,10 @@ Drag to orbit. Pinch or scroll to zoom. Right-drag or use two fingers to pan. Us
 Click the prompt to edit multiple lines. Use **Shift+Enter** for a line break, **Enter** to run, or **Escape** to fold the editor without running. On narrow screens the flight and loop buttons move above the prompt. When the editor closes, it shows the end of the text. The model reads the last 16 tokens.
 
 After you pause typing for 220 ms, the model updates the scene and inspector. Run plays the forward pass. **Fly through** follows a camera path along the token lanes. Drag in the scene to take back control or scrub the playback bar to hold a stage. Select **Model → Rendering** to override adaptive resolution with Performance or Cinematic mode. The loop button feeds each sample back. Tour captions use the current prompt and weights. Optional narration uses the browser's speech synthesis service when available.
+
+### Give the machine the whole screen
+
+Press **H**, select **Hide controls** in the header or use **View/Select** on a gamepad. The upper-right buttons still let you start a flight, pause playback or restore the interface. Tour captions stay on screen. **F** toggles fullscreen when the browser supports it. **Escape** or gamepad **B** restores the controls. Opening a record or inspecting a tensor brings back the interface automatically.
 
 ### Take a narrated tour
 
@@ -247,6 +252,7 @@ node tests/expansion.cjs
 node tests/pressure.cjs
 node tests/gating.cjs
 node tests/engines.cjs
+node tests/focus.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

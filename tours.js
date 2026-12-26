@@ -173,6 +173,7 @@ export function director({
   return {
     end,
     pause,
+    paused: () => paused,
     active: () => plan.length > 0,
     reading: () => !!reader,
     inspect,
