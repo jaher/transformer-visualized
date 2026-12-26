@@ -2690,3 +2690,99 @@ body:has(#narrator:not([hidden])) #prediction {
     margin-right: 6px;
   }
 }
+
+#roles {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+#roles button {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+}
+#roles [aria-pressed="true"] {
+  border-color: #56c8b7;
+  background: #154341;
+  color: #95fff0;
+}
+#dotTerms {
+  color: #bacde2;
+  font:
+    13px/1.5 Inter,
+    sans-serif;
+}
+#dotTerms summary {
+  color: var(--mint);
+  padding: 9px 0;
+  cursor: pointer;
+}
+.dotMath p {
+  margin: 3px 0 8px;
+  overflow-wrap: anywhere;
+}
+#dotTerms table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font: 11px/1.4 monospace;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#dotTerms th:first-child {
+  width: 23px;
+}
+#dotTerms td,
+#dotTerms th {
+  border-bottom: 1px solid #213353;
+  padding: 5px 1px;
+  overflow-wrap: anywhere;
+}
+#dotTerms td:last-child {
+  color: #b3f7ff;
+}
+#dotTerms summary {
+  scroll-margin-top: 71px;
+}
+#dotTerms td:last-child {
+  padding: 1px;
+}
+#dotTerms button {
+  font: inherit;
+  min-height: 29px;
+  height: auto;
+  justify-content: flex-end;
+  width: 100%;
+  padding: 4px 1px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: linear-gradient(
+    to right,
+    var(--ink) var(--bar),
+    transparent var(--bar)
+  );
+  scroll-margin-block: 85px;
+}
+#dotTerms button:is(:hover, [aria-pressed="true"]) {
+  border-color: var(--mint);
+  color: #fff;
+}
+#factor {
+  display: block;
+  position: sticky;
+  bottom: 0;
+  padding: 9px;
+  font: 12px/1.4 monospace;
+  border-top: 1px solid #81b6df69;
+  overflow-wrap: anywhere;
+  color: #fff;
+  background: #15263bfc;
+}
+@media (min-height: 540px) {
+  #dotTerms summary {
+    position: sticky;
+    top: 64px;
+    z-index: 1;
+    background: #101b2dfc;
+  }
+}

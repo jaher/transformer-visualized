@@ -1171,3 +1171,20 @@ The real-time check `TRIALS=3 node tests/motion.cjs before-url first-url` revers
 | Fold inside | 59 | 18 | 11345 | 10.47 |
 
 The isolated standard profile includes a 4.2-second approach before measuring the interior. Desktop motion finished at 788 × 492, up from 591 × 369 on the preceding run. The change in texture use reflects the larger buffers still held at the end of the measurements. A 60 FPS average after the approach can coexist with a longer first frame on entering a new view.
+
+## Inspecting query, key and value projections
+
+The selected channel now exposes the dot product, optional rotary pair and storage error. The expression uses the actual model weights, including encoder projections and the learned checkpoint. The browser builds the product list when the inspector opens. The new controls add no WebGL resources or per-frame draw calls.
+
+Across 96 model and storage combinations, the unit test recomputes 89,856 scalars from 1,216,512 individual products. It checks 20,736 rotations, 18,432 reconstructed channels and 16,200 values changed by finite-precision storage. The tests allow a small tolerance on trigonometric results. The panel rounds its summaries for reading and keeps full precision available for each term.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.2 | 2 | 2 | 30.39 |
+| Desktop zoom | 58.3 | 9.3 | 10288 | 8.62 |
+| Desktop inside | 56 | 17 | 15918 | 12.05 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 59.9 | 9.7 | 9657 | 6.47 |
+| Fold inside | 58.7 | 18 | 11285 | 10.47 |
+
+Chromium checked 34 actual taps in the live encoder and decoder panels and all 448 product rows they opened. The interior measured 56 FPS on desktop and 58.7 on the fold, down from 60 and 59. The desktop adaptive preview ended at 709 × 443. That smaller render target reduces the texture estimate and can soften text inside the machine during movement. The panel itself stays at the browser's resolution.

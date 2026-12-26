@@ -1,3 +1,4 @@
+import { explanationFor, productView } from "./products.js";
 // Keep the moving packet's four rows in the same order as the side lights.
 const $ = (id) => document.getElementById(id);
 const template = `<section id="signal">
@@ -8,8 +9,10 @@ const template = `<section id="signal">
 </div>
 <p id="stepName"></p>
 <label>Token<select id="packetLane"></select></label>
+<div id="roles" role="group" aria-label="Attention projections" hidden></div>
 <div id="flowCells"></div>
 <output id="datum"></output>
+${productView}
 <p id="stepDescription"></p>
 </section>`;
 
@@ -23,7 +26,7 @@ function explanation(step, cfg) {
   if (step.label.endsWith("Weighted values"))
     return "Each row is one head’s weighted sum of value vectors. Read the four rows together for the input to the output projection.";
   if (step.label.includes("Q · "))
-    return "Four projected queries, one per row. The keys and values are stored separately.";
+    return "Four projected queries, one per row. Select K or V to inspect the vectors read by attention.";
   if (step.label.includes("Residual"))
     return step.readout.split(" · ")[0] + " addition.";
   if (step.label.endsWith("Attention") || step.section === "Cross-attention")
@@ -72,12 +75,70 @@ export function signalView(panel, move, resume, token, highlight = () => {}) {
     const vector = !!step.values.length;
     const box = $("flowCells");
     box.classList.toggle("vocabulary", !vector);
+    const domain = step.source ? model.encoder : model;
+    const projection = step.label.includes("Q · ");
+    let field = "Q";
+    const roles = $("roles");
+    roles.hidden = $("dotTerms").hidden = !projection;
+    $("dotTerms").open = false;
+    roles.replaceChildren();
+    const auxiliary =
+      (vector ? " Mint is nonnegative. Pink is negative." : "") +
+      (step.skip && step.values.length > 1
+        ? " " + step.skip + " cached tokens skipped."
+        : "");
+    if (projection) {
+      for (const kind of [
+        "Q",
+        "K",
+        "V",
+        ...(domain.cfg.attention === "MLA" ? ["Latent"] : []),
+      ]) {
+        const button = document.createElement("button");
+        button.textContent = kind;
+        button.title = {
+          Q: "Queries",
+          K: "Keys",
+          V: "Values",
+          Latent: "Compressed latent channels",
+        }[kind];
+        button.onclick = () => {
+          field = kind;
+          draw();
+        };
+        roles.append(button);
+      }
+    }
     function draw() {
-      const row = vector
-        ? step.values[token - step.focus]
-        : step.label === "Logits"
-          ? model.logits
-          : model.probabilities;
+      for (const b of roles.children)
+        b.setAttribute("aria-pressed", String(field === b.textContent));
+      const cache = projection && domain.layers[step.layer].cache[token];
+      const detail =
+        field === "Q"
+          ? explanation(step, model.cfg)
+          : field === "Latent"
+            ? "These four stored channels reconstruct all keys and values for this token."
+            : { K: "Keys", V: "Values" }[field] +
+              " as read by attention. " +
+              (cache.latent
+                ? "Each row is one reconstructed head."
+                : "One row for each stored KV group.");
+      $("stepDescription").textContent =
+        detail +
+        auxiliary +
+        (projection
+          ? " Expand the products and select a bar for full precision."
+          : "");
+      const row =
+        field === "Latent"
+          ? cache.latent
+          : field !== "Q"
+            ? cache[field].flat()
+            : vector
+              ? step.values[token - step.focus]
+              : step.label === "Logits"
+                ? model.logits
+                : model.probabilities;
       if (channel >= row.length) channel = 0;
       box.replaceChildren();
       const select = (k) => {
@@ -86,7 +147,11 @@ export function signalView(panel, move, resume, token, highlight = () => {}) {
           b.setAttribute("aria-pressed", String(j === k));
         $("datum").textContent =
           (vector ? "C" + (k + 1) : model.vocab[k]) + " = " + row[k];
-        show.highlight = () => highlight(step, token, k);
+        const head = projection
+          ? explanationFor(step, model, token, field, k)
+          : null;
+        const guide = head === null ? k : 4 * head + (k % 4);
+        show.highlight = () => highlight(step, token, guide);
         show.highlight();
       };
       for (const [k, v] of row.entries()) {
@@ -108,12 +173,6 @@ export function signalView(panel, move, resume, token, highlight = () => {}) {
       draw();
     };
     draw();
-    $("stepDescription").textContent =
-      explanation(step, model.cfg) +
-      (vector ? " Mint is nonnegative. Pink is negative." : "") +
-      (step.skip && step.values.length > 1
-        ? " " + step.skip + " cached tokens skipped."
-        : "");
   }
   return show;
 }

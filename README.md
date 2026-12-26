@@ -103,6 +103,12 @@ Change **MHA** in the head controls to rewire the four head ports below the rail
 
 The **Visible queries** selector in the head controls switches between All queries and Last query. Model → Attention beams also offers Auto. Auto draws the final query above eight tokens to keep the long prompt legible. The full causal matrix stays in the scene and inspector. Choosing another heatmap row reveals that query’s paths.
 
+### Rebuild a Q, K or V scalar
+
+Run a prompt or start the tour. At the Q · KV operation, choose **Values** or click a moving token. Choose Q, K or V and one of its channels. Open **Trace projection** to see each normalized input multiplied by its weight. Select a product for the unrounded operands. The signed bars compare products within that row.
+
+When RoPE applies, the panel shows the angle at the token's zero-based position and combines both members of the pair. The storage line shows the change after writing and reading the selected cache format. In the simplified MLA example, the latent projection uses 16 inputs and each reconstructed key or value uses four stored latent channels. Choose **Latent** to inspect the compression itself.
+
 ### Explore both stacks
 
 The minimap changes when you enable both stacks. Use the upper teal row for the encoder, the links between the rows for cross-attention and the lower row for the decoder. Each link opens the corresponding block. On a keyboard, focus the minimap and press Enter to open the flight map. The three floating labels in the overview also take you to the encoder, cross-attention and decoder.
@@ -223,6 +229,7 @@ node tests/share.cjs
 node tests/river.cjs
 node tests/hints.cjs
 node tests/cache-flow.cjs
+node tests/products.cjs
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
 SOURCE=16 DENSE=1 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ long
 node tests/throughput.cjs http://localhost:8080/

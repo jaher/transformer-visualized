@@ -351,3 +351,48 @@ export function strongest(row, channel = -1) {
   );
   return magnitude.indexOf(Math.max(...magnitude));
 }
+
+// Recover a single row of the exact linear operator used in decode().
+// In MLA the K/V inputs are the four stored latent channels. The
+// reconstructed keys rotate only after decompression.
+export function projectionTerms(model, layer, token, field, index) {
+  const cache = model.layers[layer].cache[token];
+  const latent = field === "Latent";
+  const reconstructed = !!cache.latent && (field === "K" || field === "V");
+  const input = reconstructed ? cache.latent : cache.pre.output;
+  const group = Math.floor(index / 4);
+  const d = index % 4;
+  const prefix =
+    (model.cfg.architecture === "Encoder" ? "source/" : "") + layer + "/";
+  const weights = basis(
+    input,
+    4,
+    prefix + (latent ? "latent" : field + group),
+    model.cfg,
+  );
+  const terms = weights[d].map((w, j) => input[j] * w);
+  const direct = terms.reduce((a, b) => a + b, 0);
+  const rotary =
+    (field === "Q" || field === "K") && model.cfg.position === "RoPE";
+  const angle = rotary ? angles(4, token)[Math.floor(d / 2)] : null;
+  const mate = rotary ? dot(input, weights[d ^ 1]) : null;
+  const before = rotary
+    ? direct * Math.cos(angle) + (d % 2 ? 1 : -1) * mate * Math.sin(angle)
+    : direct;
+  const packed = latent || (!reconstructed && field !== "Q");
+  const value = latent ? cache.latent[d] : cache[field][group][d];
+  return {
+    input,
+    weights: weights[d],
+    terms,
+    direct,
+    angle,
+    mate,
+    before,
+    value,
+    group,
+    d,
+    reconstructed,
+    storage: packed ? model.cfg.precision : null,
+  };
+}
