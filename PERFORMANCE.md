@@ -2120,3 +2120,20 @@ Use `REPLAY=1 node tests/profile.cjs http://localhost:8080/ row` for a real-time
 | Fold inside | 44.3 | 19.4 | 10859 | 10 |
 
 All 81 local Chromium groups passed, including all 256 records. Firefox and WebKit passed on desktop and fold. Desktop and fold flight measured 25.1/44.3 FPS, previously 45.5/44. The overview ran at 60.2/60 FPS with one frame copy and one particle draw. The single-row replay used two point draws and a single framebuffer copy, holding 59.7–60.0 FPS across both windows. The flight path had no active replay. The software renderer remains sensitive to system load.
+
+## Distinguishing normalization sites
+
+Tapping the second physical normalization gate used to open the calculation for the first. The inspector now resolves the site, including the post-attention residual or post-cross-attention residual that feeds the MLP. The numerical checks cover 6,144 gate and token selections and 98,304 channels. Chromium checks 12 gates and 1,728 terms.
+
+A paired browser check aimed at block 2 from inside the search volume of head 4. The previous picker selected that head even on a clear ray. It now checks the ribbons and continues to the gate when the ray misses them. From lower down the old picker reached the gate but used the wrong residual. With source “The sky”, target “we see the clear sky”, GQA and MoE, channel 14 of token 2 changed from 0.3427 to 0.792689 for LayerNorm and from 0.5748 to 1.540763 for RMSNorm. The new values agree with the post-cross-attention residual to within 5 × 10⁻¹⁶.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 1 | 0 | 30.39 |
+| Desktop zoom | 42.1 | 10.7 | 12775 | 8.62 |
+| Desktop inside | 35.6 | 18.4 | 16997 | 11.29 |
+| Fold overview | 59.9 | 1 | 0 | 11.56 |
+| Fold zoom | 59.3 | 10.3 | 10322 | 6.47 |
+| Fold inside | 57.8 | 19.4 | 10963 | 10 |
+
+All 82 local Chromium groups passed, including 256 complete records and 1,728 normalization terms. Firefox and WebKit passed both layouts. Desktop and fold flight measured 35.6/57.8 FPS, previously 25.1/44.3. The overview ran at 59.9/59.9 FPS with one frame copy and one particle draw. Desktop flight remains below 60 FPS. The picker change has no effect on the idle geometry, so the variation in frame time should be interpreted with caution. Changing sites still requires the inspector.

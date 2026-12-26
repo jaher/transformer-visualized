@@ -118,6 +118,8 @@ During playback, sinusoidal markers move as the offsets join the embedding. In R
 
 Choose a token at Position to [frame its dial](https://jaher.github.io/transformer-visualized/#flight/2/dial?view=1&q=3). Use **Z** to switch between the selected token and the whole row. The token selection travels with the shared view. The D-pad also moves the selection.
 
+Choose **Normalization** in the inspector. Compare the inputs before self-attention and before feed-forward. In a paired model you can also inspect the input before cross-attention. For a token vector **x**, RMSNorm divides each channel by `√(mean(x²) + ε)`. LayerNorm subtracts the channel mean first and divides by `√(mean((x − mean(x))²) + ε)`. Both use ε = 0.00001 and unit gain in this model.
+
 ### Trace the residual stream
 
 Follow the four cyan strands on either side of the decoder to the illuminated **+** contacts. Amber marks self-attention, rose marks cross-attention and violet marks the feed-forward network. During playback the active contact brightens with the RMS of the update for the final token. Click a strand or a contact to open the receiving sum and inspect the channel with the largest absolute change. Both banks show the same values. The four strands trace the route of the full 16-channel stream.
@@ -331,6 +333,7 @@ node tests/score-row.cjs
 node tests/rotor.cjs
 node tests/sweep.cjs
 node tests/review.cjs
+node tests/normalization.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

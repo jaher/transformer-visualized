@@ -1,4 +1,5 @@
 import { flightPath } from "./flight-path.mjs";
+import { gateNames, gateX } from "./normalization.mjs";
 import { visor, glassPane } from "./visor.js";
 import { positionBank } from "./position.mjs";
 import { portZ } from "./inlet.mjs";
@@ -642,8 +643,22 @@ export function engine(canvas) {
       plaque("MASK", mint, x + 1.84, 2.99, 3.57, 1.5, 0.3);
       plaque(model.cfg.mlp, violet, x + 4.88, -3.11, 3.88, 2.4, 0.34);
       arch(x, model.cfg.norm === "RMSNorm" ? blue : mint);
-      zone("Normalization", l, x, 0, 0, 0.4, 6.2, 7.1);
-      zone("Normalization", l, x + 3.42, 0, 0, 0.4, 6.2, 7.1);
+      for (const site of [0, 1])
+        zone(
+          "Normalization",
+          l,
+          gateX(l, site),
+          0,
+          0,
+          0.4,
+          6.2,
+          7.1,
+          0,
+          n - 1,
+          model.cfg.norm + " · " + gateNames[site],
+          -1,
+          { site, channel: 0 },
+        );
       zone("Residual", l, x + 1.7, 0, 0, 2.94, 0.82, 6.3);
       zone(
         "Attention",
@@ -1114,6 +1129,10 @@ export function engine(canvas) {
         if (bank === zone.l && selection.x !== zone.l * 4 + zone.head + 1)
           continue;
         possible.add(zone.l);
+        // The exit of an attention search volume is empty air. Keep
+        // testing the actual ribbons when flying through it, but let
+        // a visible gate behind the volume receive the pointer.
+        if (zone.box.containsPoint(ray.origin)) continue;
       }
       if (d < closest) {
         const resolved = zone.resolve

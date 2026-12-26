@@ -401,11 +401,14 @@ function build(previous, full = false) {
                   scalar: $("#scalar").selectedIndex - 1,
                   bit: Number($("#bits")?.dataset.bit ?? -1),
                 }
-              : ["Input", "Normalization", "Residual"].includes(
-                    $("#section").value,
-                  )
-                ? $("#channel").selectedIndex
-                : -1,
+              : $("#section").value === "Normalization"
+                ? {
+                    site: $("#normSite").selectedIndex,
+                    channel: $("#channel").selectedIndex,
+                  }
+                : ["Input", "Residual"].includes($("#section").value)
+                  ? $("#channel").selectedIndex
+                  : -1,
     );
   updateMeta();
 }

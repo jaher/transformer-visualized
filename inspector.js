@@ -1,3 +1,4 @@
+import { gateResult, gateNames } from "./normalization.mjs";
 import { scoreNote } from "./score-note.js";
 import { phaseReadout } from "./azimuth.js";
 import { projectionColumn } from "./projection.mjs";
@@ -88,7 +89,7 @@ export function inspect(
   ];
   panel(
     "Tensor inspector",
-    '<div class="pickers"><select id="layer" aria-label="Block"></select><select id="token" aria-label="Token"></select><select id="head" aria-label="Head"></select></div><select id="section" aria-label="Operation"></select><select id="sourceToken" aria-label="Source token" hidden></select><select id="originKey" aria-label="Source key" hidden></select><select id="candidate" aria-label="Predicted token" hidden></select><select id="scalar" hidden aria-label="Stored scalar"></select><select id="neuron" hidden aria-label="Hidden neuron"></select><select id="channel" hidden aria-label="Residual channel"></select><dl id="data"></dl><small>' +
+    '<div class="pickers"><select id="layer" aria-label="Block"></select><select id="token" aria-label="Token"></select><select id="head" aria-label="Head"></select></div><select id="section" aria-label="Operation"></select><select id="sourceToken" aria-label="Source token" hidden></select><select id="originKey" aria-label="Source key" hidden></select><select id="candidate" aria-label="Predicted token" hidden></select><select id="scalar" hidden aria-label="Stored scalar"></select><select id="normSite" aria-label="Normalization input" hidden></select><select id="neuron" hidden aria-label="Hidden neuron"></select><select id="channel" hidden aria-label="Residual channel"></select><dl id="data"></dl><small>' +
       model.cfg.checkpoint +
       " decoder · ε = 0.00001 · hover a value for full precision.</small>",
   );
@@ -172,6 +173,16 @@ export function inspect(
               )))
       : 0,
   );
+  const normSite = select(
+    "normSite",
+    gateNames.slice(0, model.encoder ? 3 : 2),
+    section === "Normalization" &&
+      ((keyIndex?.site === 2 && model.encoder) || keyIndex?.site === 1)
+      ? keyIndex.site
+      : 0,
+  );
+  if (section === "Normalization" && typeof keyIndex === "object")
+    keyIndex = keyIndex?.channel ?? 0;
   const channel = select(
     "channel",
     Array.from({ length: 16 }, (_, i) => "Channel " + (i + 1)),
@@ -230,6 +241,7 @@ export function inspect(
       j = h.selectedIndex,
       k = l.selectedIndex;
     scalar.hidden = s.value !== "Quantization";
+    normSite.hidden = s.value !== "Normalization";
     neuron.hidden = !isMlp(s.value);
     channel.hidden =
       neuron.hidden &&
@@ -251,7 +263,11 @@ export function inspect(
         k,
         i,
         channel.selectedIndex,
-        neuron.hidden ? -1 : neuron.selectedIndex,
+        !normSite.hidden
+          ? normSite.selectedIndex
+          : neuron.hidden
+            ? -1
+            : neuron.selectedIndex,
         s.value,
       );
     const { cache, rows } = model.layers[k],
@@ -461,28 +477,54 @@ export function inspect(
         break;
       }
       case "Normalization": {
-        const d = channel.selectedIndex,
-          center = norm === "LayerNorm" ? pre.mean : 0,
-          den = Math.sqrt(
-            (norm === "LayerNorm" ? pre.variance : pre.rms * pre.rms) + 1e-5,
-          );
+        const d = channel.selectedIndex;
+        const gate = gateResult(model, k, i, normSite.selectedIndex);
+        const { input, stat, center, ms, divisor } = gate;
+        const centered = norm === "LayerNorm";
+        const base = centered ? stat.variance : ms;
+        const numerator = input.map((v) => v - center);
+        const scalar = (v) =>
+          '<span title="' + v + '">' + format(v) + "</span>";
         html =
           "<dt>" +
+          gate.name +
+          " · " +
           norm +
           " · channel " +
           (d + 1) +
-          "</dt><dd id='normEquation'>(" +
-          format(x[d]) +
+          '</dt><dd id="normEquation">(' +
+          scalar(input[d]) +
           " − " +
-          format(center) +
+          scalar(center) +
           ") / " +
-          format(den) +
+          scalar(divisor) +
           " = " +
-          format(pre.output[d]) +
-          "</dd><dd>Violet shows the input and mint shows the result. The orange line marks the mean for LayerNorm. Values are rounded for display.</dd>" +
-          vector("Pre-attention input", x) +
-          stats("Pre-attention · " + norm, pre) +
-          stats("Pre-MLP · " + norm, row.post);
+          scalar(stat.output[d]) +
+          '</dd><dt>Divisor</dt><dd id="normScale">√(' +
+          (centered ? "variance" : "mean square") +
+          " + ε) = √(" +
+          scalar(base) +
+          " + 0.00001)" +
+          "</dd><dd>" +
+          (centered
+            ? "LayerNorm subtracts the input mean from every channel."
+            : "RMSNorm keeps the input uncentered.") +
+          " Values are rounded for display.</dd>" +
+          vector(gate.name + " · input", input, d) +
+          (centered ? vector("Subtract the mean", numerator, d) : "") +
+          vector("Normalized output", stat.output, d) +
+          vector(
+            "Squares · before averaging",
+            numerator.map((v) => v * v),
+            d,
+          ) +
+          "<dt>Input statistics</dt><dd>μ " +
+          scalar(stat.mean) +
+          " · σ² " +
+          scalar(stat.variance) +
+          " · RMS " +
+          scalar(stat.rms) +
+          "</dd>";
         break;
       }
       case "Training":

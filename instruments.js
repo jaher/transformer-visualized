@@ -1,3 +1,4 @@
+import { gateResult } from "./normalization.mjs";
 import { scoreDeck } from "./score-deck.js";
 import { hubX, hubY } from "./rotor.mjs";
 import { positionDial, dialArm, spoke, dialX, dialY } from "./rotation.mjs";
@@ -272,9 +273,8 @@ function positionFace(model, { box, dial, ring, hit }, plaque) {
   });
 }
 
-function normFace(model, layer, { box, hit }, plaque, i, index) {
-  const raw = layer ? model.layers[layer - 1].rows[i].output : model.input[i];
-  const { pre } = model.layers[layer].cache[i];
+function normFace(model, layer, { box, hit }, plaque, i, index, where) {
+  const { input: raw, stat: pre, site } = gateResult(model, layer, i, where);
   const limit = Math.max(1, ...raw.map(Math.abs), ...pre.output.map(Math.abs));
   const scale = 1.44 / limit;
   box(0, 1.88, -0.095, 6.9, 3.72, 0.25, dark);
@@ -325,7 +325,7 @@ function normFace(model, layer, { box, hit }, plaque, i, index) {
       l: layer,
       token: i,
       head: 0,
-      key: j,
+      key: { channel: j, site },
       caption:
         "Channel " +
         (j + 1) +
@@ -343,7 +343,7 @@ function normFace(model, layer, { box, hit }, plaque, i, index) {
   const layerNorm = model.cfg.norm === "LayerNorm";
   if (layerNorm)
     box(0, 1.87 + pre.mean * scale, 0.27, 6.4, 0.023, 0.03, "#ffbd60", true);
-  plaque("IN", lilac, -2.18, 3.52, 0.17, 0.89, 0.23);
+  plaque(["SELF", "MLP", "CROSS"][site], lilac, -2.47, 3.52, 0.17, 1.06, 0.23);
   plaque(model.cfg.norm, mint, -0.75, 3.52, 0.17, 1.76, 0.23);
   plaque(
     layerNorm ? "MEAN " + pre.mean.toFixed(3) : "RMS " + pre.rms.toFixed(3),
