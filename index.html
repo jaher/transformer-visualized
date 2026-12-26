@@ -19,7 +19,7 @@
     <link rel="preload" as="fetch" crossorigin href="data/techniques.json" />
     <link rel="preload" as="fetch" crossorigin href="data/kv-cache.json" />
     <link rel="preload" as="fetch" crossorigin href="data/architectures.json" />
-    <link rel="stylesheet" href="flight.css?v=crossGate1" />
+    <link rel="stylesheet" href="flight.css?v=guide1" />
   </head>
   <body>
     <canvas
@@ -112,7 +112,7 @@
         <i data-icon="home"></i></button
       ><button id="plus" aria-label="Zoom in">+</button
       ><button id="minus" aria-label="Zoom out">−</button
-      ><button id="share" aria-label="Share view" title="Share view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.7 14.3l4.6-4.6M13.5 14l-4 4a4.25 4.25 0 0 1-6-6l3.75-3.75M10.5 10l4-4a4.25 4.25 0 1 1 6 6l-3.75 3.75"/></svg></button><button id="help" aria-label="Controls">?</button>
+      ><button id="share" aria-label="Share view" title="Share view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.7 14.3l4.6-4.6M13.5 14l-4 4a4.25 4.25 0 0 1-6-6l3.75-3.75M10.5 10l4-4a4.25 4.25 0 1 1 6 6l-3.75 3.75"/></svg></button><button id="help" aria-label="Flight guide" title="Flight guide (?)">?</button>
     </div>
     <div id="focusTray" role="group" aria-label="View controls" hidden>
       <button id="flyView" title="Fly through" aria-label="Fly through">
@@ -367,6 +367,6 @@
       <div id="linkLine"><input id="snapshotUrl" readonly aria-label="View link"><button id="copyView" class="primary">Copy link</button></div>
       <p id="linkStatus" role="status"></p>
     </dialog>
-    <script id="machineScript" type="module" src="assets/flight.js?v=crossGate1"></script>
+    <script id="machineScript" type="module" src="assets/flight.js?v=guide1"></script>
   </body>
 </html>

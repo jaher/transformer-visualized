@@ -2290,3 +2290,35 @@ The detail comparison approaches the second cross-attention arch with LayerNorm 
 | Fold inside | 60 | 19.6 | 11471 | 10.26 |
 
 All 86 local Chromium groups passed, including 256 complete records and both approaches to the adders. Firefox and WebKit passed both layouts. Desktop and fold flight measured 60/60 FPS, previously 29.4/50.3. The overview ran at 59.9/60 FPS with one frame copy and one particle draw. The previous sample ran under heavier CPU contention. The difference in flight speed cannot be attributed to the new bridges. The first visit to Attention can still pause on software WebGL.
+
+## Finding controls in flight
+
+The flight guide lists the current model choices and provides shortcuts to the relevant block. The camera makes space for the guide while preserving the selected view. Chromium checks 408 guide targets, 6,144 unobstructed station centers, 12 direct flights, search, both stacks and two tours. These checks include touch and simulated controller inputs.
+
+The first and second tables retain the paired repeat and the original sample, respectively. For the repeat I ran the previous release and then this build in separate Chromium processes on the same host. Both used the same camera sequence.
+
+| Repeat | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Previous | Desktop overview | 60.1 | 1.0 | 0 | 30.39 |
+| Previous | Desktop zoom | 21.2 | 13.1 | 16565 | 8.62 |
+| Previous | Desktop flight | 22.2 | 18.6 | 17200 | 11.29 |
+| Previous | Fold overview | 59.9 | 1.0 | 0 | 11.56 |
+| Previous | Fold zoom | 51.8 | 11.4 | 11938 | 6.47 |
+| Previous | Fold flight | 44.5 | 19.6 | 10985 | 10.0 |
+| Current | Desktop overview | 60.0 | 1.0 | 0 | 30.39 |
+| Current | Desktop zoom | 32.8 | 11.7 | 14460 | 8.62 |
+| Current | Desktop flight | 53.9 | 18.6 | 17116 | 11.29 |
+| Current | Fold overview | 60.0 | 1.0 | 0 | 11.56 |
+| Current | Fold zoom | 58.4 | 10.4 | 10579 | 6.47 |
+| Current | Fold flight | 43.4 | 19.6 | 11119 | 10.0 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.1 | 1 | 0 | 30.39 |
+| Desktop zoom | 28.2 | 12.2 | 15304 | 8.62 |
+| Desktop inside | 24.1 | 18.7 | 16824 | 11.29 |
+| Fold overview | 59.9 | 1 | 0 | 11.56 |
+| Fold zoom | 47.7 | 12.1 | 12778 | 6.47 |
+| Fold inside | 31.9 | 19.6 | 10839 | 10 |
+
+All 87 Chromium groups and both Firefox and WebKit checks passed. The reader matched all 256 entries. Desktop and fold flight measured 24.1/31.9 FPS, previously 60/60. The overview ran at 60.1/59.9 FPS with one frame copy and one particle draw. The repeat measured 22.2/44.5 FPS on the previous build and 53.9/43.4 here. With the guide closed and near-identical geometry, the timing spread on this shared software renderer is too large to attribute the difference to the guide. The controller input was emulated.

@@ -28,6 +28,8 @@ In portrait orientation the overview looks along the token lanes from the entran
 
 On small screens, hold an icon on the district strip and slide to see each district’s name and number of entries at the top. Lift to fly there or move off the strip before lifting to cancel. A single tap also works.
 
+Press **?** to open the flight guide. The guide shows the current model configuration, KV storage and shortcuts to calculations. Switch between touch, keyboard and gamepad controls. From Overview, pressing the right stick also opens the guide. Opening it during flight holds the current step.
+
 ### Give the machine the whole screen
 
 Press **H**, select **Hide controls** in the header or use **View/Select** on a gamepad. The upper-right buttons still let you start a flight, pause playback or restore the interface. Tour captions stay on screen. **F** toggles fullscreen when the browser supports it. **Escape** or gamepad **B** restores the controls. Opening a record or inspecting a tensor brings back the interface automatically.
@@ -348,6 +350,7 @@ node tests/norm-places.cjs
 node tests/gate-lamps.cjs
 node tests/edge-depth.cjs
 node tests/norm-motion.cjs
+node tests/guide.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

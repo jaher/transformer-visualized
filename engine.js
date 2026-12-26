@@ -1,4 +1,5 @@
 import { flightPath } from "./flight-path.mjs";
+import { guideFrame } from "./guide-view.mjs";
 import { mountGates, crossFrame } from "./gate-lamps.mjs";
 import { gateNames, gateX } from "./normalization.mjs";
 import { visor, glassPane } from "./visor.js";
@@ -83,13 +84,17 @@ export function engine(canvas) {
   // The orbit target and world-space ray casting remain in scene coordinates.
   let frameMix = 0,
     playbackMix = 0,
+    sideMix = 0,
+    sideTarget = 0,
+    bothStacks = false,
+    framing,
     playing = 0,
     desired = 0,
     easing;
   function recompose() {
     const w = innerWidth,
       h = innerHeight;
-    if (frameMix === 0 && playbackMix === 0) {
+    if (frameMix === 0 && playbackMix === 0 && sideMix === 0) {
       camera.clearViewOffset();
       return;
     }
@@ -103,25 +108,54 @@ export function engine(canvas) {
     const compact = h <= 528 && w >= 450;
     const lift = compact ? Math.min(10, 0.02 * h) : Math.min(54, 0.075 * h);
     const shrink = compact ? 0.044 : h < 760 ? 0.095 : 0.071;
+    // A guide may replace a panel or close onto a paused ride. Interpolate
+    // their offsets independently so a transition can reverse mid-flight.
+    if (
+      sideMix > 0 &&
+      (framing?.w !== w || framing.h !== h || framing.dual !== bothStacks)
+    )
+      framing = guideFrame(w, h, bothStacks);
+    const ordinary = frameMix - sideMix;
     const ratio =
-      T.MathUtils.lerp(1, magnification, frameMix) - shrink * playbackMix;
-    const dx = fold ? 0 : (covered - nav) * 0.5;
-    const dy = fold ? 0.25 * h : 0;
+      1 +
+      ordinary * (magnification - 1) +
+      sideMix * ((framing?.scale ?? 1) - 1) -
+      shrink * playbackMix;
+    const dx =
+      ordinary * (fold ? 0 : (covered - nav) * 0.5) +
+      sideMix * (framing?.dx ?? 0);
+    const dy =
+      ordinary * (fold ? 0.25 * h : 0) +
+      sideMix * (framing?.dy ?? 0) +
+      lift * playbackMix;
     camera.setViewOffset(
       w * ratio,
       h * ratio,
-      ((ratio - 1) * w) / 2 + dx * frameMix,
-      ((ratio - 1) * h) / 2 + dy * frameMix + lift * playbackMix,
+      ((ratio - 1) * w) / 2 + dx,
+      ((ratio - 1) * h) / 2 + dy,
       w,
       h,
     );
   }
-  function compose(open, time, instant = false, playback = false) {
+  function compose(
+    open,
+    time,
+    instant = false,
+    playback = false,
+    side = false,
+  ) {
     const space = Number(playback && !open);
-    if (+open !== desired || space !== playing) {
+    const target = Number(open && side);
+    if (+open !== desired || space !== playing || sideTarget !== target) {
+      sideTarget = target;
       desired = +open;
       playing = space;
-      easing = { from: frameMix, play: playbackMix, start: time };
+      easing = {
+        from: frameMix,
+        play: playbackMix,
+        side: sideMix,
+        start: time,
+      };
     }
     if (!easing) return;
     const snap =
@@ -133,6 +167,7 @@ export function engine(canvas) {
     if (snap && !jumped && !space && !easing.play) lens.refresh(true);
     frameMix = T.MathUtils.lerp(easing.from, desired, t);
     playbackMix = T.MathUtils.lerp(easing.play, playing, t);
+    sideMix = T.MathUtils.lerp(easing.side, sideTarget, t);
     recompose();
     if (t >= 1) easing = null;
   }
@@ -386,6 +421,7 @@ export function engine(canvas) {
     lens.refresh();
   }
   function build(model) {
+    bothStacks = !!model.encoder;
     surface(model);
     boxes = [];
     clippers = [];

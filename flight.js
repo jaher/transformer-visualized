@@ -1,4 +1,5 @@
 import { districtRail } from "./district-rail.js";
+import { flightGuide } from "./guide.js";
 import { normView } from "./norm-view.mjs";
 import { normControls } from "./norm-controls.js";
 import { phaseName } from "./sweep.mjs";
@@ -286,6 +287,7 @@ let pendingPrompt;
 prompt.addEventListener("input", editPrompt);
 prompt.addEventListener("compositionend", editPrompt);
 function editPrompt(e) {
+  if (guide) close();
   clearSample();
   if (start !== null) stop();
   if (tour.active()) tour.end();
@@ -1111,7 +1113,9 @@ function showMap() {
   });
 }
 $("#crumb").onclick = showMap;
+let guide = null;
 function panel(title, html, preserveRide = false, preserveTour = false) {
+  guide = null;
   focus.toggle(false);
   scores.review.freeze();
   dismissMap();
@@ -1127,6 +1131,8 @@ function panel(title, html, preserveRide = false, preserveTour = false) {
   $("aside").scrollTop = 0;
 }
 function close() {
+  const exitGuide = !!guide;
+  guide = null;
   dismissMap();
   signal = null;
   world.highlight(null);
@@ -1138,6 +1144,8 @@ function close() {
   else world.selectEdge(bank, solo);
   tour.end();
   $("aside").hidden = true;
+  if (exitGuide)
+    $(start !== null ? "#hold" : "#help").focus({ preventScroll: true });
   if (projected) wall.refresh();
   if (current) {
     current = null;
@@ -1159,11 +1167,43 @@ $("#sourceNav").onclick = () =>
   );
 $("#plus").onclick = () => zoom(0.77);
 $("#minus").onclick = () => zoom(1.3);
-$("#help").onclick = () =>
-  panel(
-    "Flight controls",
-    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the colored timeline to inspect a stage. The arrows step by operation. Set a playback speed between 0.1× and 2×. Select a moving token or Values to freeze the current vector. Use brackets to step through the math. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>M opens the flight map. Use arrows to choose a destination or its records. Brackets select the block. Gamepad X opens the map. Select with the D-pad and A.</p><p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close. At Embedding, switch between Bars, Tokens and Zoom. Use Z to toggle between the token row and a single token. At Position, select a token for a close-up of its dial or press Z. Gamepad left and right switch tokens. Up or down returns to all dials. At Normalization, choose Self, Cross or MLP to see the input to that operation. Z or a right stick click cycles gates. The D-pad moves between channels horizontally and tokens vertically. At Attention, choose Scores (Σ) to inspect softmax. The outer bars show the four signed products. The fill shows exp(score − max). The inner ring divides one turn by probability. Press P to replay or pause the selected row. Drag the slider to examine a stage. Use the D-pad to select the query and key. At Output, Logits opens the projection wall. Choose a word and channel or use the D-pad. Press Z to zoom on the term or fit the wall.</p><p>H hides the controls. Press H again or use the corner button to bring them back. In this view F toggles fullscreen on supported browsers. On a gamepad use View or Select.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Select Compare weights at Output to switch between initial and trained predictions. Select Sampled to explore the random draw.</p><p>Toy decoder · 16 channels · 16-token context · word and punctuation tokens.</p>",
-  );
+function openGuide() {
+  if (guide) return close();
+  if (start !== null && pausedAt === null) hold();
+  panel("Flight guide", '<div id="guide"></div>', true);
+  guide = flightGuide($("#guide"), {
+    model,
+    block: gateLayer,
+    total: entries.length,
+    stages,
+    held: start !== null,
+    back: close,
+    visit(id) {
+      close();
+      if (id === "resume") {
+        if (start !== null && pausedAt !== null) hold();
+        return;
+      }
+      if (id === "ride") return beginRide();
+      if (id === "tour") {
+        $("#route").selectedIndex = 0;
+        $("#tour").click();
+        return;
+      }
+      if (id === "atlas") return search();
+      if (start !== null) {
+        stop();
+        clearSample();
+        $("#readout").hidden = true;
+        $("#phase").textContent = "●  Ready for input";
+      }
+      const hash = "#flight/" + id;
+      if (location.hash !== hash) history.pushState(null, "", hash);
+      route();
+    },
+  });
+}
+$("#help").onclick = openGuide;
 function refreshComparison() {
   const other = tutor.attach(
     decode(activePrompt, {
@@ -1485,8 +1525,17 @@ const move = navigation(world, {
   tour: () => $("#tour").click(),
   step: stepStage,
   map: showMap,
-  board: () => destinations,
+  board: () => destinations ?? guide,
   tile: (dx, dy, cycle) => {
+    if (
+      cycle &&
+      !selected &&
+      !bridgeView &&
+      !current &&
+      !tour.active() &&
+      start === null
+    )
+      return openGuide();
     if (cycle && selected !== 3) return;
     if (scoring) scores.step(dx, dy);
     else if (projected) wall.step(dx, dy);
@@ -1734,6 +1783,7 @@ function tick(time) {
       !manualView &&
       !destinations &&
       !current,
+    !!guide,
   );
   world.frame(time, p, encoding ? -11 : 0, trace, receipt);
   const wantCallouts =
@@ -1982,6 +2032,7 @@ const shared = createSharing(() => {
   };
 });
 function route(instant = false) {
+  guide = null;
   const hash = location.hash;
   const view = decodeView(hash);
   const [path, id, block] = hash.slice(1).split("?")[0].split("/");
@@ -2229,6 +2280,18 @@ canvas.onpointerleave = () => {
 };
 window.addEventListener("keydown", (e) => {
   if ($("#snapshot").open || focus.key(e)) return;
+  if (
+    e.key === "?" &&
+    !e.target.matches("input,select,textarea") &&
+    !e.altKey &&
+    !e.metaKey &&
+    !e.ctrlKey
+  ) {
+    e.preventDefault();
+    if (!e.repeat) openGuide();
+    return;
+  }
+  if (guide && e.key === "Escape") return close();
   if (
     scoring &&
     start === null &&
