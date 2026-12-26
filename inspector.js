@@ -64,8 +64,12 @@ export function inspect(
   onLink = () => {},
 ) {
   const sourceMlp = "Encoder MLP",
+    sourceNorm = "Encoder norm",
     sourceIn = "Source input";
-  const sourceOnly = (value) => value === sourceMlp || value === sourceIn;
+  const sourceOnly = (value) =>
+    value === sourceMlp || value === sourceIn || value === sourceNorm;
+  const isGate = (value) => value === "Normalization" || value === sourceNorm;
+  if (section === sourceNorm && !model.encoder) section = "Normalization";
   if (section === sourceIn && !model.encoder) {
     section = "Input";
     keyIndex = keyIndex?.channel ?? 0;
@@ -84,7 +88,7 @@ export function inspect(
     "Quantization",
     "Training",
     ...(model.encoder
-      ? [sourceIn, "Encoder", sourceMlp, "Cross-attention"]
+      ? [sourceIn, sourceNorm, "Encoder", sourceMlp, "Cross-attention"]
       : []),
   ];
   panel(
@@ -176,17 +180,17 @@ export function inspect(
   const normSite = select(
     "normSite",
     gateNames.slice(0, model.encoder ? 3 : 2),
-    section === "Normalization" &&
+    isGate(section) &&
       ((keyIndex?.site === 2 && model.encoder) || keyIndex?.site === 1)
       ? keyIndex.site
       : 0,
   );
-  if (section === "Normalization" && typeof keyIndex === "object")
+  if (isGate(section) && typeof keyIndex === "object")
     keyIndex = keyIndex?.channel ?? 0;
   const channel = select(
     "channel",
     Array.from({ length: 16 }, (_, i) => "Channel " + (i + 1)),
-    ["Input", "Normalization", "Residual"].includes(section)
+    ["Input", "Normalization", sourceNorm, "Residual"].includes(section)
       ? Math.max(0, keyIndex)
       : section === "Output" || section === sourceIn
         ? (keyIndex?.channel ?? 0)
@@ -195,9 +199,14 @@ export function inspect(
           : outputIndex,
   );
   if (
-    ["Output", "Input", "Normalization", "Residual", sourceIn].includes(
-      section,
-    ) ||
+    [
+      "Output",
+      "Input",
+      "Normalization",
+      "Residual",
+      sourceIn,
+      sourceNorm,
+    ].includes(section) ||
     ffn
   )
     keyIndex = -1;
@@ -224,6 +233,7 @@ export function inspect(
     );
     source.hidden = ![
       sourceIn,
+      sourceNorm,
       "Encoder",
       sourceMlp,
       "Cross-attention",
@@ -241,7 +251,14 @@ export function inspect(
       j = h.selectedIndex,
       k = l.selectedIndex;
     scalar.hidden = s.value !== "Quantization";
-    normSite.hidden = s.value !== "Normalization";
+    normSite.hidden = !isGate(s.value);
+    // The bidirectional source stack has no cross-attention sublayer.
+    if (normSite.options[2]) {
+      normSite.options[2].hidden = normSite.options[2].disabled =
+        s.value === sourceNorm;
+      if (s.value === sourceNorm && normSite.selectedIndex === 2)
+        normSite.selectedIndex = 0;
+    }
     neuron.hidden = !isMlp(s.value);
     channel.hidden =
       neuron.hidden &&
@@ -251,6 +268,7 @@ export function inspect(
         "Residual",
         "Output",
         sourceIn,
+        sourceNorm,
         "Cross-attention",
       ].includes(s.value);
     if (s.value === "Quantization") {
@@ -476,9 +494,16 @@ export function inspect(
           "</dd>";
         break;
       }
+      case sourceNorm:
       case "Normalization": {
         const d = channel.selectedIndex;
-        const gate = gateResult(model, k, i, normSite.selectedIndex);
+        const src = s.value === sourceNorm;
+        const gate = gateResult(
+          src ? model.encoder : model,
+          k,
+          src ? source.selectedIndex : i,
+          normSite.selectedIndex,
+        );
         const { input, stat, center, ms, divisor } = gate;
         const centered = norm === "LayerNorm";
         const base = centered ? stat.variance : ms;
@@ -487,6 +512,7 @@ export function inspect(
           '<span title="' + v + '">' + format(v) + "</span>";
         html =
           "<dt>" +
+          (src ? "Encoder · " : "") +
           gate.name +
           " · " +
           norm +

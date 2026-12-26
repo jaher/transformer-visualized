@@ -2,32 +2,41 @@ import { Vector3, Box3, Color } from "three";
 import { gateNames, gateX, gateResult } from "./normalization.mjs";
 
 const paint = new Color("#72e3ff");
-const step = 0.202;
+// Encoder gates stand on a separate deck and have a smaller clear span.
+export const sourceFrame = { y: 3.602, z: -11, scale: 0.891, mlp: 3.25 };
 const P = (...v) => new Vector3(...v);
 
 // Use the same scale as the raised gate. A pair of lamps reads down
 // from the centre for negative components and up for positive ones.
-export function gateLamps(model, layer, site) {
-  const token = model.tokens.length - 1;
-  const { input, stat } = gateResult(model, layer, token, site);
+export function gateLamps(model, layer, site, source = false) {
+  const net = source ? model.encoder : model;
+  const token = net.tokens.length - 1;
+  const { input, stat } = gateResult(net, layer, token, site);
+  const { y, z, scale } = source ? sourceFrame : { y: 0, z: 0, scale: 1 };
+  const step = 0.202 * scale;
   const peak = Math.max(
     1,
     ...input.map(Math.abs),
     ...stat.output.map(Math.abs),
   );
-  const x = gateX(layer, site);
+  const x =
+    source && site === 1 ? gateX(layer) + sourceFrame.mlp : gateX(layer, site);
   const surfaces = [];
   for (const side of [-1, 1, 0]) {
     const roof = side === 0;
     const up = roof ? P(1, 0, 0) : P(0, 1, 0);
     const normal = roof ? P(0, 1, 0) : P(side, 0, 0);
     const right = up.clone().cross(normal);
-    const point = P(x + side * 0.194, roof ? 3.116 : 2.92, 0);
+    const point = P(
+      x + side * 0.194 * scale,
+      y + (roof ? 3.116 : 2.92) * scale,
+      z,
+    );
     for (const sign of [-1, 1]) {
-      const base = sign * 1.955;
+      const base = z + sign * 1.955 * scale;
       const origin = point.clone();
       origin.z = base;
-      const half = roof ? 0.126 : 0.129;
+      const half = (roof ? 0.126 : 0.129) * scale;
       const width = 8 * step;
       const box = new Box3().setFromCenterAndSize(
         origin,
@@ -62,6 +71,7 @@ export function gateLamps(model, layer, site) {
           before,
           after,
           caption:
+            (source ? "Encoder · " : "") +
             gateNames[site] +
             " · C" +
             (d + 1) +
@@ -69,11 +79,13 @@ export function gateLamps(model, layer, site) {
             before.toFixed(4) +
             " → " +
             after.toFixed(4),
-          section: "Normalization",
-          token,
+          section: source ? "Encoder norm" : "Normalization",
+          token: source ? model.tokens.length - 1 : token,
           l: layer,
           head: 0,
-          key: { site, channel: d },
+          key: source
+            ? { site, channel: d, query: token }
+            : { site, channel: d },
         };
       });
       surfaces.push({
@@ -98,9 +110,9 @@ export function gateLamps(model, layer, site) {
   }
   return surfaces;
 }
-export function mountGates(model, layer, facet, boxes) {
+export function mountGates(model, layer, facet, boxes, source = false) {
   for (const site of [0, 1])
-    for (const surface of gateLamps(model, layer, site)) {
+    for (const surface of gateLamps(model, layer, site, source)) {
       for (const { vertices, values } of surface.lamps)
         facet(vertices, values, paint);
       boxes.push(surface);

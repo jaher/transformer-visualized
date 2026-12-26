@@ -2193,3 +2193,31 @@ The comparison looks across channels 9 through 16 on the first decoder arch with
 | Fold inside | 58.4 | 19.4 | 11613 | 10.47 |
 
 All 84 local Chromium groups passed, including all 256 complete records. Firefox and WebKit passed at both widths. Desktop and fold flight measured 58.4/58.4 FPS, previously 53.5/59.3. The overview ran at 59.9/60 FPS with one frame copy and one particle draw. At this view the fold zoom adds 119 triangles and stays at 60 FPS. The arch display is limited to the last token. The raised gate lets you choose any token.
+
+## Reading the source arches and attention edges
+
+The encoder has its own token index. Where geometry overlaps, the nearest physical arch or ribbon wins. The numerical checks now cover 2,592 strips, 20,736 pairs, 10,674 negative values and 311,040 selections. Chromium checks 72 input and output taps, 24 source edges and four overlapping targets.
+
+The detail comparison approaches the first encoder arch with LayerNorm from the same position on both builds.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before, 5 | Desktop detail | 59.9 | 1 | 0 | 30.39 |
+| Before, 5 | Desktop zoom | 58 | 9.8 | 9254 | 8.62 |
+| Before, 5 | Fold detail | 59.9 | 1 | 0 | 11.56 |
+| Before, 5 | Fold zoom | 60 | 9.7 | 3890 | 6.47 |
+| After, 5 | Desktop detail | 59.9 | 1 | 0 | 30.39 |
+| After, 5 | Desktop zoom | 47.1 | 10.2 | 9934 | 8.62 |
+| After, 5 | Fold detail | 60 | 1 | 0 | 11.56 |
+| After, 5 | Fold zoom | 60 | 9.7 | 4023 | 6.47 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 1 | 0 | 30.39 |
+| Desktop zoom | 57.6 | 9.7 | 11496 | 8.62 |
+| Desktop inside | 55.1 | 18.5 | 17224 | 11.29 |
+| Fold overview | 60.3 | 1 | 0 | 11.56 |
+| Fold zoom | 60 | 10.2 | 10409 | 6.47 |
+| Fold inside | 54.5 | 19.5 | 11474 | 10.26 |
+
+All 85 local Chromium groups passed, including 256 complete records. Firefox and WebKit passed both layouts. Desktop and fold flight measured 55.1/54.5 FPS, previously 58.4/58.4. The overview ran at 59.9/60.3 FPS with one frame copy and one particle draw. The encoder arch zoom measured 47.1 FPS on desktop, down from 58 in the preceding run. The new channel lights stay fixed during playback.

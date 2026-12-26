@@ -186,6 +186,8 @@ Run with both stacks enabled to see all 16 channels leave each source case. The 
 
 At the end of the encoder pass, the normalized values travel to both walls and the roof of each memory tower. The decoder then reads this memory on each bridge.
 
+The source arches use the same violet and mint channels. In **Encoder norm**, choose a source token and compare the inputs before self-attention and feed-forward. Select a beam above the source sequence to see which query and key it connects.
+
 ### Follow an encoder key
 
 Open [encoder self-attention](https://jaher.github.io/transformer-visualized/#flight/encoder/2) or [cross-attention](https://jaher.github.io/transformer-visualized/#flight/cross/2). Choose a block, head, query and source key. The four controls work on touch screens too. In self-attention, both positions are in the source. In cross-attention, the query comes from the target. Both can read all source positions.
@@ -340,6 +342,7 @@ node tests/review.cjs
 node tests/normalization.cjs
 node tests/norm-places.cjs
 node tests/gate-lamps.cjs
+node tests/edge-depth.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

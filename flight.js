@@ -403,8 +403,9 @@ function build(previous, full = false) {
                   scalar: $("#scalar").selectedIndex - 1,
                   bit: Number($("#bits")?.dataset.bit ?? -1),
                 }
-              : $("#section").value === "Normalization"
+              : ["Encoder norm", "Normalization"].includes($("#section").value)
                 ? {
+                    query: $("#sourceToken").selectedIndex,
                     site: $("#normSite").selectedIndex,
                     channel: $("#channel").selectedIndex,
                   }

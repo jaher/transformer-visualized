@@ -1,3 +1,4 @@
+import { mountGates, sourceFrame } from "./gate-lamps.mjs";
 import { records, shelve } from "./bookshelf.mjs";
 import { stamp } from "./cartridge.mjs";
 import { sourceRack, sourceLane, sourceWidth, axis } from "./source-rack.mjs";
@@ -88,7 +89,7 @@ export function sourceBank(
     }
   }
   function arch(x, tint) {
-    frames.add(x, tint, 3.602, -11, 0.891);
+    frames.add(x, tint, sourceFrame.y, sourceFrame.z, sourceFrame.scale);
     box(x, 3.602, -11, 0.032, 4.96, 5.9, tint, glass);
     for (const s of [-1, 1]) glow(x, 5.93, -11 + s * 2.78, 1.63, tint);
   }
@@ -168,7 +169,8 @@ export function sourceBank(
     const x = -9.6 + 7 * l;
     base(x + 2.91, 6.7, teal);
     arch(x, teal);
-    arch(x + 3.25, ice);
+    arch(x + sourceFrame.mlp, ice);
+    mountGates(model, l, frames.facet, boxes, true);
     plaque("ENCODER 0" + (l + 1), teal, x + 2.91, 0.63, -7.56, 3.8, 0.358);
     const last = rows.at(-1);
     box(x + 1.58, 2.495, -11, 2.666, 0.639, 5.92, ink);
@@ -205,7 +207,25 @@ export function sourceBank(
           const c = bright(tone, gain);
           const curve = encoderArc(px, keyZ, qZ);
           register("encoder", l, h, q, i, w, tone, curve);
-          path(curve, 20, 0.019 + 0.115 * w, c);
+          path(curve, 20, 0.019 + 0.115 * w, c, null, {
+            section: "Encoder",
+            l,
+            head: h,
+            token: target,
+            key: { query: q, key: i },
+            caption:
+              "Encoder " +
+              (l + 1) +
+              " · H" +
+              (h + 1) +
+              " · Q" +
+              (q + 1) +
+              " → K" +
+              (i + 1) +
+              " · " +
+              (w * 100).toFixed(2) +
+              "%",
+          });
           seed(px, 3.226, keyZ, -1, qZ, 0.42 + 0.35 * w, c);
         });
       }
@@ -215,10 +235,10 @@ export function sourceBank(
         "Encoder",
         l,
         px,
-        4.411,
+        2.728,
         -11,
         0.639,
-        4.41,
+        1.04,
         6.14,
         h,
         target,
