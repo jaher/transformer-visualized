@@ -583,6 +583,9 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
       link = { query, h, key };
       if (stage >= 11) build();
     },
+    previewScore(phase) {
+      if (wheel) wheel.preview = phase;
+    },
     score: () => (stage === 14 ? wheel : null),
     edge() {
       if (stage === 4 || stage === 14) build();

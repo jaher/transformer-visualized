@@ -27,7 +27,7 @@ export function hints(tip, camera) {
     if (tip.hidden) return;
     const blockers = [];
     for (const element of document.querySelectorAll(
-      "header,#map,#hud,#camera,#mini,#narrator,#prediction,aside,footer,#gatebar,#headbar,#scorebar,#scoreRead,#readout,#labels button,#twins button",
+      "header,#map,#hud,#camera,#mini,#narrator,#prediction,aside,footer,#gatebar,#headbar,#scorebar,#scoreRead,#scoreStep,#readout,#labels button,#twins button",
     )) {
       const r = element.getBoundingClientRect();
       if (

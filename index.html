@@ -19,7 +19,7 @@
     <link rel="preload" as="fetch" crossorigin href="data/techniques.json" />
     <link rel="preload" as="fetch" crossorigin href="data/kv-cache.json" />
     <link rel="preload" as="fetch" crossorigin href="data/architectures.json" />
-    <link rel="stylesheet" href="flight.css?v=probabilityPulse1" />
+    <link rel="stylesheet" href="flight.css?v=scoreLesson1" />
   </head>
   <body>
     <canvas
@@ -264,6 +264,10 @@
         </select>
         <select id="scoreQuery" aria-label="Score query"></select>
         <select id="scoreKey" aria-label="Score key"></select>
+        <button type="button" id="scorePlay">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4 19 12 6 20Z"/><path d="M8 5V19M16 5V19"/></svg>
+        </button>
+        <input id="scoreStep" type="range" min="0" max="9000" step="1" value="0" aria-label="Score replay time" hidden />
         <button id="inspectScore">Inspect</button>
       </div>
       <div id="headbar" role="group" aria-label="Attention heads" hidden>
@@ -363,6 +367,6 @@
       <div id="linkLine"><input id="snapshotUrl" readonly aria-label="View link"><button id="copyView" class="primary">Copy link</button></div>
       <p id="linkStatus" role="status"></p>
     </dialog>
-    <script id="machineScript" type="module" src="assets/flight.js?v=probabilityPulse1"></script>
+    <script id="machineScript" type="module" src="assets/flight.js?v=scoreLesson1"></script>
   </body>
 </html>

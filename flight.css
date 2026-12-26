@@ -3707,6 +3707,46 @@ footer:has(#scrub:not([hidden])) #scorebar {
     display: none;
   }
 }
+#scorebar #scorePlay {
+  flex: 0 0 34px;
+  padding: 0;
+  justify-content: center;
+  color: var(--mint);
+}
+#scorePlay svg {
+  width: 17px;
+  height: 17px;
+}
+#scorePlay.running path:first-child,
+#scorePlay:not(.running) path:last-child {
+  display: none;
+}
+#scoreStep {
+  position: absolute;
+  top: -22px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--mint);
+  width: min(320px, 84vw);
+  cursor: pointer;
+}
+#scorebar:has(#scoreStep:not([hidden])) #scoreRead {
+  top: -48px;
+}
+@media (max-width: 560px) {
+  #scorebar select {
+    width: 19vw;
+  }
+  #scorebar #scorePlay {
+    flex-basis: 30px;
+    min-width: 28px;
+  }
+}
+@media (max-height: 390px) {
+  #scoreStep {
+    width: 222px;
+  }
+}
 
 @media (max-width:365px) and (min-height:601px) {
   #meta {

@@ -154,12 +154,14 @@ const playwright = require("playwright"),
         await p.mouse.move(20, 30);
       }
       await p.waitForTimeout(3000);
-      const measure = async (mode) => {
+      const measure = async (mode, ms = 3100) => {
         await p.evaluate(() => mark());
-        await p.waitForTimeout(3100);
+        await p.waitForTimeout(ms);
         console.log(name, mode, await p.evaluate(() => metrics()));
       };
-      const extra = process.env.DETAIL;
+      const extra =
+        process.env.DETAIL ||
+        (process.env.REPLAY && "flight/scores/2?view=1&q=4&k=3&h=2");
       if (extra) {
         await p.evaluate((hash) => {
           location.hash = hash;
@@ -211,6 +213,22 @@ const playwright = require("playwright"),
       await measure(extra ? "detail" : "overview");
       const prefix = "/tmp/proof/" + (process.argv[3] || "local") + "-" + name;
       await p.screenshot({ path: prefix + ".png" });
+      if (process.env.REPLAY) {
+        // Measure the live row with normal browser time. A full pass
+        // includes other stages and moves on before most of a sample.
+        const prompt = await p.inputValue("#prompt");
+        await p.click("#scorePlay");
+        await p.waitForSelector("#scoreStep");
+        await measure("replay", 4150);
+        await measure("normalizing", 4150);
+        await p.click("#scorePlay");
+        const t = Number(await p.inputValue("#scoreStep"));
+        assert(t >= 7700 && t < 9000, "Lost the selected row during replay");
+        assert.equal(await p.inputValue("#prompt"), prompt);
+        assert(await p.locator("#scrub").isHidden());
+        await p.screenshot({ path: prefix + "-replay.png" });
+        continue;
+      }
       // Sample a single decoder operation under real browser time. Let
       // the camera finish its move before starting the measurement.
       if (process.env.OPERATION) {

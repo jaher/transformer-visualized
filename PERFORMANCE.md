@@ -2094,3 +2094,29 @@ Detail holds the wheel at block 2, H2, Q4, K3. Operation measures 1.9 seconds of
 | Fold inside | 44 | 19.5 | 11021 | 10 |
 
 All 80 local Chromium groups passed, including 256 complete records and the animation at 14 paused phases. Firefox and WebKit passed both layouts. Desktop and fold flight measured 45.5/44 FPS, previously 26.3/37. The overview ran at 59.3/59.9 FPS with one frame copy and one particle draw. The desktop wheel animation ran at 40.8 FPS, down from 59.9. The fold ran at 60.3 FPS, previously 60.1. Both kept the triangle and texture budgets. Host load and adaptive resolution vary between runs, so the flight increase is not a measured speedup from this change.
+
+## Replaying a single query
+
+The short replay reads the chosen query and head without sampling or updating the model. Chromium checks 3,954 samples, 21 seeks and 24 held frames on desktop, fold and short landscape displays.
+
+Use `REPLAY=1 node tests/profile.cjs http://localhost:8080/ row` for a real-time benchmark of block 2, H2, Q4, K3. The two consecutive windows cover about 8.3 seconds of the nine-second replay. The test checks that the full pass stays stopped and the prompt stays the same.
+
+| Display | Window | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Desktop | Still camera | 60.1 | 1 | 0 | 33.06 |
+| Desktop | First 4.15 s | 60 | 2 | 0 | 33.06 |
+| Desktop | Next 4.15 s | 59.9 | 2 | 0 | 33.06 |
+| Fold | Still camera | 60 | 1 | 0 | 14.23 |
+| Fold | First 4.15 s | 59.7 | 2 | 0 | 14.23 |
+| Fold | Next 4.15 s | 59.9 | 2 | 0 | 14.23 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.2 | 1 | 0 | 30.39 |
+| Desktop zoom | 27.1 | 11.7 | 14183 | 8.62 |
+| Desktop inside | 25.1 | 18.4 | 16880 | 11.29 |
+| Fold overview | 60 | 1 | 0 | 11.56 |
+| Fold zoom | 47.4 | 11.8 | 12118 | 6.47 |
+| Fold inside | 44.3 | 19.4 | 10859 | 10 |
+
+All 81 local Chromium groups passed, including all 256 records. Firefox and WebKit passed on desktop and fold. Desktop and fold flight measured 25.1/44.3 FPS, previously 45.5/44. The overview ran at 60.2/60 FPS with one frame copy and one particle draw. The single-row replay used two point draws and a single framebuffer copy, holding 59.7–60.0 FPS across both windows. The flight path had no active replay. The software renderer remains sensitive to system load.

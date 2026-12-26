@@ -45,6 +45,18 @@ export function pulseLayer(scene, material) {
       if (section === "KV cache" || (section === "Position" && focus.z !== 1)) {
         n = winding(trace, bank.entry, a, n, focus.z === 2 ? focus.y : 0);
       }
+    } else if (focus.z === 14) {
+      const wheel = bank.score();
+      if (wheel?.preview > 0)
+        n = sweep(
+          {
+            step: { layer: wheel.row.layer, transfer: "self", skip: 0 },
+            phase: wheel.preview,
+          },
+          wheel,
+          a,
+          focus.y,
+        );
     }
     pulses.visible = n > 0;
     if (!n) return;

@@ -152,6 +152,8 @@ For a spatial view of decoder attention, open **Scores** (Σ) or go straight to 
 
 Run a prompt with Scores open. During **Weighted values** in the selected block, lights travel from each product to the scaling step. Masked paths stop there. The others pass through the exponential, normalization and multiplication by V. The playback controls pause the same calculation.
 
+To see just this row, use **Play** in Scores or press **P**. The nine-second replay leaves the prompt and model unchanged. Press **P** again or use **Space** to pause and resume. Drag the slider to inspect a step, including earlier steps.
+
 ### Rebuild a Q, K or V scalar
 
 Run a prompt or start the tour. At the Q · KV operation, choose **Values** or click a moving token. Choose Q, K or V and one of its channels. Open **Trace projection** to see each normalized input multiplied by its weight. Select a product for the unrounded operands. The signed bars compare products within that row.
@@ -328,6 +330,7 @@ node tests/refill.cjs
 node tests/score-row.cjs
 node tests/rotor.cjs
 node tests/sweep.cjs
+node tests/review.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

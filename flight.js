@@ -100,7 +100,12 @@ const inputBar = composer(prompt);
 const ride = tracking(world);
 const focus = focusView({
   flight: beginRide,
-  pause: () => (tour.active() ? tour.pause() : start !== null && hold()),
+  pause: () =>
+    scores.review.active()
+      ? scores.review.toggle()
+      : tour.active()
+        ? tour.pause()
+        : start !== null && hold(),
 });
 let duration = 8000,
   pausedAt = null,
@@ -522,6 +527,7 @@ const scores = scoreControls(
     );
   },
   scoreInspect,
+  world.previewScore,
 );
 function inspect(model, panel, layer, token, head, section, key = -1) {
   renderInspector(
@@ -1060,6 +1066,7 @@ function showMap() {
 $("#crumb").onclick = showMap;
 function panel(title, html, preserveRide = false, preserveTour = false) {
   focus.toggle(false);
+  scores.review.freeze();
   dismissMap();
   signal = null;
   world.selectChannel();
@@ -1107,7 +1114,7 @@ $("#minus").onclick = () => zoom(1.3);
 $("#help").onclick = () =>
   panel(
     "Flight controls",
-    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the colored timeline to inspect a stage. The arrows step by operation. Set a playback speed between 0.1× and 2×. Select a moving token or Values to freeze the current vector. Use brackets to step through the math. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>M opens the flight map. Use arrows to choose a destination or its records. Brackets select the block. Gamepad X opens the map. Select with the D-pad and A.</p><p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close. At Embedding, switch between Bars, Tokens and Zoom. Use Z to toggle between the token row and a single token. At Position, select a token for a close-up of its dial or press Z. Gamepad left and right switch tokens. Up or down returns to all dials. At Attention, choose Scores (Σ) to inspect softmax. The outer bars show the four signed products. The fill shows exp(score − max). The inner ring divides one turn by probability. Use the D-pad to select the query and key. At Output, Logits opens the projection wall. Choose a word and channel or use the D-pad. Press Z to zoom on the term or fit the wall.</p><p>H hides the controls. Press H again or use the corner button to bring them back. In this view F toggles fullscreen on supported browsers. On a gamepad use View or Select.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Select Compare weights at Output to switch between initial and trained predictions. Select Sampled to explore the random draw.</p><p>Toy decoder · 16 channels · 16-token context · word and punctuation tokens.</p>",
+    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the colored timeline to inspect a stage. The arrows step by operation. Set a playback speed between 0.1× and 2×. Select a moving token or Values to freeze the current vector. Use brackets to step through the math. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>M opens the flight map. Use arrows to choose a destination or its records. Brackets select the block. Gamepad X opens the map. Select with the D-pad and A.</p><p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close. At Embedding, switch between Bars, Tokens and Zoom. Use Z to toggle between the token row and a single token. At Position, select a token for a close-up of its dial or press Z. Gamepad left and right switch tokens. Up or down returns to all dials. At Attention, choose Scores (Σ) to inspect softmax. The outer bars show the four signed products. The fill shows exp(score − max). The inner ring divides one turn by probability. Press P to replay or pause the selected row. Drag the slider to examine a stage. Use the D-pad to select the query and key. At Output, Logits opens the projection wall. Choose a word and channel or use the D-pad. Press Z to zoom on the term or fit the wall.</p><p>H hides the controls. Press H again or use the corner button to bring them back. In this view F toggles fullscreen on supported browsers. On a gamepad use View or Select.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Select Compare weights at Output to switch between initial and trained predictions. Select Sampled to explore the random draw.</p><p>Toy decoder · 16 channels · 16-token context · word and punctuation tokens.</p>",
   );
 function refreshComparison() {
   const other = tutor.attach(
@@ -1229,6 +1236,7 @@ $("#loop").onclick = () => {
   $("#loop").setAttribute("aria-pressed", String((loop = !loop)));
 };
 function run(previous) {
+  scores.review.clear();
   if (signal || (!$("aside").hidden && ($("#sampleDetail") || $("#compare"))))
     close();
   clearSample();
@@ -1503,6 +1511,7 @@ function keepPose(now) {
   if (receipt && !returning)
     receipt.started += Math.min(elapsed, Math.max(0, now - receipt.started));
   tour.delay(elapsed);
+  scores.review.freeze();
   world.delayView(elapsed);
   lastVisible = now;
   return now;
@@ -1641,9 +1650,14 @@ function tick(time) {
         scrubber.value = step;
     }
   }
+  scores.review.tick(time, scoring && !tour.active() && start === null);
   focus.status(
-    start !== null || tour.active(),
-    tour.active() ? tour.paused() : pausedAt !== null,
+    start !== null || tour.active() || scores.review.active(),
+    scores.review.active()
+      ? scores.review.paused()
+      : tour.active()
+        ? tour.paused()
+        : pausedAt !== null,
     ride.active(),
   );
   world.compose(
@@ -2147,6 +2161,24 @@ canvas.onpointerleave = () => {
 };
 window.addEventListener("keydown", (e) => {
   if ($("#snapshot").open || focus.key(e)) return;
+  if (
+    scoring &&
+    start === null &&
+    !tour.active() &&
+    $("aside").hidden &&
+    !e.target.matches("input,select,textarea") &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    !e.metaKey &&
+    (e.key.toLowerCase() === "p" ||
+      (e.key === " " &&
+        scores.review.active() &&
+        !e.target.matches("button,a")))
+  ) {
+    if (!e.repeat) scores.review.toggle();
+    e.preventDefault();
+    return;
+  }
   if (
     e.key.toLowerCase() === "z" &&
     (projected || ([1, 2].includes(selected) && !current && start === null)) &&

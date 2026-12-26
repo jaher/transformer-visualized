@@ -1,6 +1,8 @@
+import { rowReview } from "./row-review.js";
 import { scoreRow } from "./score-row.mjs";
 const el = (id) => document.getElementById(id);
-export function scoreControls(apply, open, show) {
+export function scoreControls(apply, open, show, preview) {
+  const review = rowReview(preview);
   let model = null,
     layer = 0,
     h = 0,
@@ -30,17 +32,7 @@ export function scoreControls(apply, open, show) {
     key.selectedIndex = k;
     query.title = "Q" + (q + 1) + " · " + model.tokens[q];
     key.title = "K" + (k + 1) + " · " + model.tokens[k];
-    const item = row.terms[k];
-    const exp =
-      item.exp > 0 && item.exp < 0.001
-        ? item.exp.toExponential(1)
-        : item.exp.toFixed(4);
-    const share = (100 * item.weight).toFixed(2);
-    el("scoreRead").textContent = item.mask
-      ? item.mask + " · −∞ → 0%"
-      : exp + " ÷ " + row.sum.toFixed(4) + " = " + share + "%";
-    el("scoreRead").classList.toggle("blocked", !!item.mask);
-    el("scoreRead").title = "exp(score − maximum) ÷ sum = probability";
+    review.set(model, row, row.terms[k]);
     apply(layer, h, q, k);
   }
   head.onchange = () => choose(head.selectedIndex, q, k);
@@ -49,6 +41,7 @@ export function scoreControls(apply, open, show) {
   function load(net, block, view) {
     bar.hidden = !net;
     if (!net) {
+      review.clear();
       model = null;
       return;
     }
@@ -70,6 +63,7 @@ export function scoreControls(apply, open, show) {
   }
   return {
     load,
+    review,
     choose,
     step(dx, dy) {
       if (!model) return;

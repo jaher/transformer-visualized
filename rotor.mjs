@@ -87,7 +87,7 @@ export function rotorView(layer, w, h) {
           : 96;
   const bottom =
     h -
-    (h > 560 ? 27 : 0) -
+    (h > 560 ? 49 : 20) -
     (compact
       ? 121
       : h <= 600

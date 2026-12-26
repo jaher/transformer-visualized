@@ -1225,6 +1225,7 @@ export function engine(canvas) {
     gates: gates.set,
     subject: gates.subject,
     selectSource: gates.source,
+    previewScore: gates.previewScore,
     selectChannel(t = -1, d = -1, neuron = -1) {
       selectedInput.t = t;
       selectedInput.d = d;
