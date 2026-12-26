@@ -67,6 +67,8 @@ If WebGL loses its context, the renderer shows a recovery banner and holds playb
 
 ### Find a station
 
+Hover over a component for a value, then click or tap to open the inspector. Captions look for space clear of the projected part, pointer and controls. When the part fills the window they can sit over its surface. If the viewport has no free space around the controls and pointer, the caption stays hidden and selection still works.
+
 A colored diamond marks a catalog entry. Select it or use **Search atlas** to approach the labeled bank. The amber outline marks the open record. The plate shows its district number, year and a short name. Full names and all original record fields stay in the side panel. Click another plate to follow it. On a narrow screen the camera centers the selected plate. Brackets and gamepad bumpers move between entries while a record is open.
 
 Use ↑ or ↓ to move through search results and Enter to open one. Exact names, slugs and aliases rank first. Select a tag to search across all districts. **Related stations** links variants of the same method across collections, then other entries with a shared source, tags or family. **Fly to** opens the component for this bank. Use the browser’s Back command to return from that flight. When available, **Try** also changes the model. Expand **Original record** for the unchanged stored fields.
@@ -215,6 +217,7 @@ node tests/source-ride.cjs
 node tests/composer.cjs
 node tests/share.cjs
 node tests/river.cjs
+node tests/hints.cjs
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
 SOURCE=16 DENSE=1 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ long
 node tests/throughput.cjs http://localhost:8080/

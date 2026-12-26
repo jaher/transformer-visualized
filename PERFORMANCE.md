@@ -1016,3 +1016,33 @@ For a close view of the neighboring self and cross-attention additions, both bui
 | Residual junctions, 3 + 5 | Fold zoom | 60 | 9.7 | 5926 | 6.47 |
 
 In these single samples the CPU rasterizer held 59 FPS during both interior flights. The new contacts increased the triangle count on a close approach by 539 on desktop and 187 on fold. Desktop zoom at this angle missed the 60 FPS target. The 43.1 to 59.9 change at the default angle includes the outlier discussed above and should not be attributed to the new geometry.
+
+## Keeping hover values readable
+
+Pointer hits still update the selection synchronously. The final hit in a frame schedules one layout pass to measure the caption and visible controls. Placement first protects the projected bounds if available. When that cannot fit, the pointer and controls take priority. A test of 4,000 small layouts checks every returned position and exhaustively searches every integer position in the 1,487 layouts where the solver returned no space.
+
+The browser check exercises an addition, attention, the skyline, embeddings and the two-stack views on five display sizes. The profiles below cover normal flight without an active caption. They measure rendering and do not isolate pointer latency.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 30.39 |
+| Desktop zoom | 55.4 | 9.8 | 10679 | 8.62 |
+| Desktop inside | 58.7 | 18 | 17455 | 11.58 |
+| Fold overview | 59.9 | 2 | 2 | 11.56 |
+| Fold zoom | 57.4 | 10.3 | 10043 | 6.47 |
+| Fold inside | 57.7 | 19 | 13341 | 10.47 |
+
+A separate overview of the two stacks keeps the source and target lengths fixed at three and five. The prior table for the single stack includes the new residual junctions. The earlier two-stack baseline below predates those junctions.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Share view, 3 + 5 | Desktop detail | 59.9 | 2 | 2 | 30.39 |
+| Share view, 3 + 5 | Desktop zoom | 60 | 9.7 | 14924 | 8.62 |
+| Share view, 3 + 5 | Fold detail | 60 | 2 | 2 | 11.56 |
+| Share view, 3 + 5 | Fold zoom | 60 | 10.3 | 13697 | 6.47 |
+| Caption clearance, 3 + 5 | Desktop detail | 60.2 | 2 | 2 | 30.39 |
+| Caption clearance, 3 + 5 | Desktop zoom | 59.6 | 9.9 | 15698 | 8.49 |
+| Caption clearance, 3 + 5 | Fold detail | 60 | 2 | 2 | 11.56 |
+| Caption clearance, 3 + 5 | Fold zoom | 60 | 10.3 | 14311 | 6.47 |
+
+All 129 hover contacts shown during the browser sweep stayed clear of the controls and pointer. The flight profile used a smaller intermediate texture on desktop at 638 × 399, down from 788 × 492 on the preceding build. Full detail returns when the camera settles. Desktop zoom in the default overview measured 55.4 FPS and both interior measurements were below 60.

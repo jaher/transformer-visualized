@@ -1,3 +1,4 @@
+import { hints } from "./hints.js";
 import { createSharing } from "./share.js";
 import { decodeView, choices } from "./view-link.mjs";
 import { composer } from "./compose.js";
@@ -406,6 +407,12 @@ function updateMeta() {
     $("#meta").textContent += " · " + model.lesson.steps + " SGD";
 }
 let manualView = false;
+function freeCamera(active = true) {
+  $("#tip").hidden = true;
+  if (active === manualView) return;
+  manualView = active;
+  document.body.classList.toggle("free-camera", active);
+}
 // OrbitControls starts on pointerdown even for an ordinary tap. Only
 // an actual camera move should disable prompt-length framing.
 let bank = -1,
@@ -652,7 +659,7 @@ function go(i, instant = false, position = null, offset = null, view = null) {
     component = 0;
     world.selectChannel();
   }
-  manualView = false;
+  freeCamera(false);
   world.outline();
   $("#prediction").hidden = i !== 8 || !!current;
   const elevated = i === 4 && !current && (position?.z ?? 0) > -4;
@@ -793,7 +800,7 @@ stages.forEach(([name, x, c], i) => {
   $("#map").append(b);
 });
 function zoom(f) {
-  manualView = true;
+  freeCamera();
   finishRide();
   world.interrupt();
   const t = world.controls.target;
@@ -1281,7 +1288,7 @@ function tick(time) {
     return;
   }
   if (move(time)) {
-    manualView = true;
+    freeCamera();
     finishRide();
   }
   let trace = tour.tick(time);
@@ -1618,7 +1625,7 @@ function route(instant = false) {
   if (view.angle) {
     const [a, b, c, x, y, z] = view.angle;
     world.fly(V(a, b, c), V(x, y, z), true);
-    manualView = true;
+    freeCamera();
   }
 }
 function arrive(path, id, block, instant, preserve) {
@@ -1659,13 +1666,14 @@ let down, tap, pressedPacket;
 let multitouch = false;
 const pointers = new Set();
 const canvas = $("#world");
+const showHint = hints($("#tip"), world.camera);
 canvas.addEventListener("pointerdown", (e) => {
   tap = null;
   pointers.add(e.pointerId);
   multitouch = pointers.size > 1;
   down = [e.clientX, e.clientY];
   if (multitouch || e.button !== 0) {
-    if (multitouch) manualView = true;
+    if (multitouch) freeCamera();
     if (ride.active()) finishRide();
     pressedPacket = null;
     return;
@@ -1676,7 +1684,7 @@ canvas.addEventListener("pointerdown", (e) => {
 canvas.addEventListener(
   "wheel",
   () => {
-    manualView = true;
+    freeCamera();
     if (ride.active()) finishRide();
   },
   { passive: true },
@@ -1746,7 +1754,7 @@ canvas.addEventListener("pointermove", (e) => {
     down &&
     Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6
   ) {
-    manualView = true;
+    freeCamera();
     down = null;
     pressedPacket = null;
     if (ride.active()) finishRide();
@@ -1756,9 +1764,8 @@ canvas.addEventListener("pointermove", (e) => {
   world.highlight(entry || current);
   if ($("aside").hidden) world.outline(hit?.rank);
   canvas.style.cursor = hit ? "pointer" : "";
-  $("#tip").hidden = !hit;
   if (hit) {
-    $("#tip").textContent =
+    const caption =
       hit.receipt || hit.maskSwitch
         ? hit.caption
         : hit.section === "Output"
@@ -1767,19 +1774,15 @@ canvas.addEventListener("pointermove", (e) => {
             ? hit.caption + " · Freeze"
             : entry
               ? entry.raw.name
-              : (hit.caption || hit.section) +
-                " · Inspect " +
-                (hit.section === "Input"
-                  ? "token " + (hit.token + 1)
-                  : "block " + (hit.l + 1));
-    $("#tip").toggleAttribute(
-      "data-tower",
-      hit.section === "Output" && selected === 8,
-    );
-    $("#tip").style.left =
-      Math.max(4, Math.min(e.clientX + 12, innerWidth - 252)) + "px";
-    $("#tip").style.top = Math.max(10, e.clientY - 60) + "px";
-  }
+              : hit.section === "Residual" && hit.caption
+                ? hit.caption + " · B" + (hit.l + 1)
+                : (hit.caption || hit.section) +
+                  " · Inspect " +
+                  (hit.section === "Input"
+                    ? "token " + (hit.token + 1)
+                    : "block " + (hit.l + 1));
+    showHint(e, caption, hit.section === "Output" && selected === 8, hit.box);
+  } else showHint(e, null);
 });
 canvas.onpointerleave = () => {
   if ($("aside").hidden) world.outline();

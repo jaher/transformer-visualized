@@ -369,12 +369,48 @@ kbd {
 }
 #tip {
   position: fixed;
-  max-width: 240px;
-  padding: 8px;
-  background: var(--glass);
-  border-radius: 6px;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  width: max-content;
+  max-width: min(238px, calc(100% - 106px));
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  font-size: 13px;
+  padding: 7px 10px;
+  background: #0c192cf7;
+  border: 1px solid #88bbdb42;
+  border-radius: 7px;
   color: white;
   pointer-events: none;
+  box-shadow: 0 5px 24px #0005;
+}
+.free-camera header {
+  background: linear-gradient(#030711ee, #030711c2 75%, transparent);
+}
+.free-camera:not(.detail-view) #hud {
+  isolation: isolate;
+}
+.free-camera:not(.detail-view) #hud::before {
+  position: absolute;
+  inset: -9px -11px;
+  background: linear-gradient(104deg, #030914f2, #030914cc 90%, #03091491);
+  content: "";
+  border-radius: 13px;
+  z-index: -1;
+}
+.free-camera #map button:not(.active) {
+  background: #091321e6;
+}
+.free-camera #camera button,
+.free-camera #mini {
+  background-color: #0e1a2de8;
+}
+@media (max-width: 500px), (max-height: 460px) {
+  #tip {
+    font-size: 12px;
+    line-height: 1.32;
+  }
 }
 #query {
   display: block;
@@ -2153,19 +2189,9 @@ button.compareRow span:not(:first-child)::before {
 }
 
 #tip[data-tower] {
-  left: auto !important;
-  top: calc(18% - 43px) !important;
-  right: 8%;
   color: #ffe4af;
-  font-size: 13px;
-  text-align: center;
 }
 @media (max-width: 900px) {
-  #tip[data-tower] {
-    top: auto !important;
-    bottom: calc(4% + 224px);
-    right: 4%;
-  }
   #prediction label[for="heightScale"] {
     justify-content: end;
   }
@@ -2199,11 +2225,6 @@ button.compareRow span:not(:first-child)::before {
   #prediction #contrast {
     margin-top: 3px;
   }
-  #tip[data-tower] {
-    top: 80px !important;
-    bottom: auto;
-    right: 8%;
-  }
 }
 @media (max-height: 680px) and (max-width: 600px) {
   #prediction {
@@ -2233,9 +2254,6 @@ button.compareRow span:not(:first-child)::before {
   #prediction #tempName::before {
     content: "T";
     font-size: 12px;
-  }
-  #tip[data-tower] {
-    bottom: calc(2% + 141px);
   }
 }
 #tourActivity {
