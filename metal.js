@@ -1,3 +1,4 @@
+import { ringSpacing } from "./terminals.mjs";
 import * as T from "three";
 // The face coordinates are in world units. This keeps the edge fillet the
 // same thickness on an archway, a drawer and a single hidden neuron.
@@ -69,8 +70,11 @@ export function emitter() {
   return new T.ShaderMaterial({
     vertexShader: `
   varying vec3 center,ray,tint;
+  varying vec4 light;
   varying float radius;
+  attribute vec4 rings;
   void main(){
+    light=rings;
     center=(modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
     tint=instanceColor;
     radius=length(instanceMatrix[0].xyz);
@@ -84,6 +88,7 @@ export function emitter() {
   }`,
     fragmentShader: `
   varying vec3 center,ray,tint;
+  varying vec4 light;
   varying float radius;
   uniform mat4 projectionMatrix;
   void main(){
@@ -110,6 +115,32 @@ export function emitter() {
     lit+=vec3(.36,.52,.64)*rim+.89*spec;
     lit=mix(lit,tint+.17,ring);
     lit*=1.-.8*line;
+    // Measure the projected size from the surface normal. Fine details
+    // disappear continuously toward the limb and as the globe recedes.
+    float px=max(length(dFdx(n)),length(dFdy(n)));
+    float reveal=1.-smoothstep(.047,.176,px);
+    if(light.x!=0. && reveal>0.){
+      vec3 w=n*mat3(viewMatrix);
+      float y=2.-w.y/${ringSpacing};
+      float lamp=abs(fract(y)-.5);
+      float k=y<1.?light.x:y<2.?light.y:y<3.?light.z:light.w;
+      float width=clamp(px*2.2,.009,.45);
+      float band=1.-smoothstep(.218-width,.218+width,lamp);
+      float inside=1.-smoothstep(.481-px,.481+px,h);
+      float dial=abs(fract(atan(w.z,w.x)*1.909859317+.5)-.5);
+      float tick=smoothstep(.017,.052,dial);
+      float value=abs(k)*.45;
+      float fill=1.-smoothstep(value-width,value+width,dial);
+      float engraved=1.-smoothstep(.016,.042,abs(h-.54));
+      vec3 bezel=vec3(.014,.033,.073)+(.21+.28*rim)*tint*(1.-tick);
+      vec3 lamps=mix(vec3(1.,.13,.32),vec3(.035,.93,.79),step(0.,k));
+      lamps*=.058+.055*abs(k)+(.38+.69*abs(k))*fill;
+      vec3 enamel=mix(bezel*.44,lamps,band);
+      enamel+=vec3(.056,.085,.137)*(1.-smoothstep(.031,.097,abs(lamp-.418)));
+      enamel+=.39*spec+vec3(.13,.23,.34)*rim;
+      vec3 alloy=mix(lit,tint*.29+vec3(.036,.093,.145),engraved);
+      lit=mix(lit,mix(alloy,enamel,inside),reveal);
+    }
     gl_FragColor=vec4(lit,1.);
   }`,
   });

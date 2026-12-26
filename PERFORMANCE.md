@@ -2339,3 +2339,31 @@ In five repeated 72-frame samples the median time per frame on the ordinary flig
 | Fold inside | 58.1 | 19.6 | 11269 | 10.26 |
 
 The 87 Chromium groups passed, with 256 records intact. Under heavy load one startup exceeded 12 seconds. Three launchers reported cleanup failures after I changed their scheduling. All four passed individually with fresh browsers and the original limits. Firefox and WebKit passed too. Desktop and fold flight measured 27.6/58.1 FPS, previously 24.1/31.9. The overview ran at 59.6/60.1 FPS with one frame copy and one particle draw. Desktop flight is still below the target. Timings include scheduling on this shared machine.
+
+## Read the query on the head
+
+Each decoder query sphere carries four light bands in the same order as the query vector. The new material uses a single fixed attribute for all query, position and cross-attention terminals. The geometry checks include 1,056 globes, 4,224 channels, 1,970 negative values and 135,168 surface contacts. Browser checks trace eight taps to 32 displayed channels and 384 factors.
+
+The close-up approaches the same INT4 decoder query from the front on both builds.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before, 5 | Desktop detail | 60 | 1 | 0 | 30.39 |
+| Before, 5 | Desktop zoom | 54.1 | 9.3 | 2065 | 8.62 |
+| Before, 5 | Fold detail | 60.2 | 1 | 0 | 11.56 |
+| Before, 5 | Fold zoom | 60 | 9.7 | 923 | 6.47 |
+| After, 5 | Desktop detail | 59.9 | 1 | 0 | 30.39 |
+| After, 5 | Desktop zoom | 59.3 | 9.2 | 2061 | 8.62 |
+| After, 5 | Fold detail | 59.6 | 1 | 0 | 11.56 |
+| After, 5 | Fold zoom | 57.4 | 9.8 | 934 | 6.47 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.2 | 1 | 0 | 30.39 |
+| Desktop zoom | 59.6 | 9.7 | 11435 | 8.62 |
+| Desktop inside | 60.1 | 18.6 | 17224 | 11.29 |
+| Fold overview | 59.9 | 1 | 0 | 11.56 |
+| Fold zoom | 59.3 | 10.3 | 10412 | 6.47 |
+| Fold inside | 48.4 | 19.6 | 10937 | 10.26 |
+
+All 88 Chromium cases, 256 complete records, Firefox and WebKit passed at both widths. Desktop and fold flight measured 60.1/48.4 FPS, previously 27.6/58.1. The overview ran at 60.2/59.9 FPS with one frame copy and one particle draw. The fold did not sustain 60 FPS during the tracking shot. The camera still pauses on a cold approach to an instrument. Shared CPU load varies across runs.

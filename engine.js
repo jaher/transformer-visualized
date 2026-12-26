@@ -1,4 +1,5 @@
 import { flightPath } from "./flight-path.mjs";
+import { lumens, terminal, terminalRadius } from "./terminals.mjs";
 import { matrixStrips, visibleStars } from "./screen-cull.mjs";
 import { guideFrame } from "./guide-view.mjs";
 import { mountGates, crossFrame } from "./gate-lamps.mjs";
@@ -223,6 +224,13 @@ export function engine(canvas) {
   fly(V(...overview(innerWidth, innerHeight).target), null, true);
   const boxGeo = new T.BoxGeometry(),
     orbGeo = new T.PlaneGeometry(2, 2);
+  // 16 tokens with at most 9 position pins and 12 query terminals
+  // per token, plus one brightest source key per head and block.
+  const rings = new T.InstancedBufferAttribute(
+    new Float32Array(4 * (16 * (9 + 12) + 12)),
+    4,
+  ).setUsage(T.DynamicDrawUsage);
+  orbGeo.setAttribute("rings", rings);
   const solid = anodized(),
     facadeGlass = facade();
   const frames = portals();
@@ -533,7 +541,13 @@ export function engine(canvas) {
     // other two for row pitch and a lower bound of one light per row.
     const glow = (x, y, z, r, c, pitch = r, count = 1) =>
       put(glowGeo, glowMat, x, y, z, r, pitch, 1 / count, c);
-    const orb = (x, y, z, r, c) => put(orbGeo, orbMat, x, y, z, r, r, r, c);
+    let globe = 0;
+    const orb = (x, y, z, r, c, q) => {
+      put(orbGeo, orbMat, x, y, z, r, r, r, c);
+      if (q) rings.setXYZW(globe, ...q.map(lumens));
+      else rings.setXYZW(globe, 0, 0, 0, 0);
+      globe++;
+    };
     const steel = "#233653",
       dark = "#0d192f",
       mint = colors[0],
@@ -858,7 +872,9 @@ export function engine(canvas) {
         row.heads.forEach(({ weights }, h) => {
           const ax = x + 0.55 + h * 0.72,
             c = colors[h];
-          orb(ax, 0.62, z(i), 0.087, c);
+          const q = cache[i].Q[h];
+          orb(ax, 0.62, z(i), terminalRadius, c, q);
+          boxes.push(terminal(ax, z(i), l, h, i, q));
           path(
             (t) => V(ax, 0.62 + 0.005 * t, z(i)),
             1,
@@ -1037,6 +1053,9 @@ export function engine(canvas) {
       facadeGlass,
     });
     visor(box, glass);
+    rings.clearUpdateRanges();
+    rings.addUpdateRange(0, 4 * globe);
+    rings.needsUpdate = true;
     for (const { geo, mat, items } of batches.values()) {
       // On CPU rasterizers a separate tiny instance per LED or beam
       // costs more than drawing a single contiguous, indexed buffer.

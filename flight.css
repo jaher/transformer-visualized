@@ -3966,6 +3966,39 @@ footer:has(#scrub:not([hidden])) #scorebar {
     visibility: hidden;
   }
 }
+#queryChannels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+}
+#queryChannels button {
+  height: 46px;
+  padding: 3px 0;
+  flex-direction: column;
+  gap: 2px;
+  background: #091824;
+  border-color: #283a50;
+  color: var(--dim);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#queryChannels button span {
+  color: var(--mint);
+}
+#queryChannels [data-sign="negative"] span {
+  color: #ff91ae;
+}
+#queryChannels button:is([aria-pressed="true"], :hover) {
+  background: #142a42;
+  color: white;
+  border-color: #8cb5d0;
+}
+@media (max-width: 358px) {
+  #queryChannels button {
+    font-size: 10px;
+  }
+}
 
 @media (max-width:365px) and (min-height:601px) {
   #meta {

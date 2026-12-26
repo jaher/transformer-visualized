@@ -148,6 +148,8 @@ Beside each orange Down cylinder, the mint rail sums the positive contributions 
 
 Select **Attention** to raise that block’s four heads. Choose H1 through H4 to follow one head, or All to compare. Wider, brighter ribbons carry more probability. A pulse moves from each contributing value toward its query. Point at a ribbon to see the two tokens and weight, then click it to select the same pair in the inspector. In the matrix, rows are queries and columns are keys. Rose cells have zero probability. Select a cell to inspect its dot product, scaling, mask and weighted value. Changing the block in this view also moves the camera.
 
+Look at a query globe on a decoder head. The four bands show the four signed components of Q. Mint indicates a positive value and rose a negative one. Longer marks indicate greater magnitude. Select the globe and choose a channel to see the factors that produced it. The light length uses 0.09 + 0.91 tanh(|q|), so use the inspector to compare exact values.
+
 During playback, each trail starts on the value side of its arc and follows the attention weights for the current operation. Brighter, wider trails have larger weights. Heads start a little apart so you can see them move. Masked pairs stay dark. When a new token reuses an existing prefix, only fresh queries fire. Pause to hold those trails in place.
 
 The raised rails follow the token sequence. The three rows of lights under each word show the magnitudes of its four Q, K and V components for the selected head, using H1 in the All view. The key and value come from that head’s KV group. Click a token face to inspect its signed vectors. For short prompts, the softmax plate prints rounded percentages. On longer prompts hover a cell or tap it to read the weight. The plate moves below the rails on tall displays. Select the plate title to switch between the causal mask and the last four positions. Both options also appear in Model.
@@ -351,6 +353,7 @@ node tests/gate-lamps.cjs
 node tests/edge-depth.cjs
 node tests/norm-motion.cjs
 node tests/guide.cjs
+node tests/terminals.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
