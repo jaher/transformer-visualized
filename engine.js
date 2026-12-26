@@ -874,7 +874,7 @@ export function engine(canvas) {
     });
     const chambers = [];
     if (model.encoder)
-      sourceBank(model, {
+      transfers.source = sourceBank(model, {
         register: transfers.register,
         sourcePipes: (transfers.sourcePipes = []),
         boxes,

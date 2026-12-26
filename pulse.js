@@ -32,7 +32,9 @@ export function pulseLayer(scene, material) {
       else if (section === "Output")
         n = arrive(trace, bank.readout, a, focus.z === 13 ? focus.y : 0);
       else if (section === "Input" || section === "Position")
-        n = admission(trace, bank.entry, a, focus.z === 1 ? focus.y : 0);
+        n = trace.step.source
+          ? admission(trace, bank.source, a)
+          : admission(trace, bank.entry, a, focus.z === 1 ? focus.y : 0);
       else n = charge(trace, bank.pipes, a, bank.sourcePipes);
       if (section === "KV cache" || (section === "Position" && focus.z !== 1)) {
         n = winding(trace, bank.entry, a, n, focus.z === 2 ? focus.y : 0);

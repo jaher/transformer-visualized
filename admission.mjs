@@ -17,6 +17,7 @@ const fromRow = ({ d }) => (d < 8 ? -1 : 1);
 // traverse the two edge rails without crossing the word plaque.
 export function inject(slot, cell, u, target = new Vector3()) {
   const { p, energy } = cell;
+  const top = slot.y0 + 0.756;
   const edge = slot.center + fromRow(cell) * (slot.span * 0.5 - 0.031);
   const at = (amount) =>
     p.z + slot.pitch * 0.49 * (1.54 * energy * amount - 0.77);
@@ -25,18 +26,18 @@ export function inject(slot, cell, u, target = new Vector3()) {
     const t = (u - 0.25) / 0.27;
     return target.set(
       nose - 0.012,
-      p.y + (0.756 - p.y) * t,
+      p.y + (top - p.y) * t,
       at(1) + (edge - at(1)) * t,
     );
   }
-  return target.set(nose - 0.012 + (2.752 * (u - 0.52)) / 0.48, 0.756, edge);
+  return target.set(nose - 0.012 + (2.752 * (u - 0.52)) / 0.48, top, edge);
 }
 
 // A position packet already contains the sum. RoPE never alters those
 // input components. The rotation is applied later to queries and keys.
 export function transport(slot, cell, u, target = new Vector3()) {
   inject(slot, cell, 1, target);
-  const row = ((cell.d % 8) - 3.5) * 0.094;
+  const row = (slot.y0 ? 3.068 : 0) + ((cell.d % 8) - 3.5) * 0.094;
   target.x += (-9.6 - target.x) * u;
   target.y += (row - target.y) * u + 0.29 * Math.sin(Math.PI * u);
   target.z += (slot.center + fromRow(cell) * 0.047 - target.z) * u;
@@ -47,7 +48,12 @@ export function transport(slot, cell, u, target = new Vector3()) {
 // about y. In its Position step, trace the two signed addends and sum.
 export function admission({ step, phase }, bank, out, lift = 0) {
   const embedding = step.section === "Input";
-  if (step.source || (!embedding && step.section !== "Position")) return 0;
+  if (
+    !bank ||
+    !!step.source !== !!bank.source ||
+    (!embedding && step.section !== "Position")
+  )
+    return 0;
   const { slots, selection, offsets } = bank;
   const count = slots.length,
     scale = Math.min(1, 6 / count / 0.9);

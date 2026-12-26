@@ -6,6 +6,7 @@ require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
   const { decode } = await import("../decoder.mjs");
   const { playback } = await import("../trace.mjs");
   const { inject, transport } = await import("../admission.mjs");
+  const { sourceRack } = await import("../source-rack.mjs");
   const { sockets } = await import("../cartridge.mjs");
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
@@ -16,7 +17,11 @@ require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
     frames = 0;
   try {
     for (const width of [1360, 344])
-      for (const deck of [false, true]) {
+      for (const [deck, source] of [
+        [false, false],
+        [true, false],
+        [false, true],
+      ]) {
         const p = await browser.newPage({
           viewport: { width, height: width === 344 ? 790 : 850 },
           hasTouch: true,
@@ -30,11 +35,30 @@ require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
         });
         await p.addInitScript(clock);
         await p.addInitScript(require("./burst-probe.cjs"));
+        const cfg = { position: "Sinusoidal" };
+        if (source)
+          Object.assign(cfg, {
+            architecture: "Encoder–decoder",
+            source:
+              width === 344
+                ? "We see a bright blue sky above the hill with lights and stars in the distance"
+                : "We see a bright sky",
+          });
         await p.goto(
           (process.argv[2] || "http://localhost:8080/") +
-            "#flight/1" +
-            (deck ? "" : "/tokens") +
-            "?view=1&position=Sinusoidal&q=3&c=8",
+            (source
+              ? "#flight/dual?" +
+                new URLSearchParams({
+                  ...cfg,
+                  view: 1,
+                  pose:
+                    width === 344
+                      ? "-12.6,2.55,-11,-7.68,6.1,3.9"
+                      : "-12.68,2.41,-11,-4.76,3.41,2.3",
+                })
+              : "#flight/1" +
+                (deck ? "" : "/tokens") +
+                "?view=1&position=Sinusoidal&q=3&c=8"),
         );
         await p.waitForFunction(
           () => {
@@ -47,28 +71,39 @@ require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
         );
 
         const text = await p.inputValue("#prompt");
-        const cfg = { position: "Sinusoidal" };
         const first = decode(text, cfg);
         for (const append of [false, true]) {
-          const m = append ? decode(text + " blue", cfg, first) : first;
+          const full = append ? decode(text + " blue", cfg, first) : first;
+          const m = source && !append ? full.encoder : full;
+          if (source) {
+            assert.equal(m.tokens.length, append ? 6 : width === 344 ? 16 : 5);
+            if (append) assert.equal(m.encoder, first.encoder);
+          }
           const n = m.tokens.length;
           const selected = append ? n - 1 : 2,
             d = 7;
           const span = Math.min(0.94, 6 / n);
-          const slots = sockets(m, (i) => (i - (n - 1) / 2) * span);
-          const timeline = playback(m, 8000);
-          await p.evaluate((append) => {
-            if (append) el("prompt").value += " blue";
-            advance(280);
-            advance(1300);
-            el("run").click();
-            if (append) {
-              const sel = el("lane");
-              sel.selectedIndex = sel.options.length - 1;
-              sel.dispatchEvent(new Event("change"));
-            }
-            advance(0);
-          }, append);
+          const slots =
+            source && !append
+              ? sourceRack(full)
+              : sockets(m, (i) => (i - (n - 1) / 2) * span);
+          const timeline = playback(full, 8000);
+          assert.equal(timeline.steps[0].source, source && !append);
+          await p.evaluate(
+            ([append, source]) => {
+              if (append) el("prompt").value += " blue";
+              advance(280);
+              advance(1300);
+              el("run").click();
+              if (append && !source) {
+                const sel = el("lane");
+                sel.selectedIndex = sel.options.length - 1;
+                sel.dispatchEvent(new Event("change"));
+              }
+              advance(0);
+            },
+            [append, source],
+          );
           let clock = 0;
           for (const i of [0, 1]) {
             const start = timeline.startAt(i),
@@ -160,7 +195,9 @@ require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
                 assert.deepEqual(still, bursts);
                 await p.screenshot({
                   path:
-                    "/tmp/proof/entrance-" +
+                    (source
+                      ? "/tmp/proof/enc-admission-"
+                      : "/tmp/proof/entrance-") +
                     width +
                     "-" +
                     Number(deck) +
@@ -182,7 +219,7 @@ require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
       }
     console.log(
       checked,
-      "live GPU samples covered all emitted channels, stored prefixes, equation traces and pause across",
+      "live GPU samples covered all encoder and decoder channels, stored prefixes, equation traces and pause across",
       frames,
       "frames",
     );

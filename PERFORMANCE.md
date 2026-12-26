@@ -1960,3 +1960,18 @@ The standard decoder route follows.
 | Fold inside | 60.1 | 19.5 | 11626 | 10.47 |
 
 All 76 Chromium groups and the Firefox and WebKit samples passed. The data still contains all 256 records. Desktop and fold flight measured 58.7/60.1 FPS, previously 36.5/41.9. The overview ran at 59.9/60 FPS with one frame copy and one particle draw. Rates vary with host load. At maximum source length the towers overlap from some angles. Rotate to expose the other side or use the source and channel selectors.
+
+## Carrying source inputs into the first gate
+
+The source entrance connects 6,240 paths under the supported sequence lengths and position modes. Tests compare 463,932 samples across 1,080 states. Chromium inspected 36,904 GPU samples over 96 frames, including frozen states and reuse during incremental decoding.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 1 | 0 | 30.39 |
+| Desktop zoom | 59.6 | 9.7 | 11218 | 8.62 |
+| Desktop inside | 56.3 | 18.4 | 17271 | 11.29 |
+| Fold overview | 59.9 | 1 | 0 | 11.56 |
+| Fold zoom | 59.6 | 10.2 | 10221 | 6.47 |
+| Fold inside | 58.1 | 19.4 | 11551 | 10.47 |
+
+All 76 local Chromium groups passed, including all 256 panels. Firefox and WebKit passed on both layouts. Desktop and fold flight measured 56.3/58.1 FPS, previously 58.7/60.1. The overview ran at 60/59.9 FPS with one frame copy and one particle draw. Source flow is visible in encoder–decoder mode. Measurements use software WebGL and vary with host load.

@@ -398,4 +398,11 @@ export function sourceBank(
   });
   beam([11.3, 4.069, -7.93], [11.3, 4.069, -7.1], 0.086, amber);
   beam([11.3, 4.069, -7.1], [-9.15, 4.069, -7.1], 0.067, amber);
+  return {
+    source: true,
+    slots: rack,
+    selection: { t: -1, d: 0 },
+    offsets: encoder.offsets,
+    storage,
+  };
 }
