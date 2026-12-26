@@ -647,7 +647,7 @@ export function inspect(
           format(row.routing[row.expert]) +
           " = " +
           format(row.down[d]) +
-          "</dd><dd>One routed term feeds the selected channel. The last line sums all 32 terms with the same route weight. Height scales by the peak magnitude of each bank. A rose base marks a negative value.</dd>" +
+          "</dd><dd>One routed term feeds the selected channel. The last line sums all 32 terms with the same route weight. Height scales by the peak magnitude of each bank. A rose ring at the base and cap marks a negative value.</dd>" +
           (row.routing.length > 1
             ? vector(
                 "Router · expert " + (row.expert + 1),

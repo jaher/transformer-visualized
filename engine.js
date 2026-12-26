@@ -235,7 +235,7 @@ export function engine(canvas) {
     focal,
     surface,
   );
-  const gates = instruments(scene, lens, focal, selection, rise);
+  const gates = instruments(scene, lens, focal, selection, rise, finish);
   lens.quality(software ? 0.58 : 1);
   let machine;
   const traces = ribbons(selection, rise, rowScope, useBatches);

@@ -1,3 +1,4 @@
+import { chamberBase } from "./reactor.mjs";
 import { focusView } from "./focus.js";
 import { transport } from "./transport.js";
 import { bankStatus } from "./cache-flow.mjs";
@@ -752,7 +753,7 @@ function go(i, instant = false, position = null, offset = null, view = null) {
       ),
     );
   } else if (instrument && i === 7) {
-    position = V(-4.7 + layer * 7, 4.36, 0);
+    position = V(-4.7 + layer * 7, chamberBase + 1.37, 0);
     offset = V(-3.25, 9.25, 14.05).multiplyScalar(
       Math.max(1, (0.94 * innerHeight) / innerWidth),
     );

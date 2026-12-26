@@ -13,7 +13,7 @@ export function cellFinish() {
  varying vec2 f;
  void main(){
    data=charge;f=uv;tint=pigment;
-   vec3 eye=normalize(cameraPosition-position);
+   vec3 eye=normalize(cameraPosition-(modelMatrix*vec4(position,1.)).xyz);
    vec3 n=normal;
    float key=max(0.,dot(n,normalize(vec3(-.42,.61,.47))));
    float edge=max(0.,dot(n,normalize(vec3(.25,.39,-.8))));
@@ -40,7 +40,8 @@ export function cellFinish() {
      float r=length(f);
      float scale=clamp(w+h,.008,.24);
      float disc=1.-smoothstep(.57-scale,.57+scale,r);
-     c=mix(shell*.83,tube,disc)+tube*band(r-.84,.048,scale)*.59;
+     vec3 rim=mix(tube,vec3(1.,.035,.142),negative);
+     c=mix(shell*.83,tube,disc)+rim*band(r-.81,.077,scale)*.87;
      c+=vec3(.83,.92,1.)*max(0.,1.-1.76*r)*(.13+selected);
    }else{
      float h0=clamp(h*.52,.002,.048);

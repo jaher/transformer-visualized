@@ -1,3 +1,6 @@
+// Clear the expert routing bars even when a single expert receives
+// all the mass. Their maximum elevation is 3.62 + .21 + 1.55 + .034.
+export const chamberBase = 5.86;
 export const banks = [
   ["gate", "Gate", "#5eb4ff"],
   ["up", "Up", "#ca80ff"],
@@ -100,4 +103,37 @@ export function intersectCell(c, { origin: o, direction: d }) {
     if (near > far) return Infinity;
   }
   return near > 0 ? near : Infinity;
+}
+
+// On the raised instrument, both halves of the 32-wide projections
+// point upward. Read all three banks in the same order. The fourth
+// bank is the 16-channel routed sum, with its own magnitude scale.
+export function chamberCells(row, bank, selected) {
+  const [key, label, tint] = banks[bank];
+  const values = row[key];
+  const max = Math.max(1e-10, ...values.map(Math.abs));
+  const x = (bank - 1.5) * 1.71;
+  return values.map((value, d) => {
+    const strength = Math.abs(value) / max;
+    const h = 0.34 + 2.42 * strength,
+      base = 0.52;
+    return {
+      b: bank,
+      d,
+      value,
+      tint,
+      strength,
+      h,
+      base,
+      x: bank === 3 ? x : x + (d < 16 ? -0.314 : 0.314),
+      z: ((d % 16) - 7.5) * 0.35,
+      y: base + h * 0.5,
+      tip: base + h,
+      side: 1,
+      w: bank === 3 ? 0.394 : 0.246,
+      depth: 0.165,
+      active: d === selected,
+      caption: label + " " + (d + 1) + " · " + value.toFixed(4),
+    };
+  });
 }

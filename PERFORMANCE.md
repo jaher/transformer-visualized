@@ -1381,3 +1381,33 @@ In a separate 1360 × 850 WebKit wheel test, I alternated the interface and clea
 | Fold inside | 59.4 | 19.3 | 12064 | 10.13 |
 
 All 59 Chromium scripts passed, including all 256 records. Desktop and fold flights reached 59.4 FPS. Adaptive desktop resolution stayed at 788 × 492 in this run, up from 591 × 369. Desktop zoom fell from 57 to 55.1 FPS. Fullscreen availability depends on the browser and embedding permissions. Fold and controller inputs were simulated.
+
+## Feed-forward detail above the experts
+
+The raised view uses the same metal and light shader as the decoder. It keeps all 112 cells in one mesh, computes sight lines in world coordinates and tests the actual cylinder faces for pointer hits. A rose band on the lid makes negative signs visible from above. The deck now clears the tallest possible expert by more than 0.3 scene units. The camera, connected leads and focus lighting all follow its new height.
+
+Across the model cases, 53,760 activations included 26,533 negative caps. Tests checked spacing, bank scales, the expert clearance, the SiLU product and the routed sum. Chromium selected a cap and a junction in all four banks on desktop and fold. All 16 contacts opened the expected token, layer, neuron, output and contribution.
+
+The extra comparison below opens block two in MoE mode with the five-token default prompt. The standard flight follows it.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before, 5 | Desktop detail | 59.6 | 3 | 2 | 33.06 |
+| Before, 5 | Desktop zoom | 56.7 | 12.4 | 16552 | 11.29 |
+| Before, 5 | Fold detail | 59.9 | 3 | 2 | 14.23 |
+| Before, 5 | Fold zoom | 59.6 | 12.9 | 12675 | 9.13 |
+| After, 5 | Desktop detail | 60 | 3 | 2 | 33.06 |
+| After, 5 | Desktop zoom | 55 | 12.9 | 13063 | 11.29 |
+| After, 5 | Fold detail | 60.2 | 3 | 2 | 14.23 |
+| After, 5 | Fold zoom | 60 | 13.3 | 10497 | 9.13 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 30.39 |
+| Desktop zoom | 59.6 | 9.7 | 11153 | 8.62 |
+| Desktop inside | 59.8 | 18.3 | 18064 | 11.58 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 59.6 | 10.3 | 10685 | 6.47 |
+| Fold inside | 60 | 19.3 | 12461 | 10.47 |
+
+The 60 local browser scripts passed, including all 256 records. Inside the decoder, Chromium reached 59.8/60 FPS on desktop/fold, using a 638 × 399 preview on desktop. MoE zoom submitted about 21% fewer triangles on desktop and 17% fewer on the fold. It added roughly half a draw per frame and desktop MoE zoom slowed from 56.7 to 55 FPS. Short cells can still be hidden when looking along the bank. Their values remain accessible through the channel and neuron selectors.

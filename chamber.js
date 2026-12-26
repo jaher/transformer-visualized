@@ -1,3 +1,4 @@
+import { chamberCells, banks } from "./reactor.mjs";
 import * as T from "three";
 import { strongest } from "./decoder.mjs";
 
@@ -5,17 +6,15 @@ const v = (...p) => new T.Vector3(...p);
 const iron = "#25345c",
   navy = "#101e36",
   silver = "#a4bfe3",
-  teal = "#46f7d4",
-  hot = "#ff5b99";
-const ordered = ["Gate", "Up", "SiLU × Up", "Down"];
-const paint = ["#55c8ff", "#be8aff", "#58f6d4", "#ffad6b"];
+  teal = "#46f7d4";
+const paint = banks.map(([, , tint]) => tint);
 
 // A tower is one scalar. Read a single product term across all four banks.
 // Heights use independent scales because the ranges vary with the prompt.
 export function chamber(
   model,
   l,
-  { box, hit, beam, packet },
+  { box, hit, beam, packet, cylinder },
   plaque,
   token,
   index,
@@ -25,7 +24,7 @@ export function chamber(
   const out = Math.max(0, index),
     track = neuron < 0 ? strongest(row, index) : neuron;
   const terminals = [];
-  [row.gate, row.up, row.product, row.down].forEach((values, bank) => {
+  banks.forEach(([, name], bank) => {
     const x = (bank - 1.5) * 1.71,
       tone = paint[bank],
       selected = bank === 3 ? out : track;
@@ -49,77 +48,47 @@ export function chamber(
         );
     }
     box(x, 0.39, 3.109, 1.62, 0.63, 0.144, iron);
-    plaque(ordered[bank].toUpperCase(), tone, x, 0.41, 3.184, 1.58, 0.4);
-    const limit = Math.max(0.00001, ...values.map(Math.abs));
-    values.forEach((value, d) => {
-      const a = bank === 3 ? x : x + (d < 16 ? -0.314 : 0.314),
-        z = ((d % 16) - 7.5) * 0.35;
-      const magnitude = Math.abs(value) / limit,
-        h = 0.32 + 2.44 * magnitude,
-        y = 0.52 + h * 0.5;
-      const w = bank === 3 ? 0.88 : 0.44,
-        picked = selected === d;
-      const c = new T.Color(tone).multiplyScalar(
-        picked ? 1.05 : 0.35 + 0.38 * magnitude,
-      );
-      box(
-        a,
-        0.53,
-        z,
-        w + 0.052,
-        0.091,
-        0.298,
-        value < 0 ? hot : iron,
-        value < 0,
-      );
-      box(a, y, z, w, h, 0.274, navy);
-      box(a, y, z, w - 0.056, h + 0.016, 0.241, iron);
-      box(
-        a,
-        0.52 + h,
-        z,
-        w + 0.012,
-        0.067,
-        0.294,
-        picked ? "#ffffff" : c,
-        true,
-      );
-      box(a - w / 2 - 0.002, y, z, 0.011, h, 0.056, c, true);
-      box(a, y, z + 0.138, picked ? w * 0.74 : w * 0.18, h, 0.018, c, true);
-      if (picked) {
-        const roof = v(a, 0.565 + h, z);
-        terminals.push(roof);
-        box(a, y, z, w + 0.025, h, 0.228, tone, true);
-        box(a, 0.62 + h, z, w * 0.42, 0.092, 0.165, tone, true);
+    plaque(name.toUpperCase(), tone, x, 0.41, 3.184, 1.58, 0.4);
+    for (const cell of chamberCells(row, bank, selected)) {
+      const { x: a, z, w, d, tip, base, active, strength, caption } = cell;
+      const key = bank === 3 ? 32 + d : { neuron: d, index: out };
+      const data = { section: "Feed-forward", l, head: 0, token, key, caption };
+      cylinder(cell, data);
+      if (active) {
+        terminals.push(v(a, tip, z));
+        box(a, tip + 0.07, z, 0.112, 0.135, 0.125, tone, true);
+        hit(a, tip + 0.07, 0.112, 0.135, data, z, 0.125);
+        for (const dx of [-1, 1]) {
+          const foot = a + dx * (w + 0.017);
+          box(foot, base + 0.035, z, 0.042, 0.096, 0.285, tone, true);
+        }
       }
-      if (picked || magnitude > 0.37)
+      if (active || strength > 0.46)
         packet(
-          v(a - w / 2 - 0.02, 0.51, z),
-          v(a - w / 2 - 0.02, 0.5 + h, z),
+          v(a - w, base, z),
+          v(a - w, tip, z),
           tone,
-          0.32 + 0.19 * magnitude,
+          0.32 + 0.19 * strength,
           d * 0.614,
           0.27,
         );
-      hit(
-        a,
-        y,
-        w + 0.043,
-        h + 0.13,
-        {
-          section: "Feed-forward",
-          l,
-          head: 0,
-          token,
-          key: bank === 3 ? 32 + d : d,
-          caption: ordered[bank] + " " + (d + 1) + " · " + value.toFixed(4),
-        },
-        z,
-        0.31,
-      );
-    });
+    }
   });
   const level = 3.97;
+  // A pair of illuminated service rails ties the lift to the block.
+  // Keep them below the deck and away from the active router.
+  for (const s of [-1, 1]) {
+    const z = 2.56 * s;
+    for (let b = 0; b < 4; b++) {
+      const x = (b - 1.5) * 0.676;
+      const hue = paint[b];
+      box(x, -1.16, z, 0.18, 2.36, 0.2, iron);
+      box(x, -1.16, z + s * 0.102, 0.033, 2.36, 0.01, hue, true);
+      box(x, -0.22, z, 0.31, 0.45, 0.34, navy);
+      box(x, -0.439, z, 0.34, 0.046, 0.35, hue, true);
+    }
+    box(0, -0.016, z, 5.8, 0.14, 0.46, iron);
+  }
   // Both input projections meet at the same product, then one weighted term
   // contributes to the sum at the output. Keep leads clear of the other towers.
   const pads = terminals.map((a, d) => {
@@ -127,7 +96,25 @@ export function chamber(
     beam(a, b, 0.029, paint[d]);
     if (d === 0 || d === 1) packet(a, b, paint[d], 0.65, 0);
     else packet(b, a, paint[d], 0.65, -0.65);
-    box(b.x, b.y, b.z, 0.155, 0.155, 0.155, paint[d], true);
+    // Touch the junction to inspect the same term even when a shorter
+    // cylinder is obscured by a taller one in the row in front.
+    const data = {
+      section: "Feed-forward",
+      l,
+      token,
+      head: 0,
+      key: { neuron: track, index: out },
+      caption:
+        banks[d][1] +
+        " " +
+        ((d === 3 ? out : track) + 1) +
+        " · " +
+        row[banks[d][0]][d === 3 ? out : track].toFixed(4),
+    };
+    box(b.x, b.y - 0.055, b.z, 0.246, 0.165, 0.221, iron);
+    box(b.x, b.y - 0.027, b.z, 0.251, 0.067, 0.226, paint[d], true);
+    box(b.x, b.y + 0.062, b.z, 0.117, 0.11, 0.12, "#ecfaff", true);
+    hit(b.x, b.y, 0.264, 0.274, data, b.z, 0.24);
     return b;
   });
   const couple = (a, b, col, h) => {

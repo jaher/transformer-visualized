@@ -1,3 +1,5 @@
+import { cellMesh } from "./alloy.mjs";
+import { intersectCell, chamberBase } from "./reactor.mjs";
 import { bridge } from "./bridge.js";
 import { lookup } from "./lookup.js";
 import { attentionDeck } from "./attention-deck.js";
@@ -22,7 +24,8 @@ const v = (...p) => new T.Vector3(...p);
 
 // The moving assembly uses one shaded mesh and one batch of luminous inlays.
 // Coordinates run across token lanes, above the arch and toward the input.
-function hardware() {
+function hardware(finish) {
+  const cells = [];
   const meshes = [[], []],
     indices = [[], []],
     colors = [[], []],
@@ -142,7 +145,12 @@ function hardware() {
     ring,
     hit,
     zones,
+    cylinder(cell, data) {
+      cells.push(cell);
+      zones.push({ cell, data });
+    },
     finish(group, materials) {
+      if (cells.length) group.add(cellMesh(cells, finish));
       boxGeo.dispose();
       meshes.forEach((pos, j) => {
         const geo = new T.BufferGeometry();
@@ -347,7 +355,7 @@ function normFace(model, layer, { box, hit }, plaque, i, index) {
   );
 }
 
-export function instruments(scene, lens, focus, selection, rise) {
+export function instruments(scene, lens, focus, selection, rise, finish) {
   const materials = [
     new T.MeshStandardMaterial({
       metalness: 0.56,
@@ -412,10 +420,10 @@ export function instruments(scene, lens, focus, selection, rise) {
     else
       object.position.set(
         stage === 2 ? -10.75 : (stage === 7 ? -4.7 : -9.6) + layer * 7,
-        base,
+        stage === 7 ? chamberBase : base,
         0,
       );
-    const tool = hardware();
+    const tool = hardware(finish);
     atlas ??= lettering(512);
     atlas.begin();
     if (stage >= 11)
@@ -500,14 +508,17 @@ export function instruments(scene, lens, focus, selection, rise) {
     const sample = v();
     let best = null,
       dist = Infinity;
-    for (const zone of zones)
-      if (local.intersectBox(zone.box, sample)) {
-        const t = sample.distanceTo(local.origin);
-        if (t < dist) {
-          best = zone.data;
-          dist = t;
-        }
+    for (const zone of zones) {
+      const t = zone.cell
+        ? intersectCell(zone.cell, local)
+        : local.intersectBox(zone.box, sample)
+          ? sample.distanceTo(local.origin)
+          : Infinity;
+      if (t < dist) {
+        best = zone.data;
+        dist = t;
       }
+    }
     return best;
   }
   return {

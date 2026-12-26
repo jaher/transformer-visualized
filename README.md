@@ -104,7 +104,7 @@ In the stack, look for the two banks of metal cylinders above and below the toke
 
 During a forward pass, each block lights its cells in order. In MoE, a gold path starts at the selected expert. The blue and violet leads meet at the product, where SiLU(Gate) multiplies Up. The mint lead carries one weighted contribution toward the orange Down bank. Tap a lead for its neuron and output, or hover over the routed term in the equation for full precision. For a slower look, set playback to 0.1× and step to Feed-forward.
 
-At [Feed-forward](https://jaher.github.io/transformer-visualized/#flight/7/2), choose **SwiGLU** or **MoE**. Click one of the 32 Gate, Up or Product towers to follow a neuron, or a Down tower to compare the 32 terms contributing to one of 16 outputs. The white caps and overhead paths mark the selected scalars. A rose base means the value is negative. Each bank scales height to its own peak magnitude. In MoE mode the highest router probability selects one of four experts. That expert’s output is multiplied by its router probability before the residual addition.
+At [Feed-forward](https://jaher.github.io/transformer-visualized/#flight/7/2), choose **SwiGLU** or **MoE**. The raised platform shows 112 cylinders above the block. Tap any of the 32 Gate, Up or Product cylinders to follow a neuron. Tap one of the 16 Down cylinders to choose an output. Each overhead junction also opens its scalar, even if another cylinder hides the cap from this angle. A rose rim and base mark a negative value. Each bank scales height to its own peak magnitude. In MoE mode the highest router probability selects one of four experts. That expert’s output is multiplied by its router probability before the residual addition.
 
 ### Read an attention edge
 
@@ -253,6 +253,7 @@ node tests/pressure.cjs
 node tests/gating.cjs
 node tests/engines.cjs
 node tests/focus.cjs
+node tests/chamber-cells.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
