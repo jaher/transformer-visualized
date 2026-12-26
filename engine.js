@@ -1,3 +1,4 @@
+import { portZ } from "./inlet.mjs";
 import { sockets, stamp } from "./cartridge.mjs";
 import { readoutPaths } from "./arrival.mjs";
 import { columnZ, cellY, wallX, projectionGrid } from "./projection.mjs";
@@ -334,6 +335,24 @@ export function engine(canvas) {
     if (has || crown.visible) lens.refresh();
     crown.visible = channelFrame.visible = has;
   }
+  const focusCell = new T.LineSegments(
+    crown.geometry,
+    new T.LineBasicMaterial({ color: "#fff5aa" }),
+  );
+  focusCell.visible = false;
+  scene.add(focusCell);
+  let slots = [];
+  function cell(t = -1, d = -1) {
+    const slot = slots[t],
+      mark = slot?.cells[d];
+    if (!mark && !focusCell.visible) return;
+    focusCell.visible = !!mark;
+    if (mark) {
+      focusCell.position.copy(mark.p);
+      focusCell.scale.set(0.009, 0.132, slot.pitch);
+    }
+    lens.refresh();
+  }
   function build(model) {
     surface(model);
     boxes = [];
@@ -442,7 +461,7 @@ export function engine(canvas) {
       violet = colors[2],
       gold = "#ffbd62";
     const n = model.tokens.length,
-      z = (i) => (i - (n - 1) / 2) * Math.min(0.94, 6 / n);
+      z = (i) => portZ(i, n);
     for (let j = 0; j < 200; j++)
       seed(
         0,
@@ -513,7 +532,8 @@ export function engine(canvas) {
       for (let i = 0; i < 7; i++)
         led(-14.4, -2.11 + i * 0.132, side * 3.04, 0.02, 0.046, 0.265, mint);
     }
-    sockets(model, z).forEach((socket, i) => {
+    slots = sockets(model, z);
+    slots.forEach((socket, i) => {
       box(-12.98, -1.72, z(i), 2.57, 1.17, Math.min(0.68, 4.81 / n), dark);
       led(-14.28, -1.72, z(i), 0.05, 0.89, Math.min(0.072, 1 / n), mint);
       led(-12.99, -0.77, z(i), 2.54, 0.08, Math.min(0.49, 4.21 / n), mint);
@@ -1159,6 +1179,7 @@ export function engine(canvas) {
     subject: gates.subject,
     selectSource: gates.source,
     selectChannel: gates.channel,
+    cell,
     expand,
     selectEdge(layer = -1, head = -1, token = -1, key = -1) {
       const id = layer < 0 || head < 0 ? 0 : layer * 4 + head + 1;

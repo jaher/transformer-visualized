@@ -88,6 +88,8 @@ Use ↑ or ↓ to move through search results and Enter to open one. Exact names
 
 Open [Embedding](https://jaher.github.io/transformer-visualized/#flight/1) to lift one column per input token. Each extended bar encodes a signed component of the 16-value embedding. Mint means positive and rose means negative. Select a bar or choose the token and channel below it. The highlighted line connects the selected value to the calculation at the entrance. **E** is the embedding, **P** is the positional offset and **IN** is their sum. Sinusoidal mode adds the offset. RoPE rotates queries and keys during attention, so P is zero.
 
+In the view menu, change **Bars** to [Tokens](https://jaher.github.io/transformer-visualized/#flight/1/tokens) to face the physical input lanes. **Zoom** follows the selected token. Use **Z** to switch between Tokens and Zoom, or use the controller to move between tokens and channels. The shared link remembers the view and selection.
+
 The tensor inspector gives the original token count, active position, omitted prefix length and unrounded scalar values on hover. The display numbers tokens and channels from one. Positions begin at zero in the active context.
 
 ### Position and normalization
@@ -271,6 +273,7 @@ node tests/projection.cjs
 node tests/wall.cjs
 node tests/arrival.cjs
 node tests/cartridge.cjs
+node tests/inlet.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

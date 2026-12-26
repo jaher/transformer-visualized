@@ -1549,3 +1549,33 @@ The numerical tests check 396 closed cases, 16,632 faces, 57,024 rays, 1,984 sin
 | Fold inside | 51.7 | 19.3 | 12254 | 10 |
 
 All 65 local Chromium scripts passed. The desktop timing dropped during this test. In a separate interleaved run with five trials of 72 frames per view, the median cost changed from 24.754 to 24.889 ms for overview motion, from 36.517 to 37.842 ms inside the machine and from 23.615 to 25.760 ms at the cases. That last view submitted 8,760 then 8,903 triangles with 16.375 draws in both builds. The trials overlap in all three views. Both revisions fell short of 60 FPS on this busy software renderer. The new case shader and geometry are most expensive near the entrance.
+
+## Fitting the token cases into the open viewport
+
+The input view uses the existing physical cases. The camera frames their outer corners and keeps the highlighted channel in view on a close approach. A shared link saves the view, token and channel, with prompt text optional.
+
+The geometry test checks 24,448 corners. The browser checks 464 channel contacts and 96 controls in 16 viewports, including 4 direct selections, controller and keyboard input, rotation and link restoration.
+
+The first pair of runs compares Bars with Tokens. The second table follows the standard route through the stack.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Bars, 5 | Desktop detail | 60 | 3 | 2 | 33.06 |
+| Bars, 5 | Desktop zoom | 48.5 | 12.3 | 13935 | 11.29 |
+| Bars, 5 | Fold detail | 60.2 | 3 | 2 | 14.23 |
+| Bars, 5 | Fold zoom | 59.9 | 12.8 | 12987 | 9.13 |
+| Tokens, 5 | Desktop detail | 60 | 2 | 2 | 30.39 |
+| Tokens, 5 | Desktop zoom | 58.7 | 10.3 | 6078 | 8.62 |
+| Tokens, 5 | Fold detail | 60 | 2 | 2 | 11.56 |
+| Tokens, 5 | Fold zoom | 60 | 10.8 | 8380 | 6.47 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 2 | 2 | 30.39 |
+| Desktop zoom | 59.6 | 9.7 | 11242 | 8.62 |
+| Desktop inside | 58.1 | 18.3 | 18540 | 11.58 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 10.3 | 10699 | 6.47 |
+| Fold inside | 60 | 19.3 | 12377 | 10 |
+
+All 66 local Chromium scripts passed. The Tokens camera submits fewer triangles and uses one fewer label texture than the Bars camera at rest. The moving views use adaptive resolution. The host was less busy during the standard run than during the preceding release, so the change in desktop FPS on that route cannot be attributed to this camera. Desktop flight still fell just short of 60 FPS.

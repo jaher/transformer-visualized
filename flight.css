@@ -2642,6 +2642,9 @@ body:has(#narrator:not([hidden])) #prediction {
     height: 29px;
     min-width: 32px;
   }
+  #status #ride span {
+    display: none;
+  }
   #status #ride[aria-pressed="false"]::after {
     content: "Fly";
   }
@@ -3387,4 +3390,52 @@ body.clear
 }
 .projecting #outputs {
   grid-column: 1/-1;
+}
+
+#gatebar #inputView {
+  color: var(--mint);
+  min-width: 76px;
+}
+@media (max-width: 640px) {
+  #gatebar:has(#lane) {
+    width: min(393px, calc(100vw - 14px));
+    gap: 3px;
+  }
+  #gatebar:has(#lane) select {
+    font-size: 12px;
+    padding: 0 2px;
+  }
+  #gatebar #inputView {
+    min-width: 65px;
+    flex: 0 0 69px;
+  }
+  #gatebar #lane {
+    min-width: 42px;
+  }
+  #gatebar #component {
+    width: 64px;
+    min-width: 57px;
+    flex: 0 0 64px;
+  }
+  #gatebar #embeddingMode {
+    min-width: 75px;
+    flex: 0 1 89px;
+  }
+}
+@media (min-width: 641px) and (min-height: 472px) {
+  .token-view #gatebar #sum {
+    position: absolute;
+    display: block;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font:
+      12px ui-monospace,
+      monospace;
+    color: var(--mint);
+    padding: 5px 10px;
+    background: #041221ed;
+    border-radius: 5px;
+  }
 }

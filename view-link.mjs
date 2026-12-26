@@ -13,8 +13,18 @@ export const choices = {
 };
 const layers = [3, 4, 5, 6, 7, 10];
 const beams = ["Auto", "All queries", "Last query"];
-function locationFor({ record, stage, layer, bridge, cfg, projected }) {
+function locationFor({
+  record,
+  stage,
+  layer,
+  bridge,
+  cfg,
+  projected,
+  entrance,
+}) {
   if (record) return "node/" + record;
+  if (stage === 1 && ["tokens", "zoom"].includes(entrance))
+    return "flight/1/" + entrance;
   if (projected && stage === 8) return "flight/8/logits";
   if (bridge) return "flight/" + bridge + "/" + (layer + 1);
   if (stage === 0 && cfg.architecture === choices.architecture[1])
