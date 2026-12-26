@@ -2760,3 +2760,47 @@ For each screen size the browser test repeats a gesture 28 times. A 16 ms interv
 | Fold inside | 60 | 19.6 | 12515 | 10.26 |
 
 All 96 local Chromium groups passed after the reduced-motion fix, along with Firefox and WebKit smoke tests. The browser opened all 256 records. The wheel benchmark now includes the wait from the last animation timestamp to the timer callback in its gap statistics. Desktop and fold flight measured 57.9/60 FPS, previously 59.6/57.4. The overview ran at 59.9/60 FPS with one frame copy and one particle draw. Delays lasting 600 ms or longer can still trigger a full resolution redraw. Two additional fold runs during the test suite recorded 33.44 and 34.46 FPS with worst gaps of 516.7 and 400 ms.
+
+## Keep fine attention ribbons continuous
+
+At a distance the renderer keeps the original coverage. As a head rises or the camera approaches a self-attention ribbon, the shader integrates the colored edge and brighter center across each pixel. The physical width still follows the attention weight. A narrow margin gives slanted edges room to fade over the background.
+
+The browser test captures the shaders that WebGL linked. It replays them on 189 straight strips covering nine radii, seven angles and three offsets. The reference integrates 16 by 16 samples per pixel. Over 104,211 pixels in the test band, the root mean square error in the green channel fell from 19.12 to 1.10 on a scale of 0 to 255. Before filtering, 20,414 pixels were black where the reference exceeded 5. After filtering there were none. This measures the strip profile in isolation. It does not measure the final glow or the behavior of every possible beam crossing.
+
+The first table records the paired repeat. The last table retains the original sample. For the repeat I ran the previous release and then this build in separate Chromium processes on the same host. Both used the same camera sequence.
+
+| Repeat | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Previous | Desktop overview | 59.8 | 1.0 | 0 | 30.39 |
+| Previous | Desktop zoom | 21.5 | 12.3 | 17757 | 7.29 |
+| Previous | Desktop flight | 23.2 | 18.6 | 19671 | 11.29 |
+| Previous | Fold overview | 60.2 | 1.0 | 0 | 11.56 |
+| Previous | Fold zoom | 24.0 | 10.8 | 14279 | 5.88 |
+| Previous | Fold flight | 44.6 | 19.5 | 12247 | 10.0 |
+| Current | Desktop overview | 60.2 | 1.0 | 0 | 30.39 |
+| Current | Desktop zoom | 14.1 | 13.5 | 20415 | 7.63 |
+| Current | Desktop flight | 29.0 | 18.6 | 19738 | 11.29 |
+| Current | Fold overview | 60.0 | 1.0 | 0 | 11.56 |
+| Current | Fold zoom | 33.9 | 10.8 | 14295 | 5.8 |
+| Current | Fold flight | 40.4 | 19.6 | 11758 | 10.0 |
+
+I also replayed both renderers in a single Chromium process under CPU contention. Each trial advanced the camera in 16.67 ms increments, independently of frame callbacks. A one-pixel readback completed the GPU work before and after timing each batch. These timings include driver overhead. The GPU process column measures CPU time over multiple SwiftShader threads and can exceed elapsed time.
+
+Each row compares the medians of four batches of 32 frames. Both builds drew at 788 pixels wide and submitted the same number of triangles. Test order alternated each round.
+
+| Camera | Triangles per frame | Previous ms | New ms | Previous GPU process ms | New GPU process ms |
+|---|---:|---:|---:|---:|---:|
+| Zoom | 24983 | 35.97 | 37.29 | 84.38 | 83.91 |
+| Inside | 24733 | 71.50 | 59.21 | 166.56 | 152.81 |
+| Attention | 21600 | 46.65 | 39.92 | 115.31 | 90.63 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 1 | 0 | 30.39 |
+| Desktop zoom | 59.3 | 9.7 | 13738 | 8.62 |
+| Desktop inside | 57.9 | 18.6 | 19743 | 11.29 |
+| Fold overview | 59.9 | 1 | 0 | 11.56 |
+| Fold zoom | 46.7 | 9.7 | 12685 | 6.11 |
+| Fold inside | 53.2 | 19.6 | 11964 | 10 |
+
+All 97 local Chromium groups passed, with Firefox and WebKit smoke tests and 256 complete records. The first and second screen profiles ran under different host loads. Desktop and fold flight measured 57.9/53.2 FPS, previously 57.9/60. The overview ran at 60/59.9 FPS with one frame copy and one particle draw. In the interleaved test, median zoom took 1.32 ms longer. The other two medians decreased. The timing spread was large and these samples do not establish a speedup.

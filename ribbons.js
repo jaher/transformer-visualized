@@ -9,13 +9,22 @@ export function ribbons(selection, rise, rowScope, software) {
   const material = new T.ShaderMaterial({
     defines: software ? { CURVE_DETAIL: 1 } : {},
     side: T.DoubleSide,
+    // Draw once at the end of the opaque queue, after the floor. Only a
+    // pixel at the boundary needs to mix with the existing scene color.
+    blending: T.CustomBlending,
+    blendSrc: T.OneFactor,
+    blendDst: T.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: T.OneFactor,
+    blendDstAlpha: T.OneMinusSrcAlphaFactor,
     uniforms: {
+      viewportHeight: { value: 1 },
       rowScope,
       tolerance,
       selection: { value: selection },
       rise: { value: rise },
     },
     vertexShader: `
+      uniform float viewportHeight;
       uniform vec3 selection,rise;uniform float rowScope;
       attribute vec3 hue, axis;
       attribute vec4 edge;
@@ -24,12 +33,13 @@ export function ribbons(selection, rise, rowScope, software) {
         uniform float tolerance;
       #endif
       varying vec3 tint;
-      varying float span;
+      varying float span, softness;
       void main(){
         float side=sign(edge.x);
         float lateral=abs(edge.x);
         tint=hue;
         span=side;
+        softness=0.;
         if(rowScope>=0. && edge.y>0. && edge.z!=rowScope &&
           !(selection.x==edge.y && selection.y==edge.z)){
           gl_Position=vec4(2.,2.,2.,1.);
@@ -38,6 +48,9 @@ export function ribbons(selection, rise, rowScope, software) {
         vec3 pos=position;
         if(edge.y!=0.){
           int bank=int(floor((abs(edge.y)-1.)/4.));
+          // Lifted heads stay filtered even if fitting all sixteen tokens
+          // requires a distant camera. Skip unraised stems and transfer lines.
+          if(edge.y>0.)softness=smoothstep(0.,4.,rise[bank]);
           pos.y+=rise[bank]*(edge.y<0.?edge.w:1.);
         }
         if(selection.x>0. && edge.y!=0.) {
@@ -60,21 +73,55 @@ export function ribbons(selection, rise, rowScope, software) {
              smoothstep(.77*chord.w,chord.w,-p.z*tolerance);
         #endif
         vec3 normal=cross(mat3(modelViewMatrix)*axis,p.xyz);
-        p.xyz+=normal*inversesqrt(max(1.e-9,dot(normal,normal)))*side*max(.5*lateral,-p.z*.00056);
+        // Keep a narrow band outside the physical edge for partial
+        // samples. Use the actual render target scale during motion.
+        float radius=max(.5*lateral,-p.z*.00056);
+        float pixel=max(0.,-2.*p.z)/(viewportHeight*projectionMatrix[1][1]);
+        if(edge.y>0.)softness=max(softness,1.-smoothstep(9.,18.,-p.z));
+        // A diagonal pixel has a half-width of sqrt(2)/2. Include
+        // a narrow guard band so either edge can be sampled.
+        span=side*(1.+softness*.72*pixel/max(1.e-6,radius));
+        p.xyz+=normal*inversesqrt(max(1.e-9,dot(normal,normal)))*span*radius;
         gl_Position=projectionMatrix*p;
       }`,
     fragmentShader: `
       varying vec3 tint;
-      varying float span;
+      varying float span, softness;
+      // Integrate the tinted edge and white core over this pixel.
+      // The three terms are area, area under (1 - |s|), and area under
+      // its square. Clip to the physical ribbon before applying the falloff.
+      vec3 profile(float at,float window){
+        float a=max(-1.,at-window*.5);
+        float b=min(1.,at+window*.5);
+        float area=b-a;
+        if(area<=0.)return vec3(0.);
+        float sides=b*abs(b)-a*abs(a);
+        return vec3(area,area-.5*sides,area*(1.+(a*a+a*b+b*b)/3.)-sides)/window;
+      }
       void main(){
-        float d=abs(span);
+        vec2 grad=vec2(dFdx(span),dFdy(span));
+        float bound=abs(span);
+        float d=min(1.,bound);
         float core=1.-d;
         float level=length(tint);
         vec3 beam=tint*(.55+.86*core)+.128*core*core*level;
         // The arc's cross-section is continuous through each subdivision.
         // Fade fine internal reflections before they become subpixel. Both
         // sides use the same profile when the camera crosses the tangent.
-        float pixel=fwidth(span);
+        float pixel=abs(grad.x)+abs(grad.y);
+        float coverage=1.;
+        if(softness>0.) {
+          vec2 axes=abs(grad);
+          float w=max(max(axes.x,axes.y),1.e-6);
+          // Two Gauss points integrate across the short axis of
+          // the pixel. The long axis uses the full integral above.
+          float shift=.288675*min(axes.x,axes.y);
+          vec3 light=.5*(profile(span-shift,w)+profile(span+shift,w));
+          float original=1.-step(1.,bound);
+          coverage=mix(original,light.x,softness);
+          if(coverage<.004)discard;
+          beam=mix(beam*original,tint*(.55*light.x+.86*light.y)+(.128*level)*light.z,softness);
+        }
         float reveal=1.-smoothstep(.046,.224,pixel);
         if(reveal>0.){
           float shoulder=abs(d-.765);
@@ -85,9 +132,9 @@ export function ribbons(selection, rise, rowScope, software) {
           vec3 glass=tint*(.13+.65*incidence+.28*core)*(.31+.69*slot);
           glass+=tint*(.44*crown+.68*rail+.087*d);
           glass+=level*vec3(.355,.394,.45)*(.93*crown+.46*rail);
-          beam=mix(beam,glass,reveal);
+          beam=mix(beam,glass*coverage,reveal);
         }
-        gl_FragColor=vec4(beam,1.);
+        gl_FragColor=vec4(beam,coverage);
       }`,
   });
   let paths = [],
@@ -211,7 +258,14 @@ export function ribbons(selection, rise, rowScope, software) {
     hues = [];
     edges = [];
     indices = [];
-    return new T.Mesh(geometry, material);
+    const mesh = new T.Mesh(geometry, material);
+    const viewport = new T.Vector4();
+    mesh.renderOrder = 6;
+    mesh.onBeforeRender = (renderer) => {
+      material.uniforms.viewportHeight.value =
+        renderer.getCurrentViewport(viewport).w;
+    };
+    return mesh;
   }
   const contact = new T.Vector3(),
     toEye = new T.Vector3();
