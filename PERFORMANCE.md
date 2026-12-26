@@ -1643,3 +1643,20 @@ In five interleaved trials per route, the 72-frame median with a synchronized We
 | Fold inside | 58.6 | 19.3 | 11406 | 10.26 |
 
 The 68 local browser cases passed, including all 256 station records. In this isolated Chromium run the desktop flight used a larger adaptive buffer, rising from 591 × 369 to 700 × 437. That increased its estimated texture use by 0.69 MiB. During flight the new pass drew about 1,067 fewer triangles per frame on desktop and 1,585 fewer at fold width. The desktop average of 53 FPS remains below the 60 FPS goal.
+
+## Matching the position dials to KV writes
+
+The hands in the entrance and the raised Position view share a phase. Sinusoidal offsets use the Position step. RoPE uses the projected pairs during the first KV step. Both preserve reused prefix angles. The animation interpolates between computed states.
+
+The geometry checks cover 168,570 intermediate samples, 810 rotations, 3,248 retained hands in incremental mode and 1,800 frame states. The browser reads 5,544 GPU phase samples and checks 24 completed hands over 120 frames, both viewport sizes and all three position modes.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 2 | 2 | 30.39 |
+| Desktop zoom | 49.5 | 9.8 | 11386 | 8.62 |
+| Desktop inside | 54 | 18.4 | 16983 | 11.29 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 10.3 | 10568 | 6.47 |
+| Fold inside | 60 | 19.5 | 11629 | 10.47 |
+
+All 69 browser cases passed locally. The desktop zoom run fell from 57.4 to 49.5 FPS. Five alternating 72-frame trials on a fixed clock gave overlapping zoom times, with medians of 14.29 and 14.97 ms and the same 21,067 triangles. The tracking shot changed from 15.55 to 16.54 ms at 20,823 triangles, with the position pulses adding 0.40 draws per frame in that interval. This leaves little headroom for 60 FPS. These controlled timings include a GPU synchronization and differ from the browser cadence in the table.

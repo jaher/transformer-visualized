@@ -100,6 +100,8 @@ Select **Position** to compare the RoPE dials, sinusoidal offsets and no positio
 
 At the physical position gate, RoPE shows the two angles in a four-channel head. Sinusoidal encoding uses eight pairs across the 16 embedding channels. **None** leaves the sockets empty. Choose a pair on the gate to see its sine, cosine, angle and operands.
 
+During playback, sinusoidal markers move as the offsets join the embedding. In RoPE mode, watch the query and key pairs rotate as each KV record is written. The hands reach the model angle at the completed record. Cached keys stay at their previous angles.
+
 ### Trace the residual stream
 
 Follow the four cyan strands on either side of the decoder to the illuminated **+** contacts. Amber marks self-attention, rose marks cross-attention and violet marks the feed-forward network. During playback the active contact brightens with the RMS of the update for the final token. Click a strand or a contact to open the receiving sum and inspect the channel with the largest absolute change. Both banks show the same values. The four strands trace the route of the full 16-channel stream.
@@ -280,6 +282,7 @@ node tests/cartridge.cjs
 node tests/inlet.cjs
 node tests/admission.cjs
 node tests/position.cjs
+node tests/rotation.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

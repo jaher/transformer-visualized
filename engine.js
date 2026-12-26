@@ -534,6 +534,7 @@ export function engine(canvas) {
     transfers.entry = {
       slots,
       selection: selectedInput,
+      position: model.cfg.position,
       offsets: model.offsets,
     };
     slots.forEach((socket, i) => {

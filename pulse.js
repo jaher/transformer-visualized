@@ -1,3 +1,4 @@
+import { winding } from "./rotation.mjs";
 import { admission } from "./admission.mjs";
 import { arrive } from "./arrival.mjs";
 import { charge } from "./gating.mjs";
@@ -33,6 +34,9 @@ export function pulseLayer(scene, material) {
       else if (section === "Input" || section === "Position")
         n = admission(trace, bank.entry, a, focus.z === 1 ? focus.y : 0);
       else n = charge(trace, bank.pipes, a);
+      if (section === "KV cache" || (section === "Position" && focus.z !== 1)) {
+        n = winding(trace, bank.entry, a, n, focus.z === 2 ? focus.y : 0);
+      }
     }
     pulses.visible = n > 0;
     if (!n) return;

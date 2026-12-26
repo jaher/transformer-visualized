@@ -313,7 +313,7 @@ export function inspect(
         html += phaseReadout(model, k, i, j, rotor);
         if (model.cfg.position === "RoPE") {
           html +=
-            "<dd>Each hand shows the angle of one query and key pair. Mint is the first pair, violet the second. Values use zero-based positions and radians.</dd>" +
+            "<dd>Each hand shows the angle of one query and key pair. Mint is the first pair, violet the second. Values use zero-based positions and radians. During Q · KV cache the moving lights sweep out those angles. The fixed hands show the endpoints.</dd>" +
             vector("Pair angles · radians", angles(4, i)) +
             vector("Q before rotation", cache[i].q0[j]) +
             vector("Q after rotation", Q[j]) +
@@ -329,7 +329,7 @@ export function inspect(
             "<dd>" +
             (model.cfg.position === "None"
               ? "No sinusoidal offsets or rotations are applied."
-              : "Each spoke shows one of sixteen sine and cosine offsets. Mint is positive and rose is negative.") +
+              : "Each spoke shows one of sixteen sine and cosine offsets. Mint is positive and rose is negative. Follow the lights during the Position step.") +
             "</dd>" +
             vector("Token embedding", model.embeddings[i]) +
             vector("Position offset", model.offsets[i]) +

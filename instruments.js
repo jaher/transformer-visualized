@@ -1,3 +1,4 @@
+import { positionDial, dialArm, spoke, dialX, dialY } from "./rotation.mjs";
 import { lookupY } from "./admission.mjs";
 import { elevation, outputDeck } from "./output-deck.mjs";
 import { wallX } from "./projection.mjs";
@@ -171,14 +172,9 @@ function hardware(finish) {
   };
 }
 function positionFace(model, { box, dial, ring, hit }, plaque) {
-  const n = model.tokens.length,
-    cols = n > 6 ? Math.ceil(n / 2) : n;
-  const pitch = Math.min(2.01, 6.96 / cols),
-    r = pitch * 0.44;
+  const n = model.tokens.length;
   model.tokens.forEach((token, i) => {
-    const row = Math.floor(i / cols);
-    const x = pitch * ((i % cols) - (Math.min(cols, n - row * cols) - 1) / 2);
-    const y = 0.51 + r + row * (pitch + 0.28);
+    const { x, y, r, pitch } = positionDial(n, i);
     const c =
       model.cfg.position === "RoPE"
         ? mint
@@ -213,7 +209,7 @@ function positionFace(model, { box, dial, ring, hit }, plaque) {
       phases.forEach((p, b) => {
         const phase = rotated ? p : 0;
         const color = rotated ? (b ? lilac : mint) : stripe;
-        const arm = r * (b ? 0.39 : 0.71);
+        const arm = dialArm(r, b);
         ring(x, y, 0.133 + b * 0.04, arm, 0.016, stripe);
         if (phase !== 0)
           ring(x, y, 0.14 + b * 0.04, arm, 0.025, color, true, 0, phase % turn);
@@ -235,7 +231,7 @@ function positionFace(model, { box, dial, ring, hit }, plaque) {
     } else {
       model.offsets[i].forEach((value, j) => {
         const phase = (j * turn) / 16,
-          extent = r * (0.43 + 0.25 * value);
+          extent = spoke(r, value);
         box(
           x + (Math.cos(phase) * extent) / 2,
           y + (Math.sin(phase) * extent) / 2,
@@ -426,8 +422,8 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
     else if (stage === 5) object.position.set(-8 + 7 * layer, -3.75, 7.45);
     else
       object.position.set(
-        stage === 2 ? -10.75 : (stage === 7 ? -4.7 : -9.6) + layer * 7,
-        stage === 7 ? chamberBase : base,
+        stage === 2 ? dialX : (stage === 7 ? -4.7 : -9.6) + layer * 7,
+        stage === 7 ? chamberBase : stage === 2 ? dialY : base,
         0,
       );
     const tool = hardware(finish);

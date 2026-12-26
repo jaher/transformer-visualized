@@ -107,6 +107,10 @@ require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
                 const slot = slots[token],
                   cell = slot.cells[channel],
                   e = cell.value;
+                if (kind === 14) {
+                  assert(!deck && i === 1);
+                  continue;
+                }
                 if (equations) {
                   assert.equal(token, selected);
                   assert.equal(channel, d);
