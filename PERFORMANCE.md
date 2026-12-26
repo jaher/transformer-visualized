@@ -1205,3 +1205,20 @@ The first intensity setting obscured the center of the head bank. In a fixed 356
 | Fold inside | 58.5 | 18.2 | 11333 | 10.47 |
 
 The two viewport tests read 4,734 pulse positions and weights from WebGL over 54 steps, then paused and verified that the points held their coordinates. Interior draw counts increased by 0.1 on desktop and 0.2 on the fold when averaged over the ride. The texture estimate stayed constant. The desktop run reached 60.1 FPS at the same 709 × 443 internal resolution as the previous run. This reflects one adaptive sample, with no evidence that adding lights improves rendering speed.
+
+## Playback speed and operation stepping
+
+Run and Fly through now use one continuous pass clock for beam positions, travelling vectors, vault writes, the active timeline band and the tracking camera. Changing rate shifts the origin of that clock and leaves the displayed operation in place. The timeline builds a small SVG once per pass, with one rectangle per operation. It changes a highlight on each step and has no GPU texture or WebGL draw cost.
+
+11,592 timing checks cover rate changes at boundaries, scrubbing, encoder approaches and incremental decoding. The browser test reads the clocks and token poses with simulated timing. Its displayed FPS cannot be used as a performance measurement. The independent runs below use real browser time.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.8 | 2 | 2 | 30.39 |
+| Desktop zoom | 43.2 | 10.1 | 11642 | 8.62 |
+| Desktop inside | 41.2 | 17.1 | 15808 | 11.29 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 9.7 | 9673 | 6.47 |
+| Fold inside | 57.9 | 18.1 | 10689 | 10.1 |
+
+Desktop zoom dropped to 43.2 FPS and the interior to 41.2 under high CPU load. The host reported 42 to 46 runnable or blocked tasks on a one-minute average with 20 logical CPUs at the start and end of the paired test. In one browser with four three-second trials per build, reversing order between rounds, median zoom was 41.54 FPS for 83a3509 and 44.66 FPS for this version. Both had a median 95th-percentile frame gap of 33.4 ms. The median longest gap increased from 100.0 to about 125 ms. Neither version sustained 60 FPS on this workload. The earlier 60.1 FPS desktop flight was a separate run. CPU contention was not recorded for it. The browser also matched all 94 requested step positions and 28 speed changes and found no control overlaps in the 37 tested layouts.

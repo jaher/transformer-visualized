@@ -189,13 +189,21 @@ export function playback(model, duration) {
     const frame = frameAt(encoding ? source : decoder, phase);
     return { ...frame, elapsed, done: elapsed >= prefill + duration };
   }
-  function seek(index) {
-    const i = Math.min(steps.length - 1, Math.max(0, index)) + 0.33;
+  function timeFor(i) {
     return i < source.length
       ? (approach + (i / source.length) * traverse) * prefill
       : prefill +
           duration *
             (lead + ((1 - lead) * (i - source.length)) / decoder.length);
   }
-  return { steps, trace, seek, prefill, duration };
+  function seek(index) {
+    return timeFor(Math.min(steps.length - 1, Math.max(0, index)) + 0.33);
+  }
+  function startAt(i) {
+    if (i <= 0) return 0;
+    if (i >= steps.length) return duration + prefill;
+    if (i === source.length) return prefill;
+    return timeFor(i);
+  }
+  return { steps, trace, seek, startAt, prefill, duration };
 }

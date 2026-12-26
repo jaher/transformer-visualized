@@ -70,12 +70,14 @@ export function engine(canvas) {
   // Move the optical center into the unobstructed part of the viewport.
   // The orbit target and world-space ray casting remain in scene coordinates.
   let frameMix = 0,
+    playbackMix = 0,
+    playing = 0,
     desired = 0,
     easing;
   function recompose() {
     const w = innerWidth,
       h = innerHeight;
-    if (frameMix === 0) {
+    if (frameMix === 0 && playbackMix === 0) {
       camera.clearViewOffset();
       return;
     }
@@ -86,22 +88,28 @@ export function engine(canvas) {
     const magnification = fold
       ? 0.82
       : Math.max(0.4, Math.min(0.92, open / (w * 0.63)));
-    const ratio = T.MathUtils.lerp(1, magnification, frameMix);
+    const compact = h <= 528 && w >= 450;
+    const lift = compact ? Math.min(10, 0.02 * h) : Math.min(54, 0.075 * h);
+    const shrink = compact ? 0.044 : h < 760 ? 0.095 : 0.071;
+    const ratio =
+      T.MathUtils.lerp(1, magnification, frameMix) - shrink * playbackMix;
     const dx = fold ? 0 : (covered - nav) * 0.5;
     const dy = fold ? 0.25 * h : 0;
     camera.setViewOffset(
       w * ratio,
       h * ratio,
       ((ratio - 1) * w) / 2 + dx * frameMix,
-      ((ratio - 1) * h) / 2 + dy * frameMix,
+      ((ratio - 1) * h) / 2 + dy * frameMix + lift * playbackMix,
       w,
       h,
     );
   }
-  function compose(open, time, instant = false) {
-    if (+open !== desired) {
+  function compose(open, time, instant = false, playback = false) {
+    const space = Number(playback && !open);
+    if (+open !== desired || space !== playing) {
       desired = +open;
-      easing = { from: frameMix, start: time };
+      playing = space;
+      easing = { from: frameMix, play: playbackMix, start: time };
     }
     if (!easing) return;
     const t =
@@ -109,6 +117,7 @@ export function engine(canvas) {
         ? 1
         : T.MathUtils.smoothstep(time - easing.start, 0, 550);
     frameMix = T.MathUtils.lerp(easing.from, desired, t);
+    playbackMix = T.MathUtils.lerp(easing.play, playing, t);
     recompose();
     if (t >= 1) easing = null;
   }

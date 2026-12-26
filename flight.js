@@ -1,3 +1,4 @@
+import { transport } from "./transport.js";
 import { bankStatus } from "./cache-flow.mjs";
 import { hints } from "./hints.js";
 import { createSharing } from "./share.js";
@@ -150,12 +151,28 @@ function inspectSignal(token, frame = presentFrame) {
   signal = signalView(panel, stepSignal, hold, token);
   signal(frame, timeline.steps, model);
 }
-function stepSignal(delta) {
-  const i = timeline.steps.indexOf(presentFrame.step);
-  freezeAt(timeline.seek(i + delta));
-  presentFrame = timeline.trace(pausedAt - start);
-  signal(presentFrame, timeline.steps, model);
+let speed = 1;
+// The pass clock is separate from real time, the GPU's frame counter
+// and the narration clock. Adjust its origin to keep the same pose when
+// the rate changes. Scrubbing and exact operation steps use pass time.
+function playTime(now) {
+  return start === null ? 0 : Math.max(0, ((pausedAt ?? now) - start) * speed);
 }
+function changeSpeed(next) {
+  if (!Number.isFinite(next) || next < 0.1 || next > 2) return;
+  const now = pausedAt ?? lostAt ?? performance.now();
+  if (start !== null) start = now - playTime(now) / next;
+  speed = next;
+}
+function stepSignal(delta) {
+  if (start === null || returning) return;
+  if (pausedAt === null) hold();
+  frames();
+  const i = timeline.steps.indexOf(presentFrame?.step);
+  freezeAt(timeline.seek(Math.max(0, i) + delta));
+  if (signal) signal(presentFrame, timeline.steps, model);
+}
+const showTransport = transport(changeSpeed, stepSignal);
 $("#readout").onclick = () => inspectSignal();
 let receipt = null,
   returning = false;
@@ -910,7 +927,7 @@ $("#minus").onclick = () => zoom(1.3);
 $("#help").onclick = () =>
   panel(
     "Flight controls",
-    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the timeline to inspect a stage. Select a moving token or Values to freeze the current vector. Use brackets to step through the math. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>M opens the flight map. Use arrows to choose a destination or its records. Brackets select the block. Gamepad X opens the map. Select with the D-pad and A.</p><p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Select Compare weights at Output to switch between initial and trained predictions. Select Sampled to explore the random draw.</p><p>Toy decoder · 16 channels · 16-token context · word and punctuation tokens.</p>",
+    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the colored timeline to inspect a stage. The arrows step by operation. Set a playback speed between 0.1× and 2×. Select a moving token or Values to freeze the current vector. Use brackets to step through the math. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>M opens the flight map. Use arrows to choose a destination or its records. Brackets select the block. Gamepad X opens the map. Select with the D-pad and A.</p><p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Select Compare weights at Output to switch between initial and trained predictions. Select Sampled to explore the random draw.</p><p>Toy decoder · 16 channels · 16-token context · word and punctuation tokens.</p>",
   );
 function refreshComparison() {
   const other = tutor.attach(
@@ -1175,7 +1192,7 @@ const tour = director({
   },
 });
 function stepStage(delta) {
-  if (signal) {
+  if (signal || (start !== null && !returning)) {
     stepSignal(delta);
     return;
   }
@@ -1296,19 +1313,20 @@ function tick(time) {
   let p = trace ? (trace.x + 14) / 28 : null,
     encoding = trace?.step.source;
   if (returning) {
-    receipt.elapsed = Math.max(0, (pausedAt ?? time) - start);
+    receipt.elapsed = playTime(time);
     if (!loop) stop();
     else if (receipt.elapsed >= returnTime) run(model);
   } else if (receipt) receipt.elapsed = Math.max(0, time - receipt.started);
   if (start !== null) frames();
   const prefill = start === null ? 0 : timeline.prefill;
-  const elapsed = Math.max(0, (pausedAt ?? time) - start);
+  const elapsed = playTime(time);
   if (ride.active())
     ride.update(elapsed, duration, prefill, model.encoder?.tokens.length);
   else if (document.body.classList.contains("riding")) finishRide();
   if (start !== null && !returning) {
     trace = timeline.trace(elapsed);
     trace.follow = ride.active();
+    showTransport(timeline, trace.step);
     encoding = trace.step.source;
     p = (trace.x + 14) / 28;
     if (
@@ -1367,7 +1385,16 @@ function tick(time) {
         scrubber.value = step;
     }
   }
-  world.compose(!$("aside").hidden && !current && !tour.reading(), time);
+  world.compose(
+    !$("aside").hidden && !current && !tour.reading(),
+    time,
+    false,
+    start !== null &&
+      !ride.active() &&
+      !manualView &&
+      !destinations &&
+      !current,
+  );
   world.frame(time, p, encoding ? -11 : 0, trace, receipt);
   const wantCallouts =
     !current &&
@@ -1975,10 +2002,12 @@ $("#boot").firstChild.textContent =
 requestAnimationFrame(tick);
 
 function freezeAt(elapsed) {
-  start = pausedAt - elapsed;
+  start = pausedAt - elapsed / speed;
   // The moving thumb is normally updated in 1% steps. Pause must publish
   // the exact displayed pose synchronously, even before a context loss.
   frames();
+  presentFrame = timeline.trace(elapsed);
+  showTransport(timeline, presentFrame.step);
   const { prefill } = timeline;
   scrubber.value = Math.min(
     999,
@@ -1989,7 +2018,7 @@ function hold() {
   const now = performance.now();
   if (pausedAt === null) {
     pausedAt = now;
-    if (returning) start = pausedAt - receipt.elapsed;
+    if (returning) start = pausedAt - receipt.elapsed / speed;
     else freezeAt(presentFrame?.elapsed ?? 0);
     $("#hold").textContent = "▶";
   } else {

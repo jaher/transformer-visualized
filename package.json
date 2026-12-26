@@ -2,7 +2,7 @@
   "private": true,
   "scripts": {
     "build": "esbuild flight.js --bundle --minify --format=esm --outfile=assets/flight.js",
-    "test": "node tests/data.cjs && node tests/math.mjs && node tests/products.mjs && node tests/training.mjs && node tests/stations.mjs && node tests/resolution.mjs && node tests/hint-layout.mjs && node tests/curves.mjs && node tests/beacons.mjs && node tests/mirror.mjs && node tests/trace.mjs && node tests/exchange.mjs && node tests/junctions.mjs && node tests/cache-flow.mjs && node tests/route.mjs && node tests/links.mjs && node tests/view-link.mjs && node tests/sampling.mjs && node tests/checkpoint.mjs"
+    "test": "node tests/data.cjs && node tests/math.mjs && node tests/products.mjs && node tests/training.mjs && node tests/stations.mjs && node tests/resolution.mjs && node tests/hint-layout.mjs && node tests/curves.mjs && node tests/beacons.mjs && node tests/mirror.mjs && node tests/trace.mjs && node tests/tempo.mjs && node tests/exchange.mjs && node tests/junctions.mjs && node tests/cache-flow.mjs && node tests/route.mjs && node tests/links.mjs && node tests/view-link.mjs && node tests/sampling.mjs && node tests/checkpoint.mjs"
   },
   "devDependencies": {
     "three": "0.180.0",

@@ -49,6 +49,10 @@ Select **Run** or **Fly through** to launch a packet for each active token. The 
 
 In [Encoder–decoder](https://jaher.github.io/transformer-visualized/#flight/dual), **Fly through** follows source packets across the raised encoder, past the last expansion bank and into source memory. It then turns back toward the decoder entrance. The source journey takes about 18.3 seconds and the decoder takes 16.5 seconds. **Run** keeps the shorter timing of 3.2 seconds to encode a source and 8 seconds to decode. A reused prefix skips the source journey.
 
+The colored strip maps the full pass. Each band spans one operation, including its approach. Use the two step buttons, **[** and **]**, or the gamepad bumpers during a run to pause at the previous or next operation. The inspector follows the same clock. Step through the causal mask and weighted values with the camera held on [the first attention bank](https://jaher.github.io/transformer-visualized/#flight/4/1), or follow them in flight.
+
+The speed menu ranges from **0.1×** to **2×**. Try **0.25×** to see a trail move from value to query. Changing speed keeps the current position. Play continues at your chosen rate. The tour has a separate narration clock.
+
 Select a moving packet, or **Values** above the playback bar, to pause and open its current tensor. Select a cell for the full scalar. Use the panel arrows, brackets or gamepad bumpers to step through the operations. **Resume** continues a tracking shot. The panel includes the per-head weighted sums before output projection, each residual sum, and the final 19 logits and temperature-adjusted probabilities. The demo computes the forward pass locally and replays discrete values while the packets move between stages.
 
 ### Inspect the sampled word
@@ -233,6 +237,8 @@ node tests/hints.cjs
 node tests/cache-flow.cjs
 node tests/products.cjs
 node tests/exchange.cjs
+node tests/tempo.cjs
+node tests/playback-layout.cjs
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
 SOURCE=16 DENSE=1 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ long
 node tests/throughput.cjs http://localhost:8080/

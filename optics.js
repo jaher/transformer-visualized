@@ -480,7 +480,7 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
       wasMoving = moving;
     }
     if (fast && !direct) uniforms.sweep.value = -50;
-    uniforms.clock.value = time * 0.001;
+    uniforms.clock.value = (trace?.elapsed ?? time) * 0.001;
     renderer.render(direct ? preview : playback, camera);
     uniforms.sweep.value = sweep;
     renderer.autoClear = false;
