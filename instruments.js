@@ -1,3 +1,5 @@
+import { scoreDeck } from "./score-deck.js";
+import { hubX, hubY } from "./rotor.mjs";
 import { positionDial, dialArm, spoke, dialX, dialY } from "./rotation.mjs";
 import { lookupY } from "./admission.mjs";
 import { elevation, outputDeck } from "./output-deck.mjs";
@@ -396,7 +398,7 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
   }
   function build() {
     clear();
-    if (![1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13].includes(stage)) return;
+    if (![1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14].includes(stage)) return;
     if ((stage === 11 || stage === 12) && !model.encoder) {
       stage = 0;
       transition = null;
@@ -407,7 +409,10 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
     object.userData.instrument = stage;
     object.userData.narrow = innerWidth / innerHeight < 0.76;
     object.rotation.y = stage >= 4 ? 0 : -Math.PI / 2;
-    if (stage === 13) {
+    if (stage === 14) {
+      object.rotation.y = -Math.PI / 2;
+      object.position.set(hubX(layer), hubY, 0);
+    } else if (stage === 13) {
       object.rotation.y = -Math.PI / 2;
       object.position.set(wallX, elevation, 0);
       object.add(mask.build(model, true));
@@ -429,7 +434,8 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
     const tool = hardware(finish);
     atlas ??= lettering(512);
     atlas.begin();
-    if (stage === 13) outputDeck(model, tool, atlas.plaque);
+    if (stage === 14) scoreDeck(model, layer, tool, atlas.plaque, selection);
+    else if (stage === 13) outputDeck(model, tool, atlas.plaque);
     else if (stage >= 11)
       bridge(
         model,
@@ -472,7 +478,7 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
     draw(amount);
   }
   function set(next, bank = 0, instant = false) {
-    if (![1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13].includes(next)) next = 0;
+    if (![1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14].includes(next)) next = 0;
     const narrow = innerWidth / innerHeight < 0.76;
     const change =
       stage !== next ||
@@ -513,6 +519,16 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
     let best = null,
       dist = Infinity;
     for (const zone of zones) {
+      if (zone.resolve) {
+        const hit = zone.resolve(local);
+        if (!hit) return;
+        const box = new T.Box3(v(-3.645, -3.645, -0.47), v(3.645, 3.645, 0.67));
+        return {
+          ...hit,
+          dial: true,
+          box: box.applyMatrix4(object.matrixWorld),
+        };
+      }
       const t = zone.cell
         ? intersectCell(zone.cell, local)
         : local.intersectBox(zone.box, sample)
@@ -565,7 +581,7 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
       if (stage >= 11) build();
     },
     edge() {
-      if (stage === 4) build();
+      if (stage === 4 || stage === 14) build();
     },
     channel(nextRow = -1, nextIndex = -1, nextNeuron = -1) {
       if (row === nextRow && index === nextIndex && neuron === nextNeuron)

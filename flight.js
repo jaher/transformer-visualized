@@ -1,4 +1,6 @@
 import { districtRail } from "./district-rail.js";
+import { rotorView } from "./rotor.mjs";
+import { scoreControls } from "./score-controls.js";
 import { dialView } from "./dial.mjs";
 import { inlet } from "./inlet.mjs";
 import { outputControls } from "./output-controls.js";
@@ -121,6 +123,8 @@ function beginRide() {
   duration = 16500;
   bank = -1;
   $("#headbar").hidden = true;
+  scoring = false;
+  scores.load(null);
   world.gates(0);
   $("#gatebar").hidden = true;
   world.expand();
@@ -144,6 +148,7 @@ let model,
   start = null,
   selected = 0,
   projected = false,
+  scoring = false,
   entrance = null,
   dial = -1,
   loop = false,
@@ -324,6 +329,7 @@ function build(previous, full = false) {
     model.heightScale = $("#heightScale").value;
     world.build(model);
     if (projected) wall.load(model);
+    if (scoring) scores.load(model, gateLayer);
     if (dial >= 0 && before !== model.tokens.length) {
       dial = Math.min(dial, model.tokens.length - 1);
       if (!manualView && !ride.active()) aimDial(false);
@@ -432,9 +438,9 @@ function updateMeta() {
   const name = stages[selected][0];
   const unit = count === 1 ? " token" : " tokens";
   $("#meta").textContent =
-    bank >= 0
+    bank >= 0 || scoring
       ? "Block " +
-        (bank + 1) +
+        ((scoring ? gateLayer : bank) + 1) +
         " / " +
         model.cfg.attention +
         " · " +
@@ -480,7 +486,7 @@ function selectHead(head) {
   solo = head;
   world.selectEdge(bank, head);
   $("#headbar")
-    .querySelectorAll("button")
+    .querySelectorAll("button:not(#scoreEnter)")
     .forEach((el, i) =>
       el.setAttribute("aria-pressed", String(i - 1 === head)),
     );
@@ -496,6 +502,26 @@ for (let i = -1; i < 4; i++) {
   button.onclick = () => selectHead(i === solo ? -1 : i);
   $("#headbar").append(button);
 }
+const scoreInspect = (l, h, q, k) => {
+  inspect(model, panel, l, q, h, "Attention", k);
+  $("#scoreNote")?.scrollIntoView({ block: "center", behavior: "instant" });
+};
+const scores = scoreControls(
+  world.selectEdge,
+  (on) => {
+    const layer = gateLayer;
+    const previous = on ? Math.max(0, solo) : scores.state().head;
+    go(4, false, V(-8 + layer * 7, 0.5, 0), null, on ? "scores" : null);
+    if (on) scores.choose(previous, -1, -1);
+    else selectHead(previous);
+    history.pushState(
+      null,
+      "",
+      "#flight/" + (on ? "scores" : "4") + "/" + (layer + 1),
+    );
+  },
+  scoreInspect,
+);
 function inspect(model, panel, layer, token, head, section, key = -1) {
   renderInspector(
     model,
@@ -506,7 +532,14 @@ function inspect(model, panel, layer, token, head, section, key = -1) {
     section,
     key,
     (l, h, t, k) => {
-      if (l == null) world.selectEdge(bank, solo);
+      if (scoring) {
+        if (l == null) return;
+        if (l !== gateLayer) {
+          go(4, false, V(-8 + l * 7, 0.5, 0), null, "scores");
+          history.replaceState(null, "", "#flight/scores/" + (l + 1));
+        }
+        scores.choose(h, t, k);
+      } else if (l == null) world.selectEdge(bank, solo);
       else {
         if (bank >= 0 && bank !== l) {
           go(4, false, V(-8 + l * 7, 5.43, 0));
@@ -787,11 +820,12 @@ function go(i, instant = false, position = null, offset = null, view = null) {
     i === 1 && !current && (view === "zoom" || view === "tokens") ? view : null;
   document.body.classList.toggle("token-view", !!entrance);
   projected = i === 8 && view === "logits";
+  scoring = i === 4 && !current && view === "scores";
   dial =
     i === 2 && !current && Number.isInteger(view)
       ? Math.max(-1, Math.min(view, model.tokens.length - 1))
       : -1;
-  bridgeView = projected || entrance || i === 2 ? null : view;
+  bridgeView = projected || entrance || scoring || i === 2 ? null : view;
   $("#projector").hidden = $("#focusTerm").hidden = !projected;
   document.body.classList.toggle("projecting", projected);
   const project = $("#project");
@@ -811,28 +845,31 @@ function go(i, instant = false, position = null, offset = null, view = null) {
   freeCamera(false);
   world.outline();
   $("#prediction").hidden = i !== 8 || !!current;
-  const elevated = i === 4 && !current && (position?.z ?? 0) > -4;
+  const elevated = i === 4 && !scoring && !current && (position?.z ?? 0) > -4;
   const layer = Math.max(
     0,
     Math.min(2, Math.floor(((position?.x ?? stages[i][1]) + 10) / 7)),
   );
   bank = elevated ? layer : -1;
   $("#headbar").hidden = bank < 0;
-  selectHead(-1);
+  if (!scoring) selectHead(-1);
+  scores.load(scoring ? model : null, layer);
   world.expand(bank, instant);
   gateLayer = layer;
   const instrument =
     !entrance && !current && [1, 2, 3, 5, 6, 7, 9, 10].includes(i);
   world.gates(
-    projected
-      ? 13
-      : bridgeView
-        ? bridgeView === "cross"
-          ? 12
-          : 11
-        : instrument || elevated
-          ? i
-          : 0,
+    scoring
+      ? 14
+      : projected
+        ? 13
+        : bridgeView
+          ? bridgeView === "cross"
+            ? 12
+            : 11
+          : instrument || elevated
+            ? i
+            : 0,
     layer,
     instant,
   );
@@ -895,6 +932,8 @@ function go(i, instant = false, position = null, offset = null, view = null) {
         : V(-9.65, 2.27, 3.48).multiplyScalar(Math.max(1, 0.99 / wide));
   }
   switchesForStage();
+  if (scoring)
+    ({ position, offset } = rotorView(layer, innerWidth, innerHeight));
   if (elevated) {
     ({ position, offset } = headView(
       model.tokens.length,
@@ -923,13 +962,15 @@ function go(i, instant = false, position = null, offset = null, view = null) {
     districts[i] + " · " + entries.filter((e) => e.stage === i).length + " ↗";
   const [name, x] = stages[i];
   document.body.classList.toggle("detail-view", !!i);
-  $("#crumb").textContent = projected
-    ? "Unembedding"
-    : i
-      ? name
-      : model.encoder
-        ? "Encoder–decoder"
-        : "Decoder stack";
+  $("#crumb").textContent = scoring
+    ? "Softmax"
+    : projected
+      ? "Unembedding"
+      : i
+        ? name
+        : model.encoder
+          ? "Encoder–decoder"
+          : "Decoder stack";
   updateMeta();
   rail.select(i);
   position ??= V(
@@ -972,7 +1013,11 @@ function dismissMap(restore = true) {
       : [1, 2, 3, 4, 5, 6, 7, 9, 10].includes(selected)
         ? selected
         : 0;
-    world.gates(entrance ? 0 : projected ? 13 : instrument, gateLayer);
+    if (scoring) scores.load(model, gateLayer);
+    world.gates(
+      entrance ? 0 : scoring ? 14 : projected ? 13 : instrument,
+      gateLayer,
+    );
     world.expand(bank);
     world.fly(departure.target, departure.offset);
     $("#crumb").focus({ preventScroll: true });
@@ -1018,7 +1063,7 @@ function panel(title, html, preserveRide = false, preserveTour = false) {
   signal = null;
   world.selectChannel();
   world.outline();
-  world.selectEdge(bank, solo);
+  if (!scoring) world.selectEdge(bank, solo);
   if (!preserveRide) finishRide();
   if (!preserveTour) tour.end();
   $("aside").hidden = false;
@@ -1033,7 +1078,8 @@ function close() {
   if (selected === 1 && !current) updateEmbedding(lane, component);
   else world.selectChannel();
   world.outline();
-  world.selectEdge(bank, solo);
+  if (scoring) scores.load(model, gateLayer);
+  else world.selectEdge(bank, solo);
   tour.end();
   $("aside").hidden = true;
   if (projected) wall.refresh();
@@ -1060,7 +1106,7 @@ $("#minus").onclick = () => zoom(1.3);
 $("#help").onclick = () =>
   panel(
     "Flight controls",
-    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the colored timeline to inspect a stage. The arrows step by operation. Set a playback speed between 0.1× and 2×. Select a moving token or Values to freeze the current vector. Use brackets to step through the math. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>M opens the flight map. Use arrows to choose a destination or its records. Brackets select the block. Gamepad X opens the map. Select with the D-pad and A.</p><p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close. At Embedding, switch between Bars, Tokens and Zoom. Use Z to toggle between the token row and a single token. At Position, select a token for a close-up of its dial or press Z. Gamepad left and right switch tokens. Up or down returns to all dials. At Output, Logits opens the projection wall. Choose a word and channel or use the D-pad. Press Z to zoom on the term or fit the wall.</p><p>H hides the controls. Press H again or use the corner button to bring them back. In this view F toggles fullscreen on supported browsers. On a gamepad use View or Select.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Select Compare weights at Output to switch between initial and trained predictions. Select Sampled to explore the random draw.</p><p>Toy decoder · 16 channels · 16-token context · word and punctuation tokens.</p>",
+    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the colored timeline to inspect a stage. The arrows step by operation. Set a playback speed between 0.1× and 2×. Select a moving token or Values to freeze the current vector. Use brackets to step through the math. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>M opens the flight map. Use arrows to choose a destination or its records. Brackets select the block. Gamepad X opens the map. Select with the D-pad and A.</p><p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close. At Embedding, switch between Bars, Tokens and Zoom. Use Z to toggle between the token row and a single token. At Position, select a token for a close-up of its dial or press Z. Gamepad left and right switch tokens. Up or down returns to all dials. At Attention, choose Scores (Σ) to inspect softmax. The outer bars show the four signed products. The fill shows exp(score − max). The inner ring divides one turn by probability. Use the D-pad to select the query and key. At Output, Logits opens the projection wall. Choose a word and channel or use the D-pad. Press Z to zoom on the term or fit the wall.</p><p>H hides the controls. Press H again or use the corner button to bring them back. In this view F toggles fullscreen on supported browsers. On a gamepad use View or Select.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Select Compare weights at Output to switch between initial and trained predictions. Select Sampled to explore the random draw.</p><p>Toy decoder · 16 channels · 16-token context · word and punctuation tokens.</p>",
   );
 function refreshComparison() {
   const other = tutor.attach(
@@ -1380,7 +1426,8 @@ const move = navigation(world, {
   map: showMap,
   board: () => destinations,
   tile: (dx, dy) => {
-    if (projected) wall.step(dx, dy);
+    if (scoring) scores.step(dx, dy);
+    else if (projected) wall.step(dx, dy);
     else if (selected === 2 && !current && !tour.active() && start === null) {
       const n = model.tokens.length;
       if (dx) chooseDial(dial < 0 ? (dx > 0 ? 0 : n - 1) : (dial + dx + n) % n);
@@ -1412,6 +1459,7 @@ window.onresize = () => {
   else if (current) focusNode(current);
   else if (model.encoder && bridgeView)
     showBank(bridgeView, false, gateLayer, true, false);
+  else if (scoring) go(4, false, V(-8 + gateLayer * 7, 0.5, 0), null, "scores");
   else if (bank >= 0) {
     const head = solo;
     go(4, false, V(-8 + bank * 7, 5.43, 0));
@@ -1442,6 +1490,7 @@ const progressBar = $("#progress div"),
 // lifting the banner and leave manual pause and the current route intact.
 let lostAt = null,
   lastVisible = null,
+  recoveryFrames = 0,
   restoring = false;
 // A context can be available well before the first frame reaches the
 // display. Do not consume a token or a narration stop behind the loader.
@@ -1487,6 +1536,14 @@ function tick(time) {
     return;
   }
   if (restoring) time = keepPose(time);
+  else if (recoveryFrames > 0) {
+    // The first few callbacks can still be waiting on queued driver
+    // work after the banner disappears. Let the pass advance by at
+    // most 100 ms per frame until those submissions have drained.
+    time = Math.max(time, lastVisible);
+    if (time - lastVisible > 100) keepPose(time - 100);
+    recoveryFrames--;
+  }
   if (move(time)) {
     freeCamera();
     finishRide();
@@ -1621,7 +1678,10 @@ function tick(time) {
         "First frame · " +
         Math.round(performance.now()) +
         " ms after navigation";
-    if (restoring) time = keepPose(performance.now());
+    if (restoring) {
+      time = keepPose(performance.now());
+      recoveryFrames = 4;
+    }
     restoring = false;
     presented = true;
   } else if (!submitted) submitted = true;
@@ -1818,6 +1878,8 @@ const shared = createSharing(() => {
     head: selectedLink?.h ?? solo,
     query: selected === 2 ? dial : (selectedLink?.q ?? lane),
     key: selectedLink?.k,
+    scoring,
+    ...(scoring ? scores.state() : {}),
     component,
     text: prompt.value,
     angle: [...world.controls.target.toArray(), ...offset.toArray()],
@@ -1856,6 +1918,7 @@ function route(instant = false) {
   if (!view) return;
   if (!current) {
     if (bridgeView) setLink(view.query, Math.max(0, view.head), view.key);
+    else if (scoring) scores.load(model, gateLayer, view);
     else if (projected) wall.remember(view);
     else if (selected === 4) selectHead(view.head);
     else if (
@@ -1883,6 +1946,10 @@ function arrive(path, id, block, instant, preserve) {
     return go(1, instant, null, null, block);
   if (path === "flight" && id === "2" && block === "dial")
     return go(2, instant, null, null, model.tokens.length - 1);
+  if (path === "flight" && id === "scores") {
+    const l = [1, 2, 3].includes(+block) ? +block - 1 : 0;
+    return go(4, instant, V(-8 + l * 7, 0.5, 0), null, "scores");
+  }
   if (path === "flight" && id === "8" && block === "logits")
     return go(8, instant, null, null, "logits");
 
@@ -1986,6 +2053,8 @@ canvas.addEventListener("click", () => {
   }
   if (hit && !entry) {
     close();
+    if (scoring && hit.section === "Attention")
+      return scoreInspect(hit.l, hit.head, hit.token, hit.key);
     if (hit.section === "Training") adjustLesson({ target: hit.key });
     if (["Encoder", "Cross-attention"].includes(hit.section) && !bridgeView)
       showBank(hit.section === "Encoder" ? "encoder" : "cross", false, hit.l);
@@ -2121,6 +2190,10 @@ window.addEventListener("keydown", (e) => {
 $("#inspect").onclick = () => {
   if (tour.active()) return tour.inspect();
   close();
+  if (scoring) {
+    const { head, query, key } = scores.state();
+    return scoreInspect(gateLayer, head, query, key);
+  }
   if (bridgeView && selectedLink) {
     const { cross, q, k, h } = selectedLink;
     inspect(

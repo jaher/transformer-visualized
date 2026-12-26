@@ -3586,6 +3586,128 @@ body.clear
   }
 }
 
+#headbar #scoreEnter {
+  --tone: #ffdb91;
+  order: 3;
+  border-color: #72513c;
+  color: #ffdb91;
+}
+#scoreEnter b {
+  display: none;
+}
+#scorebar {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  border: 1px solid var(--line);
+  background: #050c19ef;
+  border-radius: 14px;
+}
+#scorebar[hidden],
+body:has(aside:not([hidden])) #scorebar,
+footer:has(#scrub:not([hidden])) #scorebar {
+  display: none;
+}
+#scorebar select,
+#scorebar button {
+  height: 33px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+#scorebar button {
+  color: var(--mint);
+}
+#scorebar select {
+  width: 117px;
+}
+#scorebar #scoreHead {
+  width: 58px;
+}
+#scorebar #scoreKey {
+  color: #ffdb91;
+}
+@media (max-width: 650px) {
+  #headbar #scoreEnter {
+    min-width: 33px;
+    padding: 0 5px;
+  }
+  #scoreEnter b {
+    display: block;
+    font-size: 14px;
+  }
+  #scoreEnter span {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  #headbar button {
+    min-width: clamp(26px, 8.37vw, 36px);
+  }
+  #headbar #scoreEnter {
+    min-width: 28px;
+  }
+  #headbar #rowScope {
+    width: 78px;
+  }
+  #headbar #deck-attention {
+    width: 52px;
+  }
+}
+@media (max-width: 560px) {
+  #scorebar {
+    gap: 2px;
+  }
+  #scorebar select,
+  #scorebar button {
+    font-size: 11px;
+    padding: 0 4px;
+  }
+  #scorebar select {
+    width: 22vw;
+  }
+  #scorebar #scoreHead {
+    width: 45px;
+  }
+}
+@media (max-height: 460px) {
+  #scorebar {
+    bottom: calc(100% + 5px);
+    padding: 2px;
+  }
+  #scorebar button,
+  #scorebar select {
+    height: 26px;
+  }
+}
+#scoreRead {
+  color: #86f7dc;
+  font:
+    12px/1.4 ui-monospace,
+    monospace;
+  position: absolute;
+  top: -28px;
+  border-radius: 8px;
+  border: 1px solid #32425f;
+  background: #0b1322f5;
+  white-space: nowrap;
+  padding: 3px 8px;
+}
+#scoreRead.blocked {
+  color: #ff98bc;
+}
+@media (max-height: 560px) {
+  #scoreRead {
+    display: none;
+  }
+}
+
 @media (max-width:365px) and (min-height:601px) {
   #meta {
     font-size: clamp(8.35px, 2.84vw, 10px);

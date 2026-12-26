@@ -88,7 +88,7 @@ The FPS indicator counts frames submitted after the scene appears. It starts fre
 
 The same light volumes and bloom follow the machine in the moving preview and at rest. The renderer integrates each volume up to the nearest surface, combines it with scattered light and then shades the full-resolution geometry. The settled view also uses depth of field, contact shadows and a contrast-sensitive edge filter. The floor reflects both decks using a second camera. Fast previews reuse the last reflection, matching its surface coordinates and fading it as the angle changes. The reflection fades out when inspecting a component.
 
-If WebGL loses its context, the renderer shows a recovery banner and holds playback. It releases graphics handles while the old context is still lost, keeping the backing arrays and canvases for the next upload. When the browser restores the context, the site recreates the cached view and preserves the selected record, prompt and playback state.
+If WebGL loses its context, the renderer shows a recovery banner and holds playback. It releases graphics handles while the old context is still lost, keeping the backing arrays and canvases for the next upload. When the browser restores the context, the site recreates the cached view and preserves the selected record, prompt and playback state. A driver can still stall immediately after recovery. For the first four callbacks, each advances the playback clock by at most 100 ms before the speed multiplier. The FPS counter measures actual elapsed time throughout.
 
 ### Find a station
 
@@ -147,6 +147,8 @@ Change **MHA** in the head controls to rewire the four head ports below the rail
 The **Visible queries** selector in the head controls switches between All queries and Last query. Model → Attention beams also offers Auto. Auto draws the final query above eight tokens to keep the long prompt legible. The full causal matrix stays in the scene and inspector. Choosing another heatmap row reveals that query’s paths.
 
 In the tensor inspector, select **Attention**, **Encoder** or **Cross-attention**. Pick a key in the Softmax row. The panel shows the four products, their sum divided by √4, the mask, and the exponential after subtracting the largest allowed score. Divide by the sum of these exponentials to get the weight. Compare that key’s weighted value with the sum over all keys.
+
+For a spatial view of decoder attention, open **Scores** (Σ) or go straight to [query four in block two](https://jaher.github.io/transformer-visualized/#flight/scores/2?view=1&q=4&k=3&h=2). Each sector represents a key. The four blades show the signed products. Crosses mark masked keys, filled tracks show the exponentials and the inner arc lengths show normalized weights. Select a sector and choose **Inspect** for the calculation. **Arcs** returns to the heads.
 
 ### Rebuild a Q, K or V scalar
 
@@ -322,6 +324,7 @@ node tests/furnace.cjs
 node tests/bookshelf.cjs
 node tests/refill.cjs
 node tests/score-row.cjs
+node tests/rotor.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

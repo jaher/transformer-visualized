@@ -2036,3 +2036,33 @@ The main table below retains the first measurement. The inspector was closed on 
 | Fold inside | 55.8 | 19.4 | 10988 | 10 |
 
 All 78 local Chromium groups passed, including 256 panels. Firefox and WebKit passed both layouts. Desktop and fold flight measured 22.6/55.8 FPS, previously 57.9/54.5. The overview ran at 59.7/59.6 FPS with one frame copy and one particle draw. Flight speeds varied between runs. In the reverse-order test the current build measured 36.8/36.9 FPS and the previous build measured 26.6/38 FPS. The desktop ordering flipped. Neither reached 60 FPS in both repeats.
+
+## A softmax row in the decoder
+
+The wheel uses one sector per key and one blade per scalar product. The tests check 9,696 sectors, 5,460 masked positions, 12,708 weighted selections, 38,784 lights and 6,120 projected contacts. The smallest tested wheel diameter is 128.8 CSS pixels. Chromium checks 648 contacts across 16 viewports and 10 direct taps.
+
+The first recovery check timed out after resuming on a fold. A separate trace showed that the first frame was correct, but the next advance could skip 47% of the pass on a loaded software renderer. The test now adds a 4.1 s clock jump just after reveal in addition to the 12 s delay behind the banner. It reproduced a 51.3% skip on the original score view. Limiting the first four post-recovery advances to 100 ms gave 1.2%, 1.5% and 1.3% across three trials. All three also restored a paused frame exactly after resizing to 344 px and allowed playback to resume. The test requires an advance of at most 3%. This changes the playback clock only during recovery. It leaves the FPS clock and ordinary playback alone.
+
+The first comparison uses block two with the same five tokens. Before shows the attention arcs. After shows the new score wheel for head two, query four and key three.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before, 5 | Desktop detail | 58.5 | 2 | 0 | 33.06 |
+| Before, 5 | Desktop zoom | 26.6 | 15.1 | 13359 | 11.29 |
+| Before, 5 | Fold detail | 60 | 2 | 0 | 14.23 |
+| Before, 5 | Fold zoom | 46.9 | 14.8 | 13129 | 9.13 |
+| After, 5 | Desktop detail | 59.9 | 1 | 0 | 33.06 |
+| After, 5 | Desktop zoom | 31.6 | 13.8 | 11498 | 11.29 |
+| After, 5 | Fold detail | 59.9 | 1 | 0 | 14.23 |
+| After, 5 | Fold zoom | 39 | 15.4 | 16811 | 9.13 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 1 | 0 | 30.39 |
+| Desktop zoom | 21.3 | 13.4 | 16741 | 8.62 |
+| Desktop inside | 26.3 | 18.5 | 17145 | 11.29 |
+| Fold overview | 60 | 1 | 0 | 11.56 |
+| Fold zoom | 56.1 | 10.7 | 10802 | 6.47 |
+| Fold inside | 37 | 19.4 | 10863 | 10 |
+
+All 79 local Chromium groups passed, including 256 full records, 648 wheel contacts on 16 screens and the two recovery delays. Firefox and WebKit passed both layouts. Desktop and fold flight measured 26.3/37 FPS, previously 22.6/55.8. The overview ran at 59.9/60 FPS with one frame copy and one particle draw. The wheel held 59.9 FPS at rest on both screens. Its 344 px zoom submitted more triangles than the arcs and reached 39 FPS. Movement remains below the 60 FPS target on the software renderer.

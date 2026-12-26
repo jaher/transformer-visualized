@@ -20,6 +20,7 @@ function locationFor({
   bridge,
   cfg,
   projected,
+  scoring,
   entrance,
   query,
 }) {
@@ -27,6 +28,7 @@ function locationFor({
   if (stage === 1 && ["tokens", "zoom"].includes(entrance))
     return "flight/1/" + entrance;
   if (stage === 2 && query >= 0) return "flight/2/dial";
+  if (scoring && stage === 4) return "flight/scores/" + (layer + 1);
   if (projected && stage === 8) return "flight/8/logits";
   if (bridge) return "flight/" + bridge + "/" + (layer + 1);
   if (stage === 0 && cfg.architecture === choices.architecture[1])
@@ -59,9 +61,9 @@ export function encodeView(state, withText = false, withAngle = false) {
       if (state.zoom) params.set("zoom", "1");
     }
     if ((bridge || stage === 4) && head >= 0) params.set("h", head + 1);
-    if ((bridge || stage === 1 || stage === 2) && query >= 0)
+    if ((bridge || state.scoring || stage === 1 || stage === 2) && query >= 0)
       params.set("q", query + 1);
-    if (bridge && key >= 0) params.set("k", key + 1);
+    if ((bridge || state.scoring) && key >= 0) params.set("k", key + 1);
     if (stage === 1 && component >= 0) params.set("c", component + 1);
   }
   if (withText) {

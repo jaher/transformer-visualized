@@ -24,6 +24,11 @@ const assert = require("node:assert/strict");
       let cold = 0;
       Object.defineProperty(performance, "now", { value: () => now() + cold });
       window.requestAnimationFrame = (fn) => request((t) => fn(t + cold));
+      // A second driver stall can block the first frame after the
+      // restore banner disappears, even after the context is ready.
+      window.jumpAfterReveal = () => {
+        cold += 4100;
+      };
       window.jumpAfterContext = () => {
         cold += 12000;
       };
@@ -102,6 +107,7 @@ const assert = require("node:assert/strict");
           const progress = document.querySelector("#scrub");
           window.atReveal = progress.hidden ? null : progress.valueAsNumber;
           record.disconnect();
+          window.jumpAfterReveal();
           // Hold on the first visible advance. Waiting for an automation
           // round trip can miss the entire pass on a contended renderer.
           function pauseAtNext() {
@@ -135,8 +141,13 @@ const assert = require("node:assert/strict");
     await p.waitForFunction(
       () => document.querySelector("#hold").textContent === "▶",
     );
-    assert((await step()) > t);
     const frozen = await step();
+    console.log("First visible advance", frozen - visible, "per 1000");
+    assert(
+      frozen > t && frozen - visible <= 30,
+      "Post-recovery compilation skipped part of the pass",
+    );
+
     await lose();
     await p.setViewportSize({ width: 344, height: 790 });
     await p.waitForTimeout(240);
