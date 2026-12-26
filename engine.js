@@ -1,3 +1,4 @@
+import { sockets, stamp } from "./cartridge.mjs";
 import { readoutPaths } from "./arrival.mjs";
 import { columnZ, cellY, wallX, projectionGrid } from "./projection.mjs";
 import { renderPolicy, motionPressure } from "./backend.mjs";
@@ -512,40 +513,37 @@ export function engine(canvas) {
       for (let i = 0; i < 7; i++)
         led(-14.4, -2.11 + i * 0.132, side * 3.04, 0.02, 0.046, 0.265, mint);
     }
-    model.input.forEach((row, i) => {
+    sockets(model, z).forEach((socket, i) => {
       box(-12.98, -1.72, z(i), 2.57, 1.17, Math.min(0.68, 4.81 / n), dark);
       led(-14.28, -1.72, z(i), 0.05, 0.89, Math.min(0.072, 1 / n), mint);
       led(-12.99, -0.77, z(i), 2.54, 0.08, Math.min(0.49, 4.21 / n), mint);
-      const depth = Math.min(0.65, 4.8 / n);
-      zone("Input", 0, -13, 0, z(i), 2.8, 1.6, depth, 0, i, model.tokens[i]);
+      const depth = socket.span;
+      stamp(socket, frames.facet);
+      boxes.push(socket);
+      zone(
+        "Input",
+        0,
+        -13,
+        0,
+        z(i),
+        2.738,
+        1.526,
+        depth,
+        0,
+        i,
+        model.tokens[i],
+      );
       plaque(
         Array.from(model.tokens[i]).slice(0, 14).join(""),
         mint,
         -13,
-        0.79,
+        0.726,
         z(i),
-        2.33,
-        depth * 0.9,
+        2.174,
+        depth - 0.134,
         "up",
       );
-      box(-13, 0, z(i), 2.72, 1.42, depth, dark);
-      led(-13, 0.735, z(i), 2.73, 0.05, depth * 0.36, mint);
-      for (let k = 0; k < 7; k++)
-        led(-14.2 + k * 0.39, 0.73, z(i), 0.051, 0.04, depth * 0.98, mint);
-      for (let k = 0; k < 4; k++)
-        led(-13, k * 0.3 - 0.4, z(i) + depth * 0.51, 2.56, 0.032, 0.022, mint);
-      row.forEach((v, j) =>
-        led(
-          -14.38,
-          (j % 8) * 0.15 - 0.5,
-          z(i) + (j < 8 ? -1 : 1) * depth * 0.22,
-          0.04,
-          0.095,
-          depth * 0.3,
-          new T.Color(mint).multiplyScalar(0.38 + v * 0.19),
-        ),
-      );
-      glow(-13, 0.85, z(i), 2.5, mint);
+      glow(-13, 0.85, z(i), 1.85, mint);
       for (let j = 0; j < 5; j++) {
         const y = (j - 2) * 0.12;
         led(

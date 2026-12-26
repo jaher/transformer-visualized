@@ -1521,3 +1521,31 @@ The numerical test covers 912 logits, 1,275,264 trail samples and 3,456 frame st
 | Fold inside | 58.4 | 19.3 | 12440 | 10.47 |
 
 All 64 local Chromium scripts passed. The extra point draw during Logits kept the same estimated texture allocation and landed at 59.3 FPS on desktop and 60.4 on the fold. The interior flight stayed below target at 54 and 58.4 FPS. Auto reduced the desktop buffer to 591 × 369 during that flight. These are individual runs under variable host load.
+
+## Input channels on the token cases
+
+Each case shares the metal and light buffers of the surrounding structure. The front displays the raw embedding. The old contacts showed the sum of the embedding and the sinusoidal offset. The inspector keeps both values and the offset available.
+
+The numerical tests check 396 closed cases, 16,632 faces, 57,024 rays, 1,984 sinusoidal offsets and 2,898 negative embedding channels. The browser taps 16 lights, including the dense 16-token fold view. The first comparison uses a fixed camera looking at the entrance.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before, 5 | Desktop detail | 58.5 | 2 | 2 | 30.39 |
+| Before, 5 | Desktop zoom | 43.1 | 11.4 | 5764 | 8.62 |
+| Before, 5 | Fold detail | 59.9 | 2 | 2 | 11.56 |
+| Before, 5 | Fold zoom | 60 | 9.7 | 2169 | 6.47 |
+| After, 5 | Desktop detail | 54.9 | 2 | 2 | 30.39 |
+| After, 5 | Desktop zoom | 27.9 | 13 | 6923 | 8.62 |
+| After, 5 | Fold detail | 60.1 | 2 | 2 | 11.56 |
+| After, 5 | Fold zoom | 59.9 | 9.7 | 2302 | 6.47 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.6 | 2 | 2 | 30.39 |
+| Desktop zoom | 35.4 | 11.7 | 14309 | 8.62 |
+| Desktop inside | 38.7 | 18.3 | 18228 | 11.29 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 10.3 | 10716 | 6.47 |
+| Fold inside | 51.7 | 19.3 | 12254 | 10 |
+
+All 65 local Chromium scripts passed. The desktop timing dropped during this test. In a separate interleaved run with five trials of 72 frames per view, the median cost changed from 24.754 to 24.889 ms for overview motion, from 36.517 to 37.842 ms inside the machine and from 23.615 to 25.760 ms at the cases. That last view submitted 8,760 then 8,903 triangles with 16.375 draws in both builds. The trials overlap in all three views. Both revisions fell short of 60 FPS on this busy software renderer. The new case shader and geometry are most expensive near the entrance.

@@ -34,7 +34,58 @@ export function portals() {
     float side=min(u,pattern.z-u);
     float dx=clamp(fwidth(u)*.58,.001,.24),dy=clamp(fwidth(v)*.58,.001,.24);
     vec3 c=face;
-    if(kind>2.5) {
+    if(kind>7.5) {
+      // Burnish the angled shoulders on the token case.
+      c=face*(.69+.25*cos(3.54*u))+.047*signal;
+      c+=vec3(.165,.249,.33)*stripe(abs(u)-1.146,.104,dx);
+      float thread=abs(u)-1.273;
+      c*=1.-stripe(thread,.011,dx)*.72;
+      c+=vec3(.127,.216,.266)*stripe(thread+.03,.004,dx);
+    }else if(kind>6.5) {
+      // Each well carries one pre-position embedding component.
+      vec2 q=abs(pattern.xy);
+      float d=max(q.x-.89,q.y-.79);
+      float gain=pattern.z;
+      // Preserve linear length from the smallest nonzero weight
+      // to the largest. Feather the two ends independently.
+      float lens=1.-smoothstep(-dx,dx,d);
+      float lit=(smoothstep(-.77-dx,-.77+dx,u)-
+        smoothstep(-.77+1.54*gain-dx,-.77+1.54*gain+dx,u))*
+        (1.-smoothstep(.48-dy,.48+dy,q.y));
+      c=face*(.46-.38*lens)+signal*(.009+.03*lens+lit*(.47+.84*gain));
+      float s=clamp((.34+.34*v-.22*u),0.,1.);
+      c+=vec3(.113,.27,.344)*s*stripe(d,.053,dx);
+      c+=signal*stripe(d,.011,dx)*.19;
+      c+=signal*.249*stripe(v-.366,.04,dy)*lit;
+      float highlights=stripe(v+.195-.24*u,.265,dy);
+      c+=vec3(.011,.029,.04)*highlights*lens;
+    }else if(kind>5.5) {
+      float a=pattern.z-abs(u);
+      c=face*.48+signal*stripe(a-.031,.009,dx)*.35;
+      c+=signal*stripe(abs(v)-.616,.012,dy)*.95;
+    }else if(kind>4.5){
+      float arc=abs(v)-.445+smoothstep(.66,1.15,abs(u))*.157;
+      float ridge=stripe(abs(u)-1.144,.098,dx);
+      c*=.87+.58*ridge;
+      float pipe=stripe(arc,.092,dy);
+      c=c*(1.-.87*pipe)+signal*(.087*pipe+stripe(arc,.02,dy)*1.16);
+      c+=signal*stripe(arc-.06,.006,dy)*.82;
+      float field=smoothstep(.32,.45,1.2-abs(u));
+      float blades=mod(u+.21*v,.159)-.079;
+      float vent=field*stripe(v,.188,dy);
+      c*=1.-.82*stripe(blades,.035,dx)*vent;
+      c+=vec3(.079,.164,.278)*stripe(blades-.047,.008,dx)*vent;
+      c+=signal*stripe(abs(u)-1.144,.031,dx)*stripe(v,.067,dy)*.72;
+    }else if(kind>3.5){
+      float side=abs(u),ledge=pattern.z-abs(v);
+      float cap=smoothstep(1.034,1.149,side);
+      c=face*(.51+.72*cap);
+      c+=signal*(stripe(ledge-.031,.011,dy)*1.24+stripe(side-1.115,.016,dx)*.72);
+      float scale=stripe(mod(v,.056)-.028,.014,dy);
+      c+=signal*stripe(side-1.203,.046,dx)*scale*.77;
+      c+=signal*stripe(ledge-.078,.005,dy)*.43;
+      c+=vec3(.12,.17,.23)*stripe(side-1.07,.008,dx);
+    }else if(kind>2.5) {
       c=face*1.79+vec3(.026,.046,.087)+signal*.052;
     }else{
       float slit=stripe(side-.083,.014,dx);
@@ -142,6 +193,21 @@ export function portals() {
       }
     }
   }
+  function facet(points, attributes, rgb) {
+    const normal = new T.Vector3()
+      .subVectors(points[1], points[0])
+      .cross(new T.Vector3().subVectors(points[2], points[0]))
+      .normalize();
+    const offset = positions.length / 3;
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i];
+      positions.push(p.x, p.y, p.z);
+      normals.push(normal.x, normal.y, normal.z);
+      paint.push(rgb.r, rgb.g, rgb.b);
+      engraving.push(...attributes[i]);
+      if (i >= 2) indices.push(offset, offset + i - 1, offset + i);
+    }
+  }
   function finish() {
     const geo = new T.BufferGeometry();
     geo.setIndex(indices);
@@ -157,7 +223,7 @@ export function portals() {
       );
     return new T.Mesh(geo, material);
   }
-  return { begin, add, finish };
+  return { begin, add, finish, facet };
 }
 
 // The station racks sit outside the flow channels so that they can be

@@ -50,6 +50,8 @@ The camera angle and text are opt-in each time. Leave the angle out for automati
 
 ### Follow a token
 
+Fly to the front of an input lane to read its 16 embedding channels. The first eight run down the left column, followed by eight on the right. Mint and rose indicate the sign. The lit length is proportional to magnitude, with the largest absolute value in the prompt filling a slot. The lights show **E** before positional encoding. Select a light to compare it with the position offset **P** and **E + P**.
+
 Select **Run** or **Fly through** to launch a packet for each active token. The amber rim marks the last token. Cached prefix tokens stay in memory during incremental decoding. The sides carry sixteen live channels, read left to right across each row from the top. Mint means nonnegative and pink means negative. Intensity increases with absolute value.
 
 In [Encoder–decoder](https://jaher.github.io/transformer-visualized/#flight/dual), **Fly through** follows source packets across the raised encoder, past the last expansion bank and into source memory. It then turns back toward the decoder entrance. The source journey takes about 18.3 seconds and the decoder takes 16.5 seconds. **Run** keeps the shorter timing of 3.2 seconds to encode a source and 8 seconds to decode. A reused prefix skips the source journey.
@@ -268,6 +270,7 @@ node tests/contribution.cjs
 node tests/projection.cjs
 node tests/wall.cjs
 node tests/arrival.cjs
+node tests/cartridge.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
