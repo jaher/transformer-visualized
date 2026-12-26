@@ -1,3 +1,5 @@
+import { expansion } from "./expansion.js";
+import { cellFinish } from "./alloy.mjs";
 import { exchanges, selfArc } from "./exchange.mjs";
 import { diamonds } from "./beacons.mjs";
 import { bankLayout } from "./cache-flow.mjs";
@@ -166,6 +168,7 @@ export function engine(canvas) {
   const solid = anodized(),
     facadeGlass = facade();
   const frames = portals();
+  const finish = cellFinish();
   const orbMat = emitter();
   const light = new T.MeshBasicMaterial();
   // Compute cool key light and grazing reflections per vertex on CPU WebGL.
@@ -374,8 +377,10 @@ export function engine(canvas) {
       caption = "",
       rank = -1,
       key = -1,
+      contact = null,
     ) => {
       boxes.push({
+        contact,
         box: new T.Box3().setFromCenterAndSize(
           V(x, y, z),
           V(width, height, depth),
@@ -571,34 +576,9 @@ export function engine(canvas) {
       );
       plaque("MASK", mint, x + 1.84, 2.99, 3.57, 1.5, 0.3);
       plaque(model.cfg.mlp, violet, x + 4.88, -3.11, 3.88, 2.4, 0.34);
-      for (let b = 0; b < 3; b++)
-        plaque(
-          ["GATE", "UP", "DOWN"][b],
-          violet,
-          x + 4.1 + b * 0.87,
-          -2.56,
-          3.36,
-          0.82,
-          0.24,
-        );
       arch(x, model.cfg.norm === "RMSNorm" ? blue : mint);
       zone("Normalization", l, x, 0, 0, 0.4, 6.2, 7.1);
       zone("Normalization", l, x + 3.42, 0, 0, 0.4, 6.2, 7.1);
-      zone(
-        "Feed-forward",
-        l,
-        x + 5,
-        0,
-        0,
-        2.68,
-        6.45,
-        6.6,
-        0,
-        n - 1,
-        model.cfg.mlp === "MoE"
-          ? "Expert " + (rows.at(-1).expert + 1)
-          : "SwiGLU",
-      );
       zone("Residual", l, x + 1.7, 0, 0, 2.94, 0.82, 6.3);
       zone(
         "Attention",
@@ -826,45 +806,20 @@ export function engine(canvas) {
         }
       });
       for (let h = 0; h < 4; h++) glow(x + 0.55 + h * 0.72, 1, 0, 5, colors[h]);
-      const last = rows.at(-1);
-      if (model.cfg.mlp === "MoE")
-        last.routing.forEach((prob, e) => {
-          const px = x + 4 + e * 0.6,
-            py = 3.4 + prob * 0.9;
-          box(px, py, 2.5, 0.47, 0.34 + prob * 1.8, 0.52, steel);
-          led(
-            px,
-            py,
-            2.78,
-            0.39,
-            0.34 + prob * 1.8,
-            0.035,
-            e === last.expert ? gold : "#413963",
-          );
-          if (e === last.expert)
-            line(V(x + 3.6, 0.35, 3), V(px, py, 2.8), 0.065, gold);
-        });
-      for (let j = 0; j < 32; j++) {
-        const zz = ((j % 16) - 7.5) * 0.4,
-          side = j < 16 ? 1 : -1;
-
-        for (let b = 0; b < 3; b++) {
-          if (b === 2 && j >= 16) continue;
-          const xx = x + 4.1 + b * 0.87;
-          const value = [last.gate[j], last.up[j], last.down[j % 16]][b];
-          const height =
-            0.44 + Math.abs(Math.tanh(value)) * (b === 2 ? 1.6 : 2.9);
-          const yy = side * (0.48 + height / 2);
-          const c = [violet, "#985cff", colors[3]][b];
-          box(xx, yy, zz, 0.46, height, 0.29, steel);
-          led(xx - 0.24, yy, zz, 0.035, height, 0.095, c);
-          led(xx, side * (0.48 + height), zz, 0.46, 0.07, 0.29, c);
-          if (b === 0)
-            seed(xx - 0.25, side * 0.48, zz, 2, height * side, 0.42, c);
-          if (j % 4 === 0) glow(xx, side * 1.5, zz, 3, c);
-        }
-      }
     });
+    machine.add(
+      expansion(model, finish, software ? clippers : null, {
+        V,
+        box,
+        led,
+        plaque,
+        zone,
+        glow,
+        line,
+        path,
+        seed,
+      }),
+    );
     skyline(model, {
       V,
       box,
@@ -1071,7 +1026,7 @@ export function engine(canvas) {
       const isArc = zone.caption.startsWith("Head ");
       const ray = isArc ? rays[zone.l] : pointer.ray;
       if (!ray.intersectBox(zone.box, v)) continue;
-      const d = v.distanceTo(ray.origin);
+      const d = zone.contact ? zone.contact(ray) : v.distanceTo(ray.origin);
       if (isArc) {
         const bank = Math.floor((selection.x - 1) / 4);
         if (bank === zone.l && selection.x !== zone.l * 4 + zone.head + 1)

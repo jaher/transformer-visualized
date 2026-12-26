@@ -1222,3 +1222,36 @@ Run and Fly through now use one continuous pass clock for beam positions, travel
 | Fold inside | 57.9 | 18.1 | 10689 | 10.1 |
 
 Desktop zoom dropped to 43.2 FPS and the interior to 41.2 under high CPU load. The host reported 42 to 46 runnable or blocked tasks on a one-minute average with 20 logical CPUs at the start and end of the paired test. In one browser with four three-second trials per build, reversing order between rounds, median zoom was 41.54 FPS for 83a3509 and 44.66 FPS for this version. Both had a median 95th-percentile frame gap of 33.4 ms. The median longest gap increased from 100.0 to about 125 ms. Neither version sustained 60 FPS on this workload. The earlier 60.1 FPS desktop flight was a separate run. CPU contention was not recorded for it. The browser also matched all 94 requested step positions and 28 speed changes and found no control overlaps in the 37 tested layouts.
+
+## Feed-forward cells in the stack
+
+The three decoder blocks now expose 336 activation cells for the final token. They have octagonal profiles and one material batch. On software rendering, only the indices of potentially visible faces are uploaded while the camera moves. All front faces survived the geometry test, which kept 180,128 of 366,912 candidate triangles across its sample views. The independent picking check compared 13,104 rays to the mesh and found 12,987 matching hits and 117 matching misses. The numerical test checked 53,760 activations and 960 paths.
+
+For the preceding playback build, [the successful Pages run](https://github.com/jaher/transformer-visualized/actions/runs/51878605808) listed 83a3509 as its head. All 17 deployed files matched 06d6a30 byte for byte, including the 872,796-byte bundle. The workflow metadata alone does not establish which version was live.
+
+The live browser also passed 54 test scripts for that version. For the chamber comparison, the camera looks down at block two with a five-token prompt. The next table uses the same target and offset in both builds.
+
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Original, 5 | Desktop detail | 60 | 2 | 2 | 30.39 |
+| Original, 5 | Desktop zoom | 60 | 9.2 | 6966 | 8.62 |
+| Original, 5 | Fold detail | 60 | 2 | 2 | 11.56 |
+| Original, 5 | Fold zoom | 59.7 | 9.2 | 2188 | 6.47 |
+| Machined cells, 5 | Desktop detail | 60.2 | 2 | 2 | 30.39 |
+| Machined cells, 5 | Desktop zoom | 59 | 9.8 | 7759 | 8.62 |
+| Machined cells, 5 | Fold detail | 60 | 2 | 2 | 11.56 |
+| Machined cells, 5 | Fold zoom | 60.2 | 9.7 | 2528 | 6.47 |
+
+The full overview and the standard ride follow.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 2 | 2 | 30.39 |
+| Desktop zoom | 54.4 | 9.8 | 11338 | 8.62 |
+| Desktop inside | 60.2 | 18.1 | 18339 | 12.05 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 10.3 | 10624 | 6.47 |
+| Fold inside | 59.6 | 19.2 | 11518 | 10.1 |
+
+All 27 gate, up, product, down and expert taps selected the expected final-token row and contribution. Close-up zoom measured 59.0 desktop and 60.2 fold FPS. The extra geometry added about one draw in the standard ride. It reached 60.2 desktop FPS at 709 × 443 and 59.6 on the fold. Host load was lighter than during the preceding build, so this does not establish a speedup. Desktop overview zoom still missed 60 FPS.

@@ -95,6 +95,8 @@ In [Residual](https://jaher.github.io/transformer-visualized/#flight/6/2), pick 
 
 ### Follow the feed-forward path
 
+In the stack, look for the two banks of metal cylinders above and below the token lane. They show the final token at that block. Blue is Gate, violet is Up, mint is the product and orange is Down. Rose marks negative values. Fly up to either bank and tap a cap or a side to inspect its exact neuron or output. The illuminated paths trace the strongest term by absolute magnitude from neurons 1–16 into output 1 and from neurons 17–32 into output 9. Each output still sums all 32 terms.
+
 At [Feed-forward](https://jaher.github.io/transformer-visualized/#flight/7/2), choose **SwiGLU** or **MoE**. Click one of the 32 Gate, Up or Product towers to follow a neuron, or a Down tower to compare the 32 terms contributing to one of 16 outputs. The white caps and overhead paths mark the selected scalars. A rose base means the value is negative. Each bank scales height to its own peak magnitude. In MoE mode the highest router probability selects one of four experts. That expert’s output is multiplied by its router probability before the residual addition.
 
 ### Read an attention edge
@@ -239,6 +241,7 @@ node tests/products.cjs
 node tests/exchange.cjs
 node tests/tempo.cjs
 node tests/playback-layout.cjs
+node tests/expansion.cjs
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
 SOURCE=16 DENSE=1 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ long
 node tests/throughput.cjs http://localhost:8080/
