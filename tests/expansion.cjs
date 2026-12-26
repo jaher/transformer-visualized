@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 require("./district.cjs")("0", async ({ p, index, fold, proof }) => {
   const { decode } = await import("../decoder.mjs");
+  const { feeds } = await import("../gating.mjs");
   const { cylinders, rail } = await import("../reactor.mjs");
   const prompt = await p.inputValue("#prompt");
   let hits = 0;
@@ -60,6 +61,22 @@ require("./district.cjs")("0", async ({ p, index, fold, proof }) => {
         const eq = await p.innerText("#mlpEquation");
         for (const v of [row.product[c.key.neuron], row.down[c.key.index]])
           assert(eq.includes(v.toFixed(4)), eq);
+        await p.click("#close");
+      }
+      for (const path of feeds(row, l, set)) {
+        if (path.kind !== 2 || path.key.index !== 0) continue;
+        const pt = path.point(0.5);
+        const text = await focus([...pt.toArray(), 0, 1.02, 0.005]);
+        assert.equal(text, path.caption + " · Inspect block " + (l + 1));
+        await click();
+        const { neuron: m, index: d } = path.key;
+        assert.equal(await index("neuron"), m);
+        assert.equal(await index("channel"), d);
+        const actual = Number(await p.getAttribute("#routedTerm", "title"));
+        const value =
+          row.product[m] * row.downWeights[d][m] * row.routing[row.expert];
+        assert(Math.abs(actual - value) < 1e-10);
+        if (path.b === 2 && l === 1) await proof("contribution-" + width);
         await p.click("#close");
       }
       if (mlp === "MoE") {

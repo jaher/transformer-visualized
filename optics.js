@@ -186,7 +186,7 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
     gl_PointSize=clamp(path.y*resolution.y/max(.1,-eye.z),1.,96.);
     return;
  }
- if(inPass>0. && (path.x==1. || path.x==-1. || path.x==5.)){
+ if(inPass>0. && (path.x==1. || path.x==-1. || path.x==5. || path.x==-9.)){
     gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;
  }
  if(path.x==-7.){
@@ -227,7 +227,7 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
  else if(path.x==-4.)p.x=-12.579+23.*phase;
  else if(path.x==0.){p.x=-14.+phase*28.;p.y+=.08*sin(6.28*phase+path.w);}
  else if(path.x==1.){p.x+=.08*sin(phase*3.14159);p.z=mix(position.z,path.y,phase);p.y+=sin(phase*3.14159)*(1.5+abs(path.y-position.z)*.75);}
- else if(path.x==2.){p.y+=phase*path.y;}
+ else if(path.x==2. || path.x==-9.){p.y+=phase*path.y;}
  else if(path.x==4.){
    phase=fract(clock*path.z+position.x-.034*path.y*path.y);
    p=bypassPoint(phase,position.y,position.z);

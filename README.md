@@ -97,6 +97,8 @@ In [Residual](https://jaher.github.io/transformer-visualized/#flight/6/2), pick 
 
 In the stack, look for the two banks of metal cylinders above and below the token lane. They show the final token at that block. Blue is Gate, violet is Up, mint is the product and orange is Down. Rose marks negative values. Fly up to either bank and tap a cap or a side to inspect its exact neuron or output. The illuminated paths trace the strongest term by absolute magnitude from neurons 1–16 into output 1 and from neurons 17–32 into output 9. Each output still sums all 32 terms.
 
+During a forward pass, each block lights its cells in order. In MoE, a gold path starts at the selected expert. The blue and violet leads meet at the product, where SiLU(Gate) multiplies Up. The mint lead carries one weighted contribution toward the orange Down bank. Tap a lead for its neuron and output, or hover over the routed term in the equation for full precision. For a slower look, set playback to 0.1× and step to Feed-forward.
+
 At [Feed-forward](https://jaher.github.io/transformer-visualized/#flight/7/2), choose **SwiGLU** or **MoE**. Click one of the 32 Gate, Up or Product towers to follow a neuron, or a Down tower to compare the 32 terms contributing to one of 16 outputs. The white caps and overhead paths mark the selected scalars. A rose base means the value is negative. Each bank scales height to its own peak magnitude. In MoE mode the highest router probability selects one of four experts. That expert’s output is multiplied by its router probability before the residual addition.
 
 ### Read an attention edge
@@ -242,6 +244,7 @@ node tests/exchange.cjs
 node tests/tempo.cjs
 node tests/playback-layout.cjs
 node tests/expansion.cjs
+node tests/gating.cjs
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
 SOURCE=16 DENSE=1 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ long
 node tests/throughput.cjs http://localhost:8080/
@@ -249,6 +252,7 @@ node tests/settle.cjs http://localhost:8080/
 node tests/motion.cjs http://localhost:8080/
 TOUR=1 DETAIL=flight/0 node tests/profile.cjs http://localhost:8080/ tour
 SAMPLE=1 node tests/profile.cjs http://localhost:8080/ sample
+OPERATION=17 DETAIL="flight/0?view=1&pose=2.26,1.6,0,-2.3,6.38,5.7" node tests/profile.cjs http://localhost:8080/ gate
 CHECKPOINT=Initial RIDE=1 node tests/profile.cjs http://localhost:8080/ initial
 HD=1 DPR=2 RIDE=1 node tests/profile.cjs http://localhost:8080/ high-density
 RIDE=1 node tests/profile.cjs http://localhost:8080/ local

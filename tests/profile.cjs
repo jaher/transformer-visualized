@@ -197,6 +197,42 @@ const { chromium } = require("playwright"),
       await measure(extra ? "detail" : "overview");
       const prefix = "/tmp/proof/" + (process.argv[3] || "local") + "-" + name;
       await p.screenshot({ path: prefix + ".png" });
+      // Sample a single decoder operation under real browser time. Let
+      // the camera finish its move before starting the measurement.
+      if (process.env.OPERATION) {
+        const index = Number(process.env.OPERATION) - 1;
+        await p.click("#run");
+        await p.selectOption("#speed", "0.1");
+        const label = await p.evaluate((index) => {
+          const bars = document.querySelectorAll("#steps rect");
+          if (!bars[index]) throw Error("Operation outside pass");
+          const seek = document.getElementById("scrub");
+          seek.value = String(
+            Math.ceil(Number(bars[index].getAttribute("x"))) + 1,
+          );
+          seek.dispatchEvent(new Event("input"));
+          return seek.getAttribute("aria-valuetext");
+        }, index);
+        await p.waitForTimeout(1380);
+        const step = () => p.getAttribute("#scrub", "aria-valuetext");
+        const at = await step();
+        assert(
+          at.startsWith(String(index + 1) + " of "),
+          at + " after " + label,
+        );
+        await p.evaluate(() => {
+          document.getElementById("hold").click();
+          mark();
+        });
+        await p.waitForTimeout(Number(process.env.WINDOW_MS) || 2100);
+        const values = await p.evaluate(() => metrics());
+        assert.equal(await step(), at, "Window exceeded this operation");
+        console.log(name, "operation", values, at);
+        await p.click("#hold");
+        await p.screenshot({ path: prefix + "-operation.png" });
+        await p.click("#run");
+        continue;
+      }
       if (process.env.SAMPLE) {
         await p.click("#loop");
         await p.click("#run");

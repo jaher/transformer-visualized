@@ -1255,3 +1255,35 @@ The full overview and the standard ride follow.
 | Fold inside | 59.6 | 19.2 | 11518 | 10.1 |
 
 All 27 gate, up, product, down and expert taps selected the expected final-token row and contribution. Close-up zoom measured 59.0 desktop and 60.2 fold FPS. The extra geometry added about one draw in the standard ride. It reached 60.2 desktop FPS at 709 × 443 and 59.6 on the fold. Host load was lighter than during the preceding build, so this does not establish a speedup. Desktop overview zoom still missed 60 FPS.
+
+## Following a product into the down projection
+
+The cell tracks, their wire geometry, and the coordinates for picking all use the same paths. The existing interleaved particle buffer also serves the decoder’s feed-forward step. A lead carries a single signed contribution, including the selected expert’s probability. Down shows the sum over the full expansion. Each sign is preserved in the buffer. Particle energy uses the square root of the hyperbolic tangent of the magnitude to keep the display readable.
+
+The CPU test sampled 6,096 leads and cells over 4,848 playback positions. It checked 803,136 generated samples. The independent browser test reads the buffer bound by the WebGL draw call.
+
+For the isolated feed-forward test, use the `OPERATION=17` command in the README with the default trained five-token decoder. The script seeks to operation 17 of 29, waits for a settled camera, then runs at 0.1×. Measurements cover 2.1 seconds of real time. It checks the selected operation before and after the interval. For a shorter operation, reduce `WINDOW_MS`. The scripted screenshots follow the measurement. Draw and triangle counts include the pass through the cached scene and the five live token packets.
+
+| Build, 5 tokens | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before | Desktop detail | 59.9 | 2 | 2 | 30.39 |
+| Before | Desktop operation | 59.9 | 3 | 542 | 31.72 |
+| Before | Fold detail | 60 | 2 | 2 | 11.56 |
+| Before | Fold operation | 59.9 | 3 | 542 | 12.9 |
+| Animated | Desktop detail | 59.9 | 2 | 2 | 30.39 |
+| Animated | Desktop operation | 59.9 | 4 | 542 | 31.72 |
+| Animated | Fold detail | 60.2 | 2 | 2 | 11.56 |
+| Animated | Fold operation | 59.9 | 4 | 542 | 12.9 |
+
+One point draw lights the selected step. It adds no triangles or texture allocations. Both versions measured 59.9 FPS on desktop and fold during this isolated operation. The six measurements below include camera movement and adaptive resolution.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.6 | 2 | 2 | 30.39 |
+| Desktop zoom | 56.4 | 9.8 | 11320 | 8.62 |
+| Desktop inside | 60.2 | 18.3 | 17282 | 11.29 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 10.3 | 10624 | 6.47 |
+| Fold inside | 60.1 | 19.3 | 12436 | 10.47 |
+
+The browser matched 13,524 signed samples on the GPU over 108 frames and 45 direct taps on the cells and their connections. Desktop inside held 60.2 FPS by reducing the surface from 709 × 443 to 591 × 369. Fold inside measured 60.1 FPS. Its higher preview resolution cost 0.37 MiB. The 56.4 desktop zoom still misses 60 FPS. These real-time results exclude the tests that advance a controlled clock.

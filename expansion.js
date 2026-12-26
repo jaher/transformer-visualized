@@ -1,3 +1,4 @@
+import { feeds } from "./gating.mjs";
 import { banks, cylinders, rail, intersectCell } from "./reactor.mjs";
 import { cellMesh } from "./alloy.mjs";
 
@@ -5,7 +6,7 @@ export function expansion(
   model,
   finish,
   clippers,
-  { V, box, led, plaque, zone, glow, line, path, seed },
+  { pipes, box, led, plaque, zone, glow, path, seed },
 ) {
   const all = [];
   for (const [l, { rows }] of model.layers.entries()) {
@@ -69,28 +70,17 @@ export function expansion(
         (ray) => intersectCell(c, ray),
       );
       if (active || strength > 0.34)
-        seed(x - w, base, z, 2, h * side, 0.29 + 0.17 * strength, tint);
+        seed(x - w, base, z, -9, h * side, 0.29 + 0.17 * strength, tint);
     }
-    for (const side of [1, -1]) {
-      const pads = cells.filter((c) => c.active && side === c.side);
-      const level = side === 1 ? 3.285 : -2.787;
-      const points = pads.map(({ x, z, tip, tint }) => {
-        const port = V(x, level, z);
-        line(V(x, tip, z), port, 0.032, tint);
-        led(x, level, z, 0.145, 0.113, 0.144, tint);
-        return port;
-      });
-      for (const [a, b, r] of [
-        [0, 2, side > 0 ? 0.423 : 0.104],
-        [1, 2, side > 0 ? 0.161 : 0.045],
-        [2, 3, side > 0 ? 0.35 : 0.11],
-      ]) {
-        const point = (t) =>
-          points[a]
-            .clone()
-            .lerp(points[b], t)
-            .add(V(0, side * r * 4 * t * (1 - t), 0));
-        path(point, 16, 0.027, banks[a][2]);
+    pipes[l] = feeds(row, l, cells);
+    for (const { kind, point, tint, key, caption, b } of pipes[l]) {
+      if (!kind) continue;
+      const hit = { section: "Feed-forward", l, head: 0, token, key, caption };
+      const segments = [0, 1, 16, 18][kind];
+      path(point, segments, [0, 0.032, 0.027, 0.024][kind], tint, null, hit);
+      if (kind === 1) {
+        const port = point(b < 2 ? 1 : 0);
+        led(port.x, port.y, port.z, 0.145, 0.113, 0.144, tint);
       }
     }
     if (row.routing.length > 1) {
@@ -106,21 +96,6 @@ export function expansion(
         led(x, y + h * 0.5, z, 0.5, 0.068, 0.43, tint);
         plaque("E" + (index + 1), tint, x, 3.492, 3.63, 0.51, 0.23);
         box(x, 3.49, z, 0.57, 0.245, 0.469, navy);
-        if (selected)
-          for (const dest of [0, 1]) {
-            const xx = rail(l, dest);
-            path(
-              (t) =>
-                V(
-                  x + (xx - x) * t,
-                  3.59 - 2.606 * t,
-                  z - 0.068 + Math.sin(t * Math.PI) * 0.19,
-                ),
-              18,
-              0.024,
-              tint,
-            );
-          }
         zone(
           "Feed-forward",
           l,

@@ -628,13 +628,26 @@ export function inspect(
           format(w[m]) +
           " = " +
           format(terms[m]) +
+          '<br><span id="routedTerm" title="' +
+          terms[m] * row.routing[row.expert] +
+          '">N' +
+          (m + 1) +
+          " → C" +
+          (d + 1) +
+          " · " +
+          format(terms[m]) +
+          " × " +
+          format(row.routing[row.expert]) +
+          " = " +
+          format(terms[m] * row.routing[row.expert]) +
+          "</span>" +
           "<br>Σ₃₂ × route = " +
           format(dot(w, row.product)) +
           " × " +
           format(row.routing[row.expert]) +
           " = " +
           format(row.down[d]) +
-          "</dd><dd>Each bank scales height by its own peak magnitude. A rose base marks a negative value. Follow the bright path from one neuron into the selected channel.</dd>" +
+          "</dd><dd>One routed term feeds the selected channel. The last line sums all 32 terms with the same route weight. Height scales by the peak magnitude of each bank. A rose base marks a negative value.</dd>" +
           (row.routing.length > 1
             ? vector(
                 "Router · expert " + (row.expert + 1),

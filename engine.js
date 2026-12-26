@@ -809,13 +809,13 @@ export function engine(canvas) {
     });
     machine.add(
       expansion(model, finish, software ? clippers : null, {
+        pipes: transfers.pipes,
         V,
         box,
         led,
         plaque,
         zone,
         glow,
-        line,
         path,
         seed,
       }),

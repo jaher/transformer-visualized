@@ -112,5 +112,5 @@ export function exchanges(visible, selection, rise) {
       throw new Error("Attention pulse capacity exceeded");
     return offset / stride;
   }
-  return { register, write };
+  return { register, write, pipes: [] };
 }
