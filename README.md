@@ -22,6 +22,8 @@ Click the prompt to edit multiple lines. Use **Shift+Enter** for a line break, *
 
 After you pause typing for 220 ms, the model updates the scene and inspector. Run plays the forward pass. **Fly through** follows a camera path along the token lanes. Drag in the scene to take back control or scrub the playback bar to hold a stage. Select **Model → Rendering** to override adaptive resolution with Performance or Cinematic mode. The loop button feeds each sample back. Tour captions use the current prompt and weights. Optional narration uses the browser's speech synthesis service when available.
 
+When you switch districts, the camera takes a level turn around the stack. You can interrupt it with a drag or the flight controls. With reduced motion enabled, a jump goes straight to its destination.
+
 ### Give the machine the whole screen
 
 Press **H**, select **Hide controls** in the header or use **View/Select** on a gamepad. The upper-right buttons still let you start a flight, pause playback or restore the interface. Tour captions stay on screen. **F** toggles fullscreen when the browser supports it. **Escape** or gamepad **B** restores the controls. Opening a record or inspecting a tensor brings back the interface automatically.
@@ -250,6 +252,7 @@ node tests/overview.cjs
 node tests/lookup.cjs
 node tests/contact.cjs
 node tests/restore.cjs
+node tests/flight-path.cjs
 node tests/recovery.cjs
 node tests/displays.cjs
 node tests/packets.cjs

@@ -1,3 +1,4 @@
+import { flightPath } from "./flight-path.mjs";
 import { visor, glassPane } from "./visor.js";
 import { positionBank } from "./position.mjs";
 import { portZ } from "./inlet.mjs";
@@ -150,15 +151,19 @@ export function engine(canvas) {
   resize();
   function fly(target = V(), offset, instant = false) {
     offset ??= V(...overview(innerWidth, innerHeight).offset);
+    // Consume any remaining OrbitControls inertia away from the visible
+    // pose. Keeping its last damping step used to cause a snap on takeoff.
+    const place = camera.position.clone(),
+      aim = controls.target.clone();
     controls.enableDamping = false;
     controls.update();
     controls.enableDamping = true;
+    camera.position.copy(place);
+    controls.target.copy(aim);
+    camera.lookAt(aim);
     motion = {
       start: performance.now(),
-      from: controls.target.clone(),
-      a: camera.position.clone().sub(controls.target),
-      target,
-      offset,
+      sample: flightPath(place, aim, target, offset, controls.maxDistance),
     };
     if (instant || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       camera.position.copy(target).add(offset);
@@ -1160,20 +1165,9 @@ export function engine(canvas) {
       if (k >= 1) lift = null;
     }
     if (motion) {
-      const { start, a, from, target, offset } = motion;
-      const t = Math.min(1, Math.max(0, (time - start) / 1200)),
-        k = t * t * (3 - 2 * t);
-      controls.target.lerpVectors(from, target, k);
-      const q = new T.Quaternion().setFromUnitVectors(
-        a.clone().normalize(),
-        offset.clone().normalize(),
-      );
-      camera.position
-        .copy(a)
-        .applyQuaternion(new T.Quaternion().slerp(q, k))
-        .setLength(a.length() * (1 - k) + offset.length() * k)
-        .add(controls.target);
-      if (t === 1) motion = null;
+      const t = (time - motion.start) / 1200;
+      motion.sample(t, camera.position, controls.target);
+      if (t >= 1) motion = null;
     }
     controls.update();
     camera.updateMatrixWorld();

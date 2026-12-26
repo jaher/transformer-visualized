@@ -1784,3 +1784,25 @@ The first table measures the same end-on view with 16 tokens before and after th
 | Fold inside | 59 | 19.5 | 11631 | 10.47 |
 
 All 72 browser cases passed. The end-on desktop zoom recorded 56.3 FPS compared with 57.7, while the fold held 60. Desktop tracking slowed from 58.9 to 46 FPS with unchanged draw counts and a slightly smaller submitted mesh. The 344px run reached 59 FPS. The gap to the desktop target remains visible in these measurements.
+
+## Turning between opposite faces
+
+A move from behind the second expansion chamber could cross the camera pole and flip the frame. The camera now follows the shorter horizontal turn and interpolates elevation independently. A small rise and extra distance keep the stack in view on long transfers. The camera reaches the same position and target in 1.2 seconds with zero velocity and acceleration at the ends. It discards any unused orbit inertia while preserving the pose on screen.
+
+For a half turn, the browser test reads the view matrix sent to WebGL every 50 ms. It then releases a 63 px drag and immediately requests a new flight. The numerical tests also sampled 1,764 reversible paths at 73 times each, including steep approaches, opposite faces and both zoom limits. The maximum orientation step at 60 Hz was 5.303°.
+
+| Half turn | Prior peak step | New peak step | Prior release jump | New release jump |
+|---|---:|---:|---:|---:|
+| 1360 × 850 | 162.885° | 11.278° | 20.196° | <0.00001° |
+| 344 × 790 | 164.392° | 11.278° | 21.730° | <0.00001° |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.1 | 2 | 2 | 30.39 |
+| Desktop zoom | 59.3 | 9.7 | 11156 | 8.62 |
+| Desktop inside | 45.7 | 18.5 | 17674 | 11.29 |
+| Fold overview | 60.1 | 2 | 2 | 11.56 |
+| Fold zoom | 56 | 10.7 | 11193 | 6.47 |
+| Fold inside | 51.8 | 19.5 | 11062 | 10 |
+
+All 73 local Chromium cases passed, including all 256 station panels. The previous flight samples were 46 and 59 FPS. The revised route shows more of the machine in mid-turn and still misses the 60 FPS target in motion. Each flight covers the same interval of the pass, but time-based camera samples and software renderer load can vary.
