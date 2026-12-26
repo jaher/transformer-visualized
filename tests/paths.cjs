@@ -4,9 +4,9 @@ const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 fs.mkdirSync("/tmp/proof", { recursive: true });
-async function record(browser, instanced) {
+async function record(browser, instanced, width) {
   const p = await browser.newPage({
-    viewport: { width: 1360, height: 850 },
+    viewport: { width, height: width === 344 ? 790 : 850 },
     deviceScaleFactor: 1,
   });
   const errors = [];
@@ -70,8 +70,8 @@ async function record(browser, instanced) {
       capture(1320 + time);
       const c = document.querySelector("#world"),
         tiny = document.createElement("canvas");
-      tiny.width = 170;
-      tiny.height = 106;
+      tiny.width = innerWidth === 344 ? 86 : 170;
+      tiny.height = innerWidth === 344 ? 198 : 106;
       const ctx = tiny.getContext("2d");
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(c, 0, 0, tiny.width, tiny.height);
@@ -98,6 +98,7 @@ async function record(browser, instanced) {
     );
     fs.writeFileSync(
       "/tmp/proof/" +
+        (width === 344 ? "fold-" : "") +
         (instanced ? "instanced" : "merged") +
         "-flight-" +
         time +
@@ -115,18 +116,24 @@ async function record(browser, instanced) {
     args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
   });
   try {
-    const a = await record(browser, false),
-      b = await record(browser, true);
-    const errors = a.map(
-      (data, i) =>
-        data.reduce((e, x, j) => e + Math.abs(x - b[i][j]), 0) / data.length,
-    );
-    // Slightly different beacon lighting and precision in bloom are expected.
-    console.log(
-      "Merged vs instanced mean absolute RGB difference (0–255)",
-      errors,
-    );
-    assert(errors.every((d) => d < 10));
+    for (const width of [1360, 344]) {
+      const a = await record(browser, false, width),
+        b = await record(browser, true, width);
+      const errors = a.map(
+        (data, i) =>
+          data.reduce((e, x, j) => e + Math.abs(x - b[i][j]), 0) / data.length,
+      );
+      // Slightly different beacon lighting and precision in bloom are expected.
+      console.log(
+        width,
+        "Merged vs instanced mean absolute RGB difference (0–255)",
+        errors,
+      );
+      // The second shot looks lengthwise along the rails. Missing
+      // light-strip sidewalls used to move its mean difference above 7.
+      assert(errors.every((d) => d < 2));
+      assert(errors[1] < 0.5, "open rails in the tracking shot");
+    }
   } finally {
     await browser.close();
   }

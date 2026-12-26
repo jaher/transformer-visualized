@@ -2423,3 +2423,46 @@ The detail views use the five-token RoPE dials. In a separate check of 24 paired
 | Fold inside | 50 | 19.5 | 11116 | 10.47 |
 
 The 90 Chromium groups, 256 records and both additional browser engines passed. Desktop and fold flight measured 59.4/50 FPS, previously 26.4/55.9. The overview ran at 60.2/60 FPS with one frame copy and one particle draw. The fold ran below 60 during the ride. A separate material for the inlays still has a first-use cost.
+
+## Close the light rails through the residual stream
+
+The software renderer used to draw only the widest pair of faces on thin lights. A rail viewed from the end could lose most of its silhouette. The compact mesh now shares eight vertices across all six faces, with the same 36 triangle indices after remapping as a full box. The visibility pass keeps the facing sides and both faces at a grazing angle.
+
+In a matched Cinematic view 7.41 seconds into the tracking shot, the full-size desktop image had a mean absolute channel difference of 7.826 out of 255 against the instanced path. The closed rails brought that to 0.007. Pixels with any channel more than ten levels apart fell from 221,167 to 446. The software path submitted 15,648 indexed triangles in non-instanced draws at that pose, previously 13,804. Both rendering paths ran on SwiftShader. The browser regression compares downsampled colors including the inter-layer tracking shot.
+
+On the 344-pixel fold at the same instant the mean channel difference fell from 4.622 to below 0.001. The largest single-channel deviation after the change was one level out of 255. Indexed triangles outside the instanced draws went from 8,208 to 9,142.
+
+The medians below alternate four 42-frame batches per version. Each uses a fixed animation clock and waits once for GPU completion. These are batch costs, separate from the displayed frame rates. The GPU process used about 4% more CPU time per frame during tracking and 7% more in zoom.
+
+| Desktop motion | Before ms/frame | After ms/frame | Before triangles | After triangles | Draws before/after | Buffer width |
+|---|---:|---:|---:|---:|---:|---:|
+| Tracking shot | 21.49 | 20.25 | 21249 | 23991 | 19/19 | 788 |
+| Zoom | 14.57 | 15.18 | 21294 | 25386 | 16.29/16.29 | 788 |
+
+The first and second tables retain the paired repeat and the original sample, respectively. For the repeat I ran the previous release and then this build in separate Chromium processes on the same host. Both used the same camera sequence.
+
+| Repeat | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Previous | Desktop overview | 59.3 | 1.0 | 0 | 30.39 |
+| Previous | Desktop zoom | 47.7 | 9.9 | 11832 | 8.62 |
+| Previous | Desktop flight | 57.3 | 18.6 | 17124 | 11.29 |
+| Previous | Fold overview | 60.2 | 1.0 | 0 | 11.56 |
+| Previous | Fold zoom | 60.0 | 10.2 | 10409 | 6.47 |
+| Previous | Fold flight | 59.0 | 19.6 | 11472 | 10.47 |
+| Current | Desktop overview | 59.9 | 1.0 | 0 | 30.39 |
+| Current | Desktop zoom | 52.1 | 9.8 | 13852 | 8.62 |
+| Current | Desktop flight | 57.5 | 18.6 | 19354 | 11.29 |
+| Current | Fold overview | 60.0 | 1.0 | 0 | 11.56 |
+| Current | Fold zoom | 60.0 | 10.2 | 12625 | 6.47 |
+| Current | Fold flight | 59.7 | 19.6 | 12551 | 10.47 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 1 | 0 | 30.39 |
+| Desktop zoom | 40.9 | 10.4 | 14929 | 8.62 |
+| Desktop inside | 42.1 | 18.6 | 19410 | 11.29 |
+| Fold overview | 60 | 1 | 0 | 11.56 |
+| Fold zoom | 59.6 | 10.3 | 12695 | 6.47 |
+| Fold inside | 58.6 | 19.6 | 12278 | 10.24 |
+
+All 90 Chromium checks, all 256 records, Firefox and WebKit passed. Desktop and fold flight measured 42.1/58.6 FPS, previously 59.4/50. The overview ran at 60/60 FPS with one frame copy and one particle draw. Closing the rails adds triangles with the same number of draws in the repeat. Tracking in that pair moved from 57.3/59 to 57.5/59.7 FPS. The lower desktop rate in the first run did not repeat. Neither pair guarantees a steady 60 FPS.

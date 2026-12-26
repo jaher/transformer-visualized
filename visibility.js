@@ -10,13 +10,12 @@ export function clippedBoxes(geometry, parts, append) {
   return (frustum, eye) => {
     let length = 0;
     for (const part of parts) {
-      const { bounds, offset, plane } = part;
+      const { bounds, offset } = part;
       if (!frustum.intersectsBox(bounds)) continue;
       const { min, max } = bounds;
       for (let dim = 0; dim < 3; dim++) {
-        if (plane >= 0 && dim !== plane) continue;
         const axis = dim === 0 ? "x" : dim === 1 ? "y" : "z";
-        const from = offset + (plane < 0 ? dim * 12 : 0);
+        const from = offset + dim * 12;
         const face =
           eye[axis] > max[axis] ? from : eye[axis] < min[axis] ? from + 6 : -1;
         // Edge-on triangles can change winding when WebGL rounds to subpixels.

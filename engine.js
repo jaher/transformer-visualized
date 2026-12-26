@@ -27,6 +27,7 @@ import { anodized, faceSection, emitter, starlight } from "./metal.js";
 import { floor } from "./floor.js";
 import { stationPanels } from "./station-panels.js";
 import { instruments } from "./instruments.js";
+import { railFaces } from "./light-rails.mjs";
 import { clippedBoxes } from "./visibility.js";
 import { skyline } from "./skyline.js";
 import { tower } from "./tower.mjs";
@@ -1079,32 +1080,22 @@ export function engine(canvas) {
               V(el[12], el[13], el[14]),
               V(el[0], el[5], el[10]),
             );
-            parts.push({ bounds, offset: indices.length, plane: -1 });
+            parts.push({ bounds, offset: indices.length });
           }
           if (mat === light && geo === boxGeo) {
-            // Subpixel indicator strips only need the two largest faces.
-            const lengths = [
-              matrix.elements[0],
-              matrix.elements[5],
-              matrix.elements[10],
-            ];
-            const min = Math.min(...lengths);
-            if (min <= 0.06) {
-              const plane = lengths.indexOf(min) * 8;
-              parts.at(-1).plane = plane / 8;
-              for (let k = plane; k < plane + 8; k++) {
-                pos.push(
-                  ...vertex
-                    .fromBufferAttribute(geo.attributes.position, k)
-                    .applyMatrix4(matrix)
-                    .toArray(),
-                );
-                rgb.push(c.r, c.g, c.b);
-              }
-              for (let k = 0; k < 12; k++)
-                indices.push(geo.index.array[plane * 1.5 + k] - plane + offset);
-              continue;
+            // Reuse opposite corners for all faces. Even a very
+            // thin rail can span the screen when viewed along a lane.
+            for (let k = 0; k < 8; k++) {
+              pos.push(
+                ...vertex
+                  .fromBufferAttribute(geo.attributes.position, k)
+                  .applyMatrix4(matrix)
+                  .toArray(),
+              );
+              rgb.push(c.r, c.g, c.b);
             }
+            for (const k of railFaces) indices.push(offset + k);
+            continue;
           }
           for (let j = 0; j < geo.attributes.position.count; j++) {
             vertex.fromBufferAttribute(geo.attributes.position, j);
