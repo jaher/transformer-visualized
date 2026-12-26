@@ -1,3 +1,4 @@
+import { clippedFacets } from "./facets.mjs";
 import * as T from "three";
 // All faceted portals share a draw. Use physical distance along each
 // side for the inset strips, vents and seams, even around angled corners.
@@ -208,7 +209,7 @@ export function portals() {
       if (i >= 2) indices.push(offset, offset + i - 1, offset + i);
     }
   }
-  function finish() {
+  function finish(clippers) {
     const geo = new T.BufferGeometry();
     geo.setIndex(indices);
     for (const [name, values] of [
@@ -221,6 +222,7 @@ export function portals() {
         name,
         new T.Float32BufferAttribute(values, name === "engraving" ? 4 : 3),
       );
+    if (clippers) clippers.push(clippedFacets(geo));
     return new T.Mesh(geo, material);
   }
   return { begin, add, finish, facet };

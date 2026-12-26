@@ -1624,3 +1624,22 @@ A separate interleaved trial compared drawing the face on its own with batching 
 | Fold inside | 59.3 | 19.3 | 12991 | 10.47 |
 
 All 68 local Chromium scripts passed. A separate alternating test repeated the same motion six times for each build with 72 frames per trial at a fixed width of 788 pixels. The median time changed from 33.900 to 34.339 ms inside the machine at 18.39 draws and 21,955 then 21,989 triangles. At the gate the median changed from 34.009 to 33.103 ms at 16.375 draws and 22,084 then 23,284 triangles. All four ranges overlapped. Both revisions were well over the 16.7 ms target on this loaded software renderer. The much larger single-run difference at the gate did not reproduce with matched views.
+
+## Culling hidden faces of the frame
+
+The frame now submits runs of triangles whose faces can point toward the camera. A conservative margin keeps silhouette faces at grazing angles. The color and normal attributes, triangle order and surface positions stay fixed. This optimization applies to the compact geometry path.
+
+Across 552 views, all 311,004 required front triangles survived. Of 1,644,224 possible triangles the frame submitted 322,954. A second test compared 32 seeded WebGL captures at desktop and 32 at fold width across districts and the tracking shot. All 23,930,832 desktop pixels and 8,696,320 fold pixels matched their references exactly. The comparison uses the drawing buffers at their actual render resolutions.
+
+In five interleaved trials per route, the 72-frame median with a synchronized WebGL read changed from 12.426 to 12.440 ms for overview motion, 15.483 to 15.433 ms for flight, and 18.882 to 18.650 ms with 16 tokens. The matched runs submitted 623, 1,166 and 1,381 fewer triangles respectively, with the same number of draws. The timings overlap, especially for the five-token views. The 16-token sample still exceeds the 16.7 ms budget.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 2 | 2 | 30.39 |
+| Desktop zoom | 57.4 | 9.8 | 11305 | 8.62 |
+| Desktop inside | 53 | 18.3 | 17325 | 11.98 |
+| Fold overview | 60.3 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 10.3 | 10581 | 6.47 |
+| Fold inside | 58.6 | 19.3 | 11406 | 10.26 |
+
+The 68 local browser cases passed, including all 256 station records. In this isolated Chromium run the desktop flight used a larger adaptive buffer, rising from 591 × 369 to 700 × 437. That increased its estimated texture use by 0.69 MiB. During flight the new pass drew about 1,067 fewer triangles per frame on desktop and 1,585 fewer at fold width. The desktop average of 53 FPS remains below the 60 FPS goal.

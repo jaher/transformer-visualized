@@ -983,7 +983,7 @@ export function engine(canvas) {
     }
     machine.add(
       labels.finish(),
-      frames.finish(),
+      frames.finish(useBatches ? clippers : null),
       traces.finish(useBatches ? clippers : null),
       mask.build(model),
     );
