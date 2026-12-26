@@ -1,3 +1,4 @@
+import { cpuRenderer } from "./backend.mjs";
 import { expansion } from "./expansion.js";
 import { cellFinish } from "./alloy.mjs";
 import { exchanges, selfArc } from "./exchange.mjs";
@@ -34,13 +35,7 @@ export function engine(canvas) {
     alpha: false,
     powerPreference: "high-performance",
   });
-  const gl = renderer.getContext(),
-    debug = gl.getExtension("WEBGL_debug_renderer_info");
-  const software =
-    debug &&
-    /SwiftShader|llvmpipe/i.test(
-      gl.getParameter(debug.UNMASKED_RENDERER_WEBGL),
-    );
+  const software = cpuRenderer(renderer.getContext());
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(42, 1, 0.09, 180);
   scene.background = new T.Color("#040813");

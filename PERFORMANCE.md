@@ -1287,3 +1287,41 @@ One point draw lights the selected step. It adds no triangles or texture allocat
 | Fold inside | 60.1 | 19.3 | 12436 | 10.47 |
 
 The browser matched 13,524 signed samples on the GPU over 108 frames and 45 direct taps on the cells and their connections. Desktop inside held 60.2 FPS by reducing the surface from 709 × 443 to 591 × 369. Fold inside measured 60.1 FPS. Its higher preview resolution cost 0.37 MiB. The 56.4 desktop zoom still misses 60 FPS. These real-time results exclude the tests that advance a controlled clock.
+
+## Choosing a renderer across browsers
+
+When the standard WebGL renderer string already identifies a software rasterizer, the scene can use its CPU-specific batches directly. Generic WebKit strings can still use the optional renderer extension to detect SwiftShader. When no usable description is available, the scene falls back to hardware instancing. Nine synthetic adapter cases check both the choice and the number of extension calls.
+
+The browser smoke test samples a strip of the actual WebGL color buffer in the overview, at the attention heads, on a 344 × 790 viewport and in the encoder–decoder view. It also reads the sixteen-channel weighted value panel and uses touch to search all 256 records. On Linux ARM64, Firefox 162.0.1 and WebKit 27.2 passed locally with Mesa software rendering on a virtual X display. I measured one browser at a time after the regression tests finished. The left value is the previous build, the right value uses the standard renderer query first, and a single value means the two readings were equal. The display was 1360 × 850 or 344 × 790 at device scale 1. Render size is the WebGL drawing buffer, which can be smaller than the viewport.
+
+The profiler starts flight in the page and records the scrubber before and after the 3.1 second sample. Both readings must land inside the same ride and show progress. This avoids counting frames of the output view if a browser is late returning from a click. The first desktop WebKit reference screenshot showed the output, so that window was discarded and every engine was rerun with the playback guard. An earlier Firefox run on the updated build measured 54.8 FPS on fold zoom and 47.7 on fold flight. Single-run differences include variability on the host.
+
+| Engine | View | FPS | Draws | Triangles | Texture MiB | Render size |
+|---|---|---:|---:|---:|---:|---:|
+| Firefox | Desktop overview | 59 | 2 | 2 | 30.39 | 1360×850 |
+| Firefox | Desktop zoom | 58 → 57 | 9.9 → 10.1 | 11516 → 11719 | 8.62 | 788×492 |
+| Firefox | Desktop inside | 57.7 → 56.8 | 18.3 | 17869 → 17876 | 11.29 | 591×369 |
+| Firefox | Fold overview | 59 → 59.3 | 2 | 2 | 11.56 | 344×790 |
+| Firefox | Fold zoom | 58.6 → 59 | 10.4 | 10856 → 10796 | 6.47 | 344×790 |
+| Firefox | Fold inside | 59 | 19.3 | 12430 → 12437 | 10.47 | 344×790 |
+| WebKit | Desktop overview | 50.8 → 50 | 2 | 2 | 30.39 | 1360×850 |
+| WebKit | Desktop zoom | 21.5 → 21.2 | 26.4 → 27 | 85908 → 88032 | 11.51 → 9.8 | 1360×850 |
+| WebKit | Desktop inside | 25.8 → 25.7 | 20.3 | 54844 | 13.97 | 1360×850 |
+| WebKit | Fold overview | 60.2 → 59.9 | 2 | 2 | 11.56 | 344×790 |
+| WebKit | Fold zoom | 41 → 38.3 | 21 → 22.7 | 68723 → 74833 | 8.53 | 344×790 |
+| WebKit | Fold inside | 50.1 → 50.6 | 20.3 | 54844 | 10.43 | 344×790 |
+
+WebKit on this machine describes its Mesa device as “Apple GPU”, so this change alone leaves it on the instanced path. It spends 54,844 triangles per frame inside the decoder and falls short of 60 FPS. This test used Playwright’s Linux build. It does not measure a physical Apple device.
+
+The standard comparison below uses Chromium 156 with SwiftShader.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 2 | 2 | 30.39 |
+| Desktop zoom | 59.6 | 9.7 | 11152 | 8.62 |
+| Desktop inside | 58.5 | 18.3 | 17914 | 11.29 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 10.3 | 10628 | 6.47 |
+| Fold inside | 60 | 19.3 | 12439 | 10.47 |
+
+All 57 Chromium scripts passed, including all 256 records. The guarded desktop flight measured 58.5 FPS with an internal buffer of 591 × 369. The fold stayed at 60 FPS at 344 × 790. The earlier desktop sample was 60 FPS at 788 × 492. The tighter timing check still leaves run-to-run variation. The largest remaining gap is WebKit moving through the fully instanced scene.

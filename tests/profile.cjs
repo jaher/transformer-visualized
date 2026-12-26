@@ -1,10 +1,17 @@
 require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
-const { chromium } = require("playwright"),
+const playwright = require("playwright"),
   assert = require("node:assert/strict");
 (async () => {
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
-    args: ["--enable-unsafe-swiftshader"],
+  const engine = process.env.ENGINE || "chromium";
+  assert(["chromium", "firefox", "webkit"].includes(engine));
+  const browser = await playwright[engine].launch({
+    headless: process.env.HEADED !== "1",
+    ...(engine === "chromium"
+      ? {
+          executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
+          args: ["--enable-unsafe-swiftshader"],
+        }
+      : {}),
   });
   try {
     const p = await browser.newPage({
@@ -289,9 +296,34 @@ const { chromium } = require("playwright"),
       if (process.env.RIDE) {
         await p.click("#home");
         await p.waitForTimeout(1600);
-        await p.click("#ride");
-        await p.waitForTimeout(4200);
-        await measure("inside");
+        // A slow WebGL process can delay the return from Playwright's
+        // click until after the ride. Time this window in the page and
+        // reject a result that includes any of the idle output view.
+        const sample = await p.evaluate(async () => {
+          const wait = (ms) =>
+            new Promise((resolve) => setTimeout(resolve, ms));
+          const progress = () => {
+            const scrub = document.querySelector("#scrub");
+            return document.body.classList.contains("riding") && !scrub.hidden
+              ? scrub.valueAsNumber
+              : -1;
+          };
+          document.querySelector("#ride").click();
+          await wait(4200);
+          const from = progress();
+          mark();
+          await wait(3100);
+          return { from, to: progress(), counters: metrics() };
+        });
+        assert(
+          sample.from >= 210 &&
+            sample.from <= 300 &&
+            sample.to - sample.from > 135 &&
+            sample.to <= 510,
+          "Unexpected flight interval " + sample.from + " → " + sample.to,
+        );
+        console.log(name, "inside", sample.counters);
+        console.log(name, "flight interval per 1000", sample.from, sample.to);
         await p.screenshot({ path: prefix + "-stream.png" });
         await p.click("#run");
       }

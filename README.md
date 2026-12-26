@@ -245,6 +245,9 @@ node tests/tempo.cjs
 node tests/playback-layout.cjs
 node tests/expansion.cjs
 node tests/gating.cjs
+node tests/engines.cjs
+HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
+HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
 SOURCE=16 DENSE=1 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ long
 node tests/throughput.cjs http://localhost:8080/
@@ -260,6 +263,8 @@ MAP=1 DETAIL=flight/4/2 node tests/profile.cjs http://localhost:8080/ map
 DETAIL=flight/4/2 DENSE=1 node tests/profile.cjs http://localhost:8080/ dense
 FULL=1 TRIALS=3 node tests/timing.cjs
 ```
+
+For a three-engine smoke test, install the Playwright browsers and run `node tests/engines.cjs http://localhost:8080/ chromium firefox webkit`. The Chromium binary defaults to `/usr/bin/chromium`. Set `CHROMIUM` if it lives elsewhere. Set `HEADED=1` when using a Linux display for WebKit or Firefox with Mesa. Each engine checks the drawing buffer, plays a new prompt, reads the weighted value channels and opens a complete RoPE entry by touch at 344 pixels.
 
 The first test covers the reference, including comparison, filters, original visualizations, learning paths and responsive layouts. The scene tests check all 256 records against their original fields, WebGL, sampling, tours, keyboard, simulated gamepad, touch, cache storage and quantization. Screenshots stay under /tmp. See [measurements](PERFORMANCE.md), the [catalog schema](data/SCHEMA.md), the [reference specification](SPEC.md) and the [Three.js license](assets/three-license.txt).
 
