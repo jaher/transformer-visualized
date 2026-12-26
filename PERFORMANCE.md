@@ -1754,3 +1754,33 @@ A resource-heavy test also revealed that shader recovery could consume a running
 | Fold inside | 60 | 19.5 | 11611 | 10.47 |
 
 All 72 browser cases passed on the amended build, including reruns of the first 44 after the recovery fix. In a second delayed run, the last visible and first recovered steps both read 113. The decoder tracking shot recorded 58.9 and 60 FPS, up from 25.9 and 45.4. This change concerns the encoder path and recovery. Host load changed between runs, so the comparison cannot establish a speedup. Desktop attention zoom fell from 52 to 42.8 FPS and remains a weak spot.
+
+## Opening a source token
+
+The source cases now expose the raw channel values before any offset. The combined geometry tests cover 792 cases, 33,264 faces and 114,048 rays. Chromium verified 32 direct channel taps across both widths and both stacks. The source inspector includes the third encoder block.
+
+The source, memory and prompt lights now account for their projected separation at the current viewing angle. In the 100 × 60 pixel patch above a full input row viewed end-on, 3,306 desktop and 2,772 fold pixels previously exceeded 230 in green. The updated pair had zero at either width, with green means of about 87 and 82. The new check reads the browser image at both sizes. A single input keeps its original intensity.
+
+The first table measures the same end-on view with 16 tokens before and after the change. The second table uses the standard five-token prompt.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before, 16 | Desktop detail | 59.6 | 2 | 2 | 30.39 |
+| Before, 16 | Desktop zoom | 57.7 | 9.4 | 7343 | 7.96 |
+| Before, 16 | Fold detail | 60.2 | 2 | 2 | 11.56 |
+| Before, 16 | Fold zoom | 60 | 8.7 | 2527 | 6.47 |
+| After, 16 | Desktop detail | 59.9 | 2 | 2 | 30.39 |
+| After, 16 | Desktop zoom | 56.3 | 9.4 | 7466 | 7.96 |
+| After, 16 | Fold detail | 60.3 | 2 | 2 | 11.56 |
+| After, 16 | Fold zoom | 60 | 8.7 | 2527 | 6.47 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 51.1 | 2 | 2 | 30.39 |
+| Desktop zoom | 44.6 | 10.7 | 12848 | 8.62 |
+| Desktop inside | 46 | 18.4 | 16906 | 11.29 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 59.9 | 10.3 | 10562 | 6.47 |
+| Fold inside | 59 | 19.5 | 11631 | 10.47 |
+
+All 72 browser cases passed. The end-on desktop zoom recorded 56.3 FPS compared with 57.7, while the fold held 60. Desktop tracking slowed from 58.9 to 46 FPS with unchanged draw counts and a slightly smaller submitted mesh. The 344px run reached 59 FPS. The gap to the desktop target remains visible in these measurements.

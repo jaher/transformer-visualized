@@ -218,7 +218,26 @@ export function engine(canvas) {
     transparent: true,
     depthWrite: false,
     blending: T.AdditiveBlending,
-    vertexShader: `varying vec2 v;varying vec3 tint;void main(){v=uv-.5;tint=instanceColor;vec4 p=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);p.xy+=position.xy*instanceMatrix[0][0]*smoothstep(1.,7.,-p.z);gl_Position=projectionMatrix*p;}`,
+    vertexShader: `
+      varying vec2 v;varying vec3 tint;
+      void main(){
+        v=uv-.5;
+        vec4 p=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
+        float diameter=instanceMatrix[0][0]*smoothstep(1.,7.,-p.z);
+        tint=instanceColor;
+        // The derivative of the projected lane center along world Z,
+        // in the same view-space units as the billboard diameter.
+        float limit=instanceMatrix[2][2];
+        if(limit<1.){
+          vec3 axis=modelViewMatrix[2].xyz;
+          float pitch=instanceMatrix[1][1];
+          float projectedPitch=pitch*length(axis.xy+axis.z*p.xy/max(-p.z,.01));
+          tint*=clamp(3.45*projectedPitch/max(.01,diameter),limit,1.);
+        }
+        p.xy+=position.xy*diameter;
+        gl_Position=projectionMatrix*p;
+      }
+    `,
     fragmentShader: `varying vec2 v;varying vec3 tint;void main(){float a=max(0.,1.-2.*length(v));gl_FragColor=vec4(tint,a*a*a*.36);}`,
   });
   const rise = new T.Vector3();
@@ -450,7 +469,10 @@ export function engine(canvas) {
     const box = (x, y, z, w, h, d, c, m = solid) =>
       put(boxGeo, m, x, y, z, w, h, d, c);
     const led = (...v) => box(...v, light);
-    const glow = (x, y, z, r, c) => put(glowGeo, glowMat, x, y, z, r, r, r, c);
+    // Facing the camera only needs one scale component. Reuse the
+    // other two for row pitch and a lower bound of one light per row.
+    const glow = (x, y, z, r, c, pitch = r, count = 1) =>
+      put(glowGeo, glowMat, x, y, z, r, pitch, 1 / count, c);
     const orb = (x, y, z, r, c) => put(orbGeo, orbMat, x, y, z, r, r, r, c);
     const steel = "#233653",
       dark = "#0d192f",
@@ -567,7 +589,7 @@ export function engine(canvas) {
         depth - 0.134,
         "up",
       );
-      glow(-13, 0.85, z(i), 1.85, mint);
+      glow(-13, 0.85, z(i), 1.85, mint, z(1) - z(0), n);
       for (let j = 0; j < 5; j++) {
         const y = (j - 2) * 0.12;
         led(
@@ -842,6 +864,7 @@ export function engine(canvas) {
       sourceBank(model, {
         register: transfers.register,
         sourcePipes: (transfers.sourcePipes = []),
+        boxes,
         chambers,
         V,
         frames,

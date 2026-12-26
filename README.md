@@ -150,6 +150,8 @@ The encoder's teal cylinders show the 32 gated products and the amber row shows 
 
 During an encoder pass, follow the gate and up projections into a product. The crest of the wire marks a signed contribution to Down. With MoE selected, the expert probability scales that contribution.
 
+Tap a light on a source token to open **Source input**. Compare the raw embedding with its position offset and sum. The source token selector works independently of the target length.
+
 ### Follow an encoder key
 
 Open [encoder self-attention](https://jaher.github.io/transformer-visualized/#flight/encoder/2) or [cross-attention](https://jaher.github.io/transformer-visualized/#flight/cross/2). Choose a block, head, query and source key. The four controls work on touch screens too. In self-attention, both positions are in the source. In cross-attention, the query comes from the target. Both can read all source positions.

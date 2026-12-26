@@ -61,7 +61,13 @@ export function inspect(
   adjustLesson = () => {},
   onLink = () => {},
 ) {
-  const sourceMlp = "Encoder MLP";
+  const sourceMlp = "Encoder MLP",
+    sourceIn = "Source input";
+  const sourceOnly = (value) => value === sourceMlp || value === sourceIn;
+  if (section === sourceIn && !model.encoder) {
+    section = "Input";
+    keyIndex = keyIndex?.channel ?? 0;
+  }
   if (section === sourceMlp && !model.encoder) section = "Feed-forward";
   const isMlp = (value) => value === "Feed-forward" || value === sourceMlp;
   const sections = [
@@ -75,7 +81,9 @@ export function inspect(
     "Output",
     "Quantization",
     "Training",
-    ...(model.encoder ? ["Encoder", sourceMlp, "Cross-attention"] : []),
+    ...(model.encoder
+      ? [sourceIn, "Encoder", sourceMlp, "Cross-attention"]
+      : []),
   ];
   panel(
     "Tensor inspector",
@@ -115,7 +123,7 @@ export function inspect(
       (v, i) => "Source " + (i + 1) + " · " + v,
     ),
     sourcePosition(
-      section === "Encoder" || section === sourceMlp
+      section === "Encoder" || sourceOnly(section)
         ? keyIndex?.query
         : keyIndex?.key,
     ),
@@ -166,11 +174,16 @@ export function inspect(
     Array.from({ length: 16 }, (_, i) => "Channel " + (i + 1)),
     ["Input", "Normalization", "Residual"].includes(section)
       ? Math.max(0, keyIndex)
-      : section === "Output"
+      : section === "Output" || section === sourceIn
         ? (keyIndex?.channel ?? 0)
         : outputIndex,
   );
-  if (["Output", "Input", "Normalization", "Residual"].includes(section) || ffn)
+  if (
+    ["Output", "Input", "Normalization", "Residual", sourceIn].includes(
+      section,
+    ) ||
+    ffn
+  )
     keyIndex = -1;
   let rotor = keyIndex?.rotor ?? 0;
   function draw() {
@@ -189,15 +202,18 @@ export function inspect(
       "aria-label",
       s.value === "Encoder"
         ? "Encoder query"
-        : s.value === sourceMlp
+        : sourceOnly(s.value)
           ? "Source token"
           : "Source key",
     );
-    source.hidden = !["Encoder", sourceMlp, "Cross-attention"].includes(
-      s.value,
-    );
-    t.hidden = h.hidden = s.value === sourceMlp;
-    t.disabled = s.value === "Encoder" || s.value === sourceMlp || l.disabled;
+    source.hidden = ![
+      sourceIn,
+      "Encoder",
+      sourceMlp,
+      "Cross-attention",
+    ].includes(s.value);
+    t.hidden = h.hidden = sourceOnly(s.value);
+    t.disabled = s.value === "Encoder" || sourceOnly(s.value) || l.disabled;
     h.disabled = ![
       "Attention",
       "Position",
@@ -212,7 +228,9 @@ export function inspect(
     neuron.hidden = !isMlp(s.value);
     channel.hidden =
       neuron.hidden &&
-      !["Input", "Normalization", "Residual", "Output"].includes(s.value);
+      !["Input", "Normalization", "Residual", "Output", sourceIn].includes(
+        s.value,
+      );
     if (s.value === "Quantization") {
       if (bit >= model.layers[k].store.bits) bit = -1;
       onChannel(k, i, scalar.selectedIndex - 1, bit, s.value);
@@ -353,16 +371,21 @@ export function inspect(
         }
         break;
       }
+      case sourceIn:
       case "Input": {
+        const src = s.value === sourceIn;
+        const stack = src ? model.encoder : model;
+        const i = src ? source.selectedIndex : t.selectedIndex;
+        const entry = k ? stack.layers[k - 1].rows[i].output : stack.input[i];
         const d = channel.selectedIndex;
-        const skipped = Math.max(0, model.tokenCount - model.tokens.length);
-        const value = model.embeddings[i][d],
-          offset = model.offsets[i][d];
-        const count = model.tokenCount
-          ? "Token " +
+        const skipped = Math.max(0, stack.tokenCount - stack.tokens.length);
+        const value = stack.embeddings[i][d],
+          offset = stack.offsets[i][d];
+        const count = stack.tokenCount
+          ? (src ? "Source " : "Token ") +
             (skipped + i + 1) +
             " of " +
-            model.tokenCount +
+            stack.tokenCount +
             (skipped ? " · " + skipped + " earlier tokens omitted" : "")
           : "Empty prompt · ∅ placeholder";
         html =
@@ -378,21 +401,21 @@ export function inspect(
           " + P (" +
           offset.toFixed(6) +
           ") = " +
-          model.input[i][d].toFixed(6) +
+          stack.input[i][d].toFixed(6) +
           "</dd>" +
           "<dd>" +
-          (model.cfg.position === "Sinusoidal"
+          (stack.cfg.position === "Sinusoidal"
             ? "The sinusoidal position vector is added before the first block."
-            : model.cfg.position === "RoPE"
+            : stack.cfg.position === "RoPE"
               ? "RoPE rotates queries and keys inside attention. The input offset is zero."
               : "Position is disabled. The input offset is zero.") +
           "</dd>" +
-          vector("Token embedding E", model.embeddings[i], d) +
-          vector("Position offset P", model.offsets[i], d) +
-          vector("Embedding input · " + model.cfg.position, model.input[i], d) +
-          vector("Block input", x, d) +
+          vector("Token embedding E", stack.embeddings[i], d) +
+          vector("Position offset P", stack.offsets[i], d) +
+          vector("Embedding input · " + stack.cfg.position, stack.input[i], d) +
+          vector("Block input", entry, d) +
           "<dt>Reading the columns</dt><dd>One column per token. Longer bars show larger embedding magnitudes. Mint is positive and rose is negative. The first channel is at the top.</dd><dd>This demo groups consecutive letters and digits, splits punctuation into separate tokens and ignores spaces. It keeps the last 16 tokens. Known inputs ignore case. " +
-          (model.cfg.checkpoint === "Trained"
+          (stack.cfg.checkpoint === "Trained"
             ? "The decoder learned 20 word vectors. Unseen tokens keep a fixed initial vector for each spelling."
             : "The demo uses a fixed initial vector for each spelling.") +
           "</dd>";

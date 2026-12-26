@@ -243,6 +243,42 @@ const assert = require("node:assert/strict");
         "Dim input plates at " + width + " px: " + marks,
       );
       console.log(width, "visible prompt strokes", marks);
+      // End-on, sixteen overlapping input lights previously clipped most
+      // of this patch to white. Require a lit center without saturation.
+      await p.evaluate(async (words) => {
+        const params = new URLSearchParams({
+          view: 1,
+          prompt: words,
+          pose: "-13,0.4,0,0.044,1.2,14.3",
+        });
+        history.replaceState(null, "", "#flight/0?" + params);
+        window.onhashchange();
+        for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+      }, "This is a full length input with exactly sixteen token cases made for examining narrow positions");
+      const patch = await p.screenshot({
+        clip: { x: width / 2 - 50, y: height / 2 - 82, width: 100, height: 60 },
+      });
+      const light = await p.evaluate(async (png) => {
+        const image = new Image();
+        image.src = "data:image/png;base64," + png;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(image, 0, 0);
+        const { data } = ctx.getImageData(0, 0, 100, 60);
+        let sum = 0,
+          peak = 0;
+        for (let i = 1; i < data.length; i += 4) {
+          sum += data[i];
+          if (data[i] > 230) peak++;
+        }
+        return { mean: sum / 6000, peak };
+      }, patch.toString("base64"));
+      assert(
+        light.mean > 42 && light.mean < 150 && light.peak < 400,
+        JSON.stringify(light),
+      );
+      console.log(width, "end-on input light", light);
     }
     const a = await p.evaluate(() => inkStudy);
     assert.deepEqual(errors, []);

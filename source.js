@@ -1,3 +1,5 @@
+import { stamp } from "./cartridge.mjs";
+import { sourceRack, sourceLane, sourceWidth, axis } from "./source-rack.mjs";
 import { sourceWire, ignite, expertHeight } from "./source-feed.mjs";
 import { intersectCell } from "./reactor.mjs";
 import { furnaceX, canopy, sourceCells } from "./furnace.mjs";
@@ -22,6 +24,7 @@ export function sourceBank(
   {
     V,
     chambers,
+    boxes,
     sourcePipes,
     frames,
     orb,
@@ -40,8 +43,8 @@ export function sourceBank(
 ) {
   const { encoder } = model,
     n = encoder.tokens.length;
-  const lane = (i) => -11 + (i - (n - 1) / 2) * Math.min(0.86, 5 / n);
-  const depth = Math.min(0.713, 4.05 / n),
+  const lane = (i) => sourceLane(i, n);
+  const depth = sourceWidth(n),
     target = model.tokens.length - 1;
   const beam = (a, b, width, c) => line(V(...a), V(...b), width, c);
   function base(x, w, tint) {
@@ -92,31 +95,20 @@ export function sourceBank(
   base(11.31, 2.405, amber);
   arch(-10.696, teal);
   arch(10.18, amber);
+  const rack = sourceRack(model);
   for (let i = 0; i < n; i++) {
     const z = lane(i),
-      word = encoder.tokens[i],
-      row = encoder.input[i];
+      word = encoder.tokens[i];
     const text = Array.from(word).slice(0, 14).join("");
-    box(-12.845, 2.383, z, 2.89, 1.294, depth, ink);
-    led(-12.845, 3.046, z, 2.84, 0.042, 0.88 * depth, teal);
-    box(-12.845, 3.093, z, 2.653, 0.038, 0.948 * depth, frame);
-    plaque(text, teal, -12.845, 3.124, z, 2.55, 0.876 * depth, "up");
-    // Four by four input components and the corresponding final source
-    // memory record. Each output channel is the real normalized state.
+    stamp(rack[i], frames.facet);
+    boxes.push(rack[i]);
+    plaque(text, teal, -13, axis + 0.728, z, 2.2, depth - 0.121, "up");
+    glow(-13, axis + 0.878, z, 1.49, teal, lane(1) - lane(0), n);
     const memory = encoder.context[i];
     for (let d = 0; d < 16; d++) {
       const k = d % 4,
         r = Math.floor(d / 4);
       const dz = (k - 1.5) * depth * 0.22;
-      led(
-        -14.299,
-        2.746 - r * 0.241,
-        z + dz,
-        0.051,
-        0.186,
-        0.166 * depth,
-        pulse(row[d], row[d] < 0 ? colors[3] : teal),
-      );
       led(
         10.75 + r * 0.365,
         6.982,
@@ -127,8 +119,8 @@ export function sourceBank(
         pulse(memory[d], memory[d] < 0 ? colors[3] : amber),
       );
     }
-    box(-12.842, 1.467, z, 2.904, 0.27, depth, plate);
-    led(-12.84, 1.63, z, 2.822, 0.035, 0.65 * depth, bright(teal, 0.62));
+    box(-13, 1.467, z, 2.834, 0.27, depth, plate);
+    led(-13, 1.63, z, 2.722, 0.035, 0.65 * depth, bright(teal, 0.62));
     box(11.3, 3.976, z, 1.746, 5.898, depth, plate);
     box(11.3, 6.907, z, 1.74, 0.087, depth, ink);
     for (const side of [-1, 1]) {
@@ -137,7 +129,7 @@ export function sourceBank(
     }
     for (let r = 0; r < 5; r++)
       led(11.3, 4.183 + 0.559 * r, z, 1.776, 0.061, depth, bright(amber, 0.52));
-    glow(11.3, 7.022, z, 1.091, amber);
+    glow(11.3, 7.022, z, 1.091, amber, lane(1) - lane(0), n);
     led(10.411, 2.864, z, 0.052, 3.143, 0.193 * depth, amber);
     led(11.3, 1.734, z, 1.78, 0.058, depth * 1.018, amber);
     // Carry each source lane below the product bank. The upper run
@@ -160,11 +152,11 @@ export function sourceBank(
     zone(
       "Encoder",
       0,
-      -12.845,
-      2.437,
+      -13,
+      axis,
       z,
-      2.92,
-      1.437,
+      2.738,
+      1.458,
       depth,
       0,
       target,
