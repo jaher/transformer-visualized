@@ -1,3 +1,4 @@
+import { lookupY } from "./admission.mjs";
 import { elevation, outputDeck } from "./output-deck.mjs";
 import { wallX } from "./projection.mjs";
 import { cellMesh } from "./alloy.mjs";
@@ -417,7 +418,7 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
     } else if (stage >= 11) {
       object.position.set(-7.94 + 7 * layer, 8.35, stage === 11 ? -11 : -5.77);
       object.rotation.y = -Math.PI / 2;
-    } else if (stage === 1) object.position.set(-13, 0.862, 0);
+    } else if (stage === 1) object.position.set(-13, lookupY, 0);
     else if (stage === 4) object.position.set(-7.97 + layer * 7, 3.74, 0);
     else if (stage === 6) object.position.set(-7.9 + 7 * layer, -3.45, 7.63);
     else if (stage === 9) object.position.set(2.65, -3.75, 7.45);

@@ -342,6 +342,7 @@ export function engine(canvas) {
   focusCell.visible = false;
   scene.add(focusCell);
   let slots = [];
+  const selectedInput = { t: -1, d: -1 };
   function cell(t = -1, d = -1) {
     const slot = slots[t],
       mark = slot?.cells[d];
@@ -533,6 +534,11 @@ export function engine(canvas) {
         led(-14.4, -2.11 + i * 0.132, side * 3.04, 0.02, 0.046, 0.265, mint);
     }
     slots = sockets(model, z);
+    transfers.entry = {
+      slots,
+      selection: selectedInput,
+      offsets: model.offsets,
+    };
     slots.forEach((socket, i) => {
       box(-12.98, -1.72, z(i), 2.57, 1.17, Math.min(0.68, 4.81 / n), dark);
       led(-14.28, -1.72, z(i), 0.05, 0.89, Math.min(0.072, 1 / n), mint);
@@ -1178,7 +1184,11 @@ export function engine(canvas) {
     gates: gates.set,
     subject: gates.subject,
     selectSource: gates.source,
-    selectChannel: gates.channel,
+    selectChannel(t = -1, d = -1, neuron = -1) {
+      selectedInput.t = t;
+      selectedInput.d = d;
+      gates.channel(t, d, neuron);
+    },
     cell,
     expand,
     selectEdge(layer = -1, head = -1, token = -1, key = -1) {

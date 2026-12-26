@@ -375,7 +375,7 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
   ) {
     carry(receive(receipt) ?? trace);
     uniforms.inPass.value = trace ? 1 : 0;
-    showPulses(trace, paths, focal.z === 13 ? focal.y : 0);
+    showPulses(trace, paths, focal);
     // OrbitControls round-trips spherical coordinates even at rest.
     // Compare against the last rendered pose, so that slow inputs add
     // up while round-off can't trap the lens in its motion preview.

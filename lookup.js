@@ -1,3 +1,4 @@
+import { level, depthAt, lengthAt } from "./admission.mjs";
 import { Color, Vector3 } from "three";
 const V = (...args) => new Vector3(...args);
 const blue = "#71beff",
@@ -27,7 +28,7 @@ export function lookup(
   const scale = Math.min(1, pitch / 0.9);
   const span = n * pitch;
   const pos = (i) => (i - (n - 1) / 2) * pitch;
-  const y = (j) => 4.79 - j * 0.218;
+  const y = level;
   const active = d >= 0 ? d : 0;
   const a = embeddings[chosen][active],
     b = offsets[chosen][active],
@@ -55,7 +56,7 @@ export function lookup(
     const x = pos(i),
       selected = chosen === i;
     const baseColor = selected ? mint : blue;
-    const depth = 0.08 + (selected ? 0.36 * scale : 0);
+    const depth = depthAt(selected, scale);
     const tone = selected ? 1 : 0.59;
     box(x, 2.61, depth - 0.24, width, 5.07, 0.41, steel);
     box(x, 3.1, depth - 0.012, width * 0.94, 3.71, 0.083, dark);
@@ -126,7 +127,7 @@ export function lookup(
         t = Math.abs(value) / Math.sqrt(3);
       const locked = active === j && selected;
       const shade = value < 0 ? rose : mint;
-      const length = 0.072 + 0.385 * t * scale,
+      const length = lengthAt(value, scale),
         h = locked ? 0.168 : 0.133;
       const port = depth + 0.029 + length;
       const mid = y(j);

@@ -1,3 +1,4 @@
+import { admission } from "./admission.mjs";
 import { arrive } from "./arrival.mjs";
 import { charge } from "./gating.mjs";
 import * as T from "three";
@@ -22,14 +23,17 @@ export function pulseLayer(scene, material) {
   pulses.frustumCulled = false;
   pulses.visible = false;
   scene.add(pulses);
-  return (trace, bank, lift) => {
-    const n = trace?.step.transfer
-      ? bank.write(trace, a)
-      : trace?.step.section === "Output"
-        ? arrive(trace, bank.readout, a, lift)
-        : trace
-          ? charge(trace, bank.pipes, a)
-          : 0;
+  return (trace, bank, focus) => {
+    let n = 0;
+    if (trace) {
+      const { section, transfer } = trace.step;
+      if (transfer) n = bank.write(trace, a);
+      else if (section === "Output")
+        n = arrive(trace, bank.readout, a, focus.z === 13 ? focus.y : 0);
+      else if (section === "Input" || section === "Position")
+        n = admission(trace, bank.entry, a, focus.z === 1 ? focus.y : 0);
+      else n = charge(trace, bank.pipes, a);
+    }
     pulses.visible = n > 0;
     if (!n) return;
     geometry.setDrawRange(0, n);

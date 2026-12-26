@@ -1579,3 +1579,20 @@ The first pair of runs compares Bars with Tokens. The second table follows the s
 | Fold inside | 60 | 19.3 | 12377 | 10 |
 
 All 66 local Chromium scripts passed. The Tokens camera submits fewer triangles and uses one fewer label texture than the Bars camera at rest. The moving views use adaptive resolution. The host was less busy during the standard run than during the preceding release, so the change in desktop FPS on that route cannot be attributed to this camera. Desktop flight still fell just short of 60 FPS.
+
+## Lighting the input path
+
+The Embedding step sends signed values across the faces and along the two shoulders. Position carries the combined values into the stream. RoPE still applies later, to queries and keys. The raised columns share the same clock as the physical cases. Prefix reuse keeps the old tokens still.
+
+The checks follow 4,128 continuous channel paths through 318,732 samples, exclude 36,480 cached channels and inspect 900 frame states. The browser checks 16,296 GPU samples over 64 frames on desktop and fold, including pause and incremental decoding.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 30.39 |
+| Desktop zoom | 59.6 | 9.7 | 11238 | 8.62 |
+| Desktop inside | 58.4 | 18.3 | 18769 | 12.05 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 10.3 | 10690 | 6.47 |
+| Fold inside | 57.7 | 19.3 | 12883 | 10.47 |
+
+All 67 local Chromium scripts passed. The new path uses the existing pulse draw. Desktop zoom remained at 59.6 FPS, and flight ran at 58.4 FPS with a 709 × 443 buffer compared with 58.1 FPS at 638 × 399. Fold flight dropped from 60 to 57.7 FPS at 344 × 790. In flight both paths allocated about 0.47 MiB more estimated texture memory in this sample. The timing measurements use a real clock. The frame-by-frame checks use a controlled clock to inspect writes.

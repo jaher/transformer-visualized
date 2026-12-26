@@ -90,6 +90,8 @@ Open [Embedding](https://jaher.github.io/transformer-visualized/#flight/1) to li
 
 In the view menu, change **Bars** to [Tokens](https://jaher.github.io/transformer-visualized/#flight/1/tokens) to face the physical input lanes. **Zoom** follows the selected token. Use **Z** to switch between Tokens and Zoom, or use the controller to move between tokens and channels. The shared link remembers the view and selection.
 
+During **Embedding**, each channel lights up and travels along one side of its token case. At **Position**, the combined vector moves toward normalization. The raised Bars view traces each lookup and its offset. In incremental decoding, only the new token travels this path.
+
 The tensor inspector gives the original token count, active position, omitted prefix length and unrounded scalar values on hover. The display numbers tokens and channels from one. Positions begin at zero in the active context.
 
 ### Position and normalization
@@ -274,6 +276,7 @@ node tests/wall.cjs
 node tests/arrival.cjs
 node tests/cartridge.cjs
 node tests/inlet.cjs
+node tests/admission.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
