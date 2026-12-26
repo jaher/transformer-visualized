@@ -2743,3 +2743,20 @@ The first and second tables retain the paired repeat and the original sample, re
 | Fold inside | 57.4 | 19.6 | 12653 | 10.47 |
 
 All 95 local Chromium groups passed with Firefox and WebKit smoke tests. The first run of the touch rail test read the cue too early. On a replay of 80 cancellations, one CDP command returned before its pointer event and the cue disappeared synchronously in all 80 events. A revised test checks the event itself and the resulting screen. It passed twice at all five widths. Desktop and fold flight measured 59.6/57.4 FPS, previously 20.8/40.4. The overview ran at 59.9/60.3 FPS with one frame copy and one particle draw. With lighter host contention, the paired flight ran at 59.3/60 FPS on the previous release and 56/59.7 on this build. Moving fold preview texture use fell from 6.47 to 6.11 MiB, with one fewer presentation pass on a changed pose. The paired fold zoom was slower at 53.2 versus 59.6 FPS. The timing samples do not establish a speedup.
+
+## Keep a scroll smooth between delayed callbacks
+
+The renderer measures the interval after a newly submitted camera pose. A callback that reuses the last pose keeps the timing history intact. During a wheel gesture, a delayed callback can outlast the normal 160 ms settling interval. In Auto on software WebGL with motion enabled, a gap longer than 67 ms at the deadline can extend the preview once by 34 ms. The renderer counts a reused frame as part of the gesture. It restores native size if at least 600 ms have passed since the last pose. Reduced motion restores full detail and reflections at the first idle deadline. The first implementation delayed this for one more callback, which failed the 240 ms mirror test. The revised test also checks the first idle callback at 190, 295 and 550 ms on both widths.
+
+For each screen size the browser test repeats a gesture 28 times. A 16 ms interval after movement held the initial motion resolution. At 40 ms the buffer width went from 788 to 646 pixels on desktop and from 199 to 163 on the fold. With longer delays it reached 591 and 149 pixels. A separate replay with 14 intervals of 190 ms and 14 of 295 ms across two widths found 56 premature full presentations before this change and none after it. Two extra cases reproduce the timing of real hitches. One included a reused frame and a 300 ms gap. The other involved a 550 ms gap. Both kept the preview and a second stationary callback after the extension restored full size. Every sequence returned to native size. These simulated delays measure how resolution responds to missed frames. Real-time flight measurements follow below.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 1 | 0 | 30.39 |
+| Desktop zoom | 59.9 | 9.7 | 13579 | 8.62 |
+| Desktop inside | 57.9 | 18.6 | 19969 | 11.58 |
+| Fold overview | 60 | 1 | 0 | 11.56 |
+| Fold zoom | 58.7 | 9.7 | 12632 | 6.11 |
+| Fold inside | 60 | 19.6 | 12515 | 10.26 |
+
+All 96 local Chromium groups passed after the reduced-motion fix, along with Firefox and WebKit smoke tests. The browser opened all 256 records. The wheel benchmark now includes the wait from the last animation timestamp to the timer callback in its gap statistics. Desktop and fold flight measured 57.9/60 FPS, previously 59.6/57.4. The overview ran at 59.9/60 FPS with one frame copy and one particle draw. Delays lasting 600 ms or longer can still trigger a full resolution redraw. Two additional fold runs during the test suite recorded 33.44 and 34.46 FPS with worst gaps of 516.7 and 400 ms.

@@ -9,7 +9,9 @@ const assert = require("node:assert/strict");
   });
   try {
     const p = await b.newPage({
-      viewport: { width: 1360, height: 850 },
+      viewport: process.env.FOLD
+        ? { width: 344, height: 790 }
+        : { width: 1360, height: 850 },
       deviceScaleFactor: 1,
     });
     const urls = process.argv.slice(2);
@@ -50,7 +52,8 @@ const assert = require("node:assert/strict");
       window.wheel = async function () {
         const canvas = document.querySelector("#world");
         return new Promise((resolve) => {
-          raf((now) => {
+          raf(() => {
+            list.length = 0;
             active = true;
             const start = performance.now();
             draws = triangles = 0;
@@ -59,8 +62,8 @@ const assert = require("node:assert/strict");
               canvas.dispatchEvent(
                 new WheelEvent("wheel", {
                   deltaY: Math.sin(t * 0.003) * 5,
-                  clientX: 680,
-                  clientY: 425,
+                  clientX: innerWidth / 2,
+                  clientY: innerHeight / 2,
                   cancelable: true,
                 }),
               );
@@ -68,14 +71,22 @@ const assert = require("node:assert/strict");
             setTimeout(() => {
               clearInterval(timer);
               active = false;
-              const dt = performance.now() - start;
+              const end = performance.now();
+              const dt = end - start;
+              const frames = list.length;
+              // A blocked presentation can delay the timer itself. Include
+              // that last interval in the gap distribution, without treating
+              // the timer as a rendered frame.
+              const tail = Math.max(0, end - Math.max(start, last ?? start));
+              list.push(tail);
               list.sort((a, b) => a - b);
               resolve({
-                fps: +((list.length * 1000) / dt).toFixed(2),
+                fps: +((frames * 1000) / dt).toFixed(2),
+                tail: tail.toFixed(2),
                 worst: list.at(-1).toFixed(2),
                 p95: list[Math.floor(list.length * 0.95)].toFixed(2),
-                draws: +(draws / list.length).toFixed(2),
-                tris: Math.round(triangles / list.length),
+                draws: +(draws / frames).toFixed(2),
+                tris: Math.round(triangles / frames),
               });
             }, 3100);
           });
@@ -92,6 +103,7 @@ const assert = require("node:assert/strict");
           data.fps > 0 && data.draws > 2 && data.tris > 100,
           JSON.stringify(data),
         );
+        assert(+data.tail >= 0 && +data.worst >= +data.tail);
         console.log(url, JSON.stringify(data));
       }
     }

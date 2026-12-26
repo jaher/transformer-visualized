@@ -289,10 +289,21 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
     cut = false,
     settle = 0,
     wasMoving = false,
+    priorMove = false,
     motionBudget = Infinity,
     quality = 1,
     adaptive = true,
     previous = 0;
+  // A wheel updates the pose immediately. A delayed callback after that
+  // update is not evidence that a sustained scroll has ended.
+  let wheeling = false;
+  renderer.domElement.addEventListener(
+    "wheel",
+    () => {
+      wheeling = true;
+    },
+    { passive: true },
+  );
   const adaptiveQuality = motionQuality();
   const prev = new T.Matrix4(),
     priorProjection = new T.Matrix4();
@@ -409,12 +420,38 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
     // without a supersampled frame and reflection at the old pose.
     const movingView =
       changed || (animating && dirty && !jumped && software && adaptive);
+    // This callback measures work submitted on the preceding frame.
+    // A wheel can move the camera every second or third callback. Keep
+    // the sampling window open until the current gesture actually ends.
+    const connected = !jumped && !cut && !document.hidden;
     if (adaptive)
       quality = adaptiveQuality.observe(
         time - previous,
-        movingView && wasMoving && !jumped && !cut && !document.hidden,
+        connected && wasMoving && priorMove,
         software,
+        connected && wasMoving && time < settle,
       );
+    // A CPU stall can span the 160 ms settle deadline even after a
+    // reused frame. Give pending wheel events one more chance to arrive.
+    // Clear the gesture before this single extension. Normal frame rates
+    // and suspensions of 600 ms or more still restore native size on time.
+    // Reduced motion presents the finished image at the first idle
+    // deadline, including its reflection, before the render loop rests.
+    const lateScroll =
+      wheeling &&
+      !preference.matches &&
+      software &&
+      adaptive &&
+      connected &&
+      wasMoving &&
+      !movingView &&
+      !dirty &&
+      time >= settle &&
+      time - previous > 67 &&
+      time - settle < 440;
+    wheeling = wheeling && connected && (movingView || time < settle);
+    if (lateScroll) settle = time + 34;
+    priorMove = connected && movingView;
     previous = time;
     if (cut) {
       // An immediate viewport cut has no moving frames to approximate.
@@ -620,7 +657,7 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
       uniforms.held.value = film.texture;
       uniforms.blend.value = 1;
       heldMs = settle = previous = 0;
-      wasMoving = false;
+      wheeling = wasMoving = priorMove = false;
       dirty = true;
       hold.setSize(1, 1);
     },

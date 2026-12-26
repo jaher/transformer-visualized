@@ -55,3 +55,46 @@ for (const gap of [50, 84, 125, 172, 310, 480]) {
   for (let i = 0; i < 6; i++) q.observe(gap, true, true);
   assert.equal(q.observe(16, false, true), 0.435);
 }
+
+// The same measured movement can contain zero, one or two inexpensive
+// callbacks between updates. These should neither mask genuine overload
+// nor trigger a drop on their own.
+for (const software of [false, true])
+  for (const pause of [1, 2, 4]) {
+    const q = motionQuality(),
+      start = software ? 0.58 : 1;
+    function simulate(moving, rest) {
+      q.reset(start);
+      const samples = [];
+      for (let i = 0; i < 63; i++) {
+        samples.push(q.observe(moving, true, software));
+        for (let k = 0; k < pause; k++)
+          assert.equal(q.observe(rest, false, software, true), samples.at(-1));
+      }
+      return samples;
+    }
+    assert(simulate(16, 55).every((v) => v === start));
+    const misses = simulate(33, 16);
+    assert(misses.slice(0, 20).every((v) => v === start));
+    assert(misses[20] < start && misses.at(-1) < misses[20]);
+    q.reset(start);
+    for (let i = 0; i < 20; i++) q.observe(34, true, software);
+    q.observe(1600, false, software, true);
+    assert.equal(q.observe(34, true, software), start);
+  }
+console.log(
+  "Interleaved wheel callbacks, isolated pauses and stale windows passed",
+);
+
+// The frame after a costly move can be a reuse. Only timing a newly
+// submitted pose indicates whether the render budget has recovered.
+for (const gap of [80, 190, 295, 480]) {
+  const q = motionQuality();
+  q.reset(0.58);
+  for (let i = 0; i < 5; i++) {
+    assert.equal(q.observe(gap, true, true), 0.58);
+    assert.equal(q.observe(17, false, true, true), 0.58);
+  }
+  assert.equal(q.observe(gap, true, true), 0.58 * 0.82);
+}
+console.log("Sustained slow wheel motion survived interleaved cached frames");

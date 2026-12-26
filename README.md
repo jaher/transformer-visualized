@@ -298,6 +298,7 @@ SOURCE=16 DENSE=1 DETAIL=flight/dual node tests/profile.cjs http://localhost:808
 node tests/throughput.cjs http://localhost:8080/
 node tests/settle.cjs http://localhost:8080/
 node tests/motion.cjs http://localhost:8080/
+FOLD=1 node tests/motion.cjs http://localhost:8080/
 TOUR=1 DETAIL=flight/0 node tests/profile.cjs http://localhost:8080/ tour
 SAMPLE=1 node tests/profile.cjs http://localhost:8080/ sample
 OPERATION=17 DETAIL="flight/0?view=1&pose=2.26,1.6,0,-2.3,6.38,5.7" node tests/profile.cjs http://localhost:8080/ gate
@@ -308,6 +309,8 @@ MAP=1 DETAIL=flight/4/2 node tests/profile.cjs http://localhost:8080/ map
 DETAIL=flight/4/2 DENSE=1 node tests/profile.cjs http://localhost:8080/ dense
 FULL=1 TRIALS=3 node tests/timing.cjs
 ```
+
+The wheel benchmark reports gaps in milliseconds. Its final interval (`tail`) runs from the last animation timestamp to the actual end of the gesture. It counts toward `p95` and `worst`. FPS, draws and triangles use only the captured frames. A busy graphics driver can delay the timer as well as the animation.
 
 For a three-engine smoke test, install the Playwright browsers and run `node tests/engines.cjs http://localhost:8080/ chromium firefox webkit`. The Chromium binary defaults to `/usr/bin/chromium`. Set `CHROMIUM` if it lives elsewhere. Set `HEADED=1` when using a Linux display for WebKit or Firefox with Mesa. Each engine checks the drawing buffer, plays a new prompt, reads the weighted value channels and opens a complete RoPE entry by touch at 344 pixels.
 

@@ -35,7 +35,12 @@ export function motionQuality() {
     quality = requested = value;
     return quality;
   }
-  function observe(gap, active, software) {
+  function observe(gap, active, software, betweenMoves = false) {
+    if (!active && betweenMoves && gap >= 3 && gap <= 500) {
+      // Reused frames provide no evidence of the cost of a camera move.
+      // Leave sustained headroom and the missed-frame tally untouched.
+      return quality;
+    }
     if (!active || gap < 3 || gap > 500) {
       if (comfortable >= 105) {
         quality = Math.min(requested, quality + (software ? 0.045 : 0.095));
