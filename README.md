@@ -164,6 +164,8 @@ In [Training](https://jaher.github.io/transformer-visualized/#flight/9), choose 
 
 In [Output](https://jaher.github.io/transformer-visualized/#flight/8), point at a tower for its word and probability. Select a tower or one of the leading tokens to inspect all 16 signed contributions to that logit. Each column of the projection wall represents one word. Amber and violet indicate positive and negative terms. Pointing at a tower outlines that word’s column and draws a line to it. The default height above each plinth is proportional to √p so lower probabilities remain visible. Choose **p** for linear height. The leader sets the full height on either scale. The percentages and sampler always use the actual probabilities. The temperature control redistributes probability using softmax(logits / T) and changes the distribution used by the sampler. The raw logits stay fixed.
 
+Fly to either side of the projection wall at the end of the decoder. Its 19 columns run from the most to the least likely word as seen from the input side. Channel 1 is at the bottom. Each light shows one final normalized component multiplied by the corresponding unembedding weight. The illuminated fraction of its ring measures the absolute product relative to the largest of all 304 products. Tap a light to see both factors, or choose a different channel in the inspector. **Stable softmax** shows the common maximum subtracted after temperature scaling, the selected exponential and the sum across the vocabulary.
+
 ## The demonstration model
 
 Select **Model → Encoder–decoder** or [open both stacks](https://jaher.github.io/transformer-visualized/#flight/dual). Enter a separate source and choose **Encode source**. Three bidirectional encoder blocks feed each decoder block through full four-head cross-attention between self-attention and the MLP. The source and projected memory are reused on prefix extension. The storage readout covers decoder self-attention only. The overview follows the first and last source queries through self-attention and the final target query through cross-attention. In close-up you can inspect any pair.
@@ -257,6 +259,7 @@ node tests/engines.cjs
 node tests/focus.cjs
 node tests/chamber-cells.cjs
 node tests/contribution.cjs
+node tests/projection.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

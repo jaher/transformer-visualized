@@ -343,7 +343,10 @@ function build(previous, full = false) {
         selectedLink
         ? { query: selectedLink.q, key: selectedLink.k }
         : $("#section").value === "Output"
-          ? $("#candidate").selectedIndex
+          ? {
+              rank: $("#candidate").selectedIndex,
+              channel: $("#channel").selectedIndex,
+            }
           : $("#section").value === "Feed-forward"
             ? {
                 index: $("#channel").selectedIndex,
@@ -1790,7 +1793,11 @@ canvas.addEventListener("click", () => {
       Math.min(model.tokens.length - 1, hit.token),
       hit.head,
       hit.caption === "KV cache" ? "KV cache" : hit.section,
-      hit.section === "Output" ? hit.rank : hit.key,
+      hit.section === "Output"
+        ? hit.key?.rank != null
+          ? hit.key
+          : hit.rank
+        : hit.key,
     );
     return;
   }
@@ -1813,7 +1820,7 @@ canvas.addEventListener("pointermove", (e) => {
   const hit = !e.buttons && world.pick(e.clientX, e.clientY),
     entry = entries[hit?.entry];
   world.highlight(entry || current);
-  if ($("aside").hidden) world.outline(hit?.rank);
+  if ($("aside").hidden) world.outline(hit?.rank, hit?.key?.channel);
   canvas.style.cursor = hit ? "pointer" : "";
   if (hit) {
     const caption =

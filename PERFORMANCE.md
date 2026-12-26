@@ -1441,3 +1441,31 @@ The numeric checks compare 245,760 routed terms, 15,360 signed rails and 7,680 o
 All 61 local Chromium scripts passed, including 256 records. Desktop zoom in the MoE chamber fell to 18.2 FPS in the first run. The inside flight fell to 38.8/54.2 FPS on desktop/fold. The host had about 30 runnable or blocked tasks on a one-minute average with 20 logical CPUs. Neither the desktop nor the fold met the flight target in this sample.
 
 To separate run variability from the cost of the new lights, I alternated builds in a single browser, reversing the order between trials. Each trial opened the scene directly and measured 3.1 seconds on a real browser clock. These runs skip the earlier visit to Attention and use fewer textures. Two interior flights per version gave 25.8 and 56.1 FPS before, 45.9 and 41.9 after. Both used 18.3 draws and 8.63 MiB. Four MoE zoom trials per version moved from 53.8 to 51.1 median FPS, 12.95 to 13.55 draws and 13,165 to 14,620 triangles at the same 11.04 MiB. The slowest frame with the rails took 300 ms. The extra geometry is a cost in close view. The different results across trials leave the exact timing effect uncertain.
+
+## Signed products on the unembedding wall
+
+The 304 lights share the attention matrix draw. Each quad has a normalized signed value and a threshold for the illuminated arc. At distance, the shader fades the fine steel rim and ring into a uniform light. The picking code first checks one box around the whole surface, then resolves a cell in constant time. The two faces use the same token and channel coordinates.
+
+The independent checks cover 1,216 logits, 19,456 products and 38,912 two-sided contacts. The browser test includes 14 physical taps, 46 factor checks and 38 probabilities. The close-up below places the camera on the input side of the wall.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before, 5 | Desktop detail | 60 | 2 | 2 | 30.39 |
+| Before, 5 | Desktop zoom | 60.2 | 8.7 | 905 | 8.62 |
+| Before, 5 | Fold detail | 59.9 | 2 | 2 | 11.56 |
+| Before, 5 | Fold zoom | 60 | 9.2 | 885 | 6.47 |
+| After, 5 | Desktop detail | 59.9 | 2 | 2 | 30.39 |
+| After, 5 | Desktop zoom | 57.4 | 9.2 | 1265 | 8.62 |
+| After, 5 | Fold detail | 59.6 | 2 | 2 | 11.56 |
+| After, 5 | Fold zoom | 59.9 | 9.7 | 1261 | 6.47 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 2 | 2 | 30.39 |
+| Desktop zoom | 54.8 | 9.8 | 11445 | 8.62 |
+| Desktop inside | 58.8 | 18.3 | 18302 | 12.05 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 10.3 | 10625 | 6.47 |
+| Fold inside | 60 | 19.3 | 12494 | 10.47 |
+
+All 62 local Chromium scripts passed. During close zoom the desktop rendered 360 more triangles on average at 57.4 FPS. Fold zoom increased by 376 triangles at 59.9 FPS. Memory in this view stayed the same. The flight through the stack recovered to 58.8 and 60 FPS. Host load and dynamic resolution vary, so this timing change cannot be attributed to the new material. The free camera still allows downstream beams to cross a product at this angle. The next increment gives the surface its own unobstructed framing.

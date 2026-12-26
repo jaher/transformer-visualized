@@ -1,3 +1,4 @@
+import { columnZ } from "./projection.mjs";
 import { Color } from "three";
 import { tower } from "./tower.mjs";
 export function skyline(
@@ -11,19 +12,8 @@ export function skyline(
   base(14.04, 4.45, warm);
   arch(11.98, warm);
   const floor = -2.37;
-  // One column per output class. Each glyph displays the signed product
-  // of a hidden coordinate and its unembedding coefficient.
-  const pitch = 6.14 / ranking.length;
   ranking.forEach(({ token, p }, i) => {
-    const channel = model.vocab.indexOf(token);
-    const port = (i - (ranking.length - 1) / 2) * pitch;
-    model.unembedding[channel].forEach((weight, j) => {
-      const term = weight * model.final.output[j];
-      const value = new Color(term >= 0 ? "#ffbc63" : "#b188e5").multiplyScalar(
-        0.028 + 0.5 * Math.tanh(Math.abs(term) * 2),
-      );
-      led(12.02, 0.29 * (j - 7.5), port, 0.022, 0.178, pitch * 0.66, value);
-    });
+    const port = columnZ(i, ranking.length);
     const { height: h, x, z } = tower(i, ranking, model.heightScale);
     const top = floor + h;
     const ratio = p / ranking[0].p;

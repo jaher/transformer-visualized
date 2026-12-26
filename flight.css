@@ -3213,3 +3213,32 @@ body.clear
   color: #a8bedc;
   line-height: 1.5;
 }
+#logitTerms button {
+  padding: 0;
+  display: block;
+  height: auto;
+  min-height: 34px;
+  min-width: 0;
+  font: inherit;
+  background: none;
+  border-radius: 6px;
+  scroll-margin-top: 84px;
+}
+#logitTerms span {
+  display: block;
+  padding: 10px 0;
+}
+#logitTerms button[aria-pressed="true"] {
+  border-color: var(--mint);
+  color: #f5fffc;
+}
+#logitTerms button:hover {
+  background: #264160;
+}
+#projectionFactor,
+#posterior {
+  font:
+    13px/1.65 ui-monospace,
+    monospace;
+  font-variant-numeric: tabular-nums;
+}

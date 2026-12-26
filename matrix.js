@@ -1,3 +1,4 @@
+import { wallX, signedTiles } from "./projection.mjs";
 import * as T from "three";
 
 // Keep all four softmax matrices on the GPU. The selected head determines
@@ -11,7 +12,16 @@ export function masks(selection) {
       attribute vec3 cell;
       attribute vec4 weights;
       varying vec3 tint;
+      varying vec4 dial;
       void main(){
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        if(cell.z<0.){
+          tint=weights.x<0.?vec3(.554,.251,1.):vec3(1.,.525,.106);
+          if(weights.x==0.)tint=vec3(.19,.315,.47);
+          dial=vec4(weights.zw,weights.x,weights.y);
+          return;
+        }
+        dial=vec4(0.,0.,-2.,0.);
         bool here=floor((selection.x-1.)/4.)==cell.z;
         int head=here?int(mod(selection.x-1.,4.)):0;
         float w=weights[head];
@@ -21,10 +31,45 @@ export function masks(selection) {
         if(head==3)hue=vec3(1.,.26,.51);
         tint=w>0.?hue*(.17+.96*w):vec3(.138,.018,.065);
         if(here&&selection.y==cell.x&&selection.z==cell.y)tint=mix(tint,vec3(1.,.88,.61),.66);
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
-    fragmentShader:
-      "varying vec3 tint;void main(){gl_FragColor=vec4(tint,1.);}",
+    fragmentShader: `
+      varying vec3 tint;
+      varying vec4 dial;
+      float ink(float x,float r,float w){
+        return 1.-smoothstep(r-w,r+w,x);
+      }
+      void main(){
+        if(dial.z< -1.5){ gl_FragColor=vec4(tint,1.); return; }
+        vec2 p=dial.xy;
+        vec2 a=abs(p);
+        float w=clamp(length(fwidth(p))*.52,.001,.8);
+        float detail=1.-smoothstep(.095,.344,w);
+        float value=abs(dial.z);
+        vec3 base=tint*(.067+.696*sqrt(value));
+        if(detail<.001){gl_FragColor=vec4(base,1.);return;}
+        float r=length(p);
+        vec2 corners=max(a-.824,0.);
+        float border=length(corners);
+        if(border>.176)discard;
+        // Steel casing, an inset lens and a luminous ring on both faces.
+        vec3 shell=vec3(.034,.056,.094)*(.91+.37*p.y-.13*p.x);
+        shell+=vec3(.103,.15,.19)*ink(abs(border-.105),.027,w)*(.86+.58*p.y);
+        shell+=vec3(.07,.123,.161)*ink(abs(r-.842),.017,w);
+        vec3 optic=vec3(.009,.016,.034)+tint*(.07+.21*value)*max(0.,1.-r*1.56);
+        float glint=length((p-vec2(-.248,.39))*vec2(.8,1.84));
+        optic+=vec3(.141,.172,.246)*exp(-glint*glint*14.);
+        vec3 color=mix(shell,optic,ink(r,.79,w));
+        float ring=ink(abs(r-.689),.082,w);
+        float y=p.y/max(.0001,r);
+        float lit=smoothstep(dial.w-w*.48,dial.w+w*.48,y)*smoothstep(0.,w*.23,value);
+        color+=ring*tint*(.103+lit*1.1);
+        float line=max(a.y-.065,a.x-.317);
+        if(dial.z>0.)line=min(line,max(a.x-.065,a.y-.317));
+        if(dial.z==0.)line=abs(r-.196)-.048;
+        color+=tint*ink(line,0.,w)*(.61+.52*value);
+        color+=tint*ink(abs(max(a.x-.843,a.y-.83)),.028,w)*step(.803,min(a.x,a.y));
+        gl_FragColor=vec4(mix(base,color,detail),1.);
+      }`,
   });
   let matrices;
   function build(model) {
@@ -54,6 +99,24 @@ export function masks(selection) {
         }),
       );
     });
+    // The output wall uses one quad per cell instead of six cube faces.
+    // The spare vertex attributes carry per-corner coordinates and sign.
+    for (const { rank, d, value, y, z, fraction, threshold } of signedTiles(
+      model,
+    )) {
+      const k = positions.length / 3;
+      for (const [u, v] of [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        positions.push(wallX, y + v * 0.132, z + u * 0.132);
+        cells.push(d, rank, -1);
+        values.push(Math.sign(value) * fraction, threshold, u, v);
+      }
+      indices.push(k, k + 1, k + 2, k, k + 2, k + 3);
+    }
     const geometry = new T.BufferGeometry();
     for (const [name, arr, size] of [
       ["position", positions, 3],

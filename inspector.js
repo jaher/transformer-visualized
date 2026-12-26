@@ -1,3 +1,4 @@
+import { projectionColumn } from "./projection.mjs";
 import { columnView } from "./contribution.js";
 import { link } from "./links.mjs";
 import { trainingControls, trainingRecord } from "./coach.js";
@@ -115,7 +116,7 @@ export function inspect(
   const candidate = select(
     "candidate",
     model.ranking.map((r) => r.token + " · " + (100 * r.p).toFixed(3) + "%"),
-    section === "Output" ? Math.max(0, keyIndex) : 0,
+    section === "Output" ? Math.max(0, keyIndex?.rank ?? keyIndex) : 0,
   );
   const width = model.layers[0].store.width;
   const initial = section === "Quantization" ? keyIndex : null;
@@ -155,13 +156,18 @@ export function inspect(
     Array.from({ length: 16 }, (_, i) => "Channel " + (i + 1)),
     ["Input", "Normalization", "Residual"].includes(section)
       ? Math.max(0, keyIndex)
-      : outputIndex,
+      : section === "Output"
+        ? (keyIndex?.channel ?? 0)
+        : outputIndex,
   );
   if (["Output", "Input", "Normalization", "Residual"].includes(section) || ffn)
     keyIndex = -1;
   function draw() {
     candidate.hidden = s.value !== "Output";
-    outline(s.value === "Output" ? candidate.selectedIndex : -1);
+    outline(
+      s.value === "Output" ? candidate.selectedIndex : -1,
+      channel.selectedIndex,
+    );
     l.disabled = ["Output", "Training"].includes(s.value);
     if (l.disabled) {
       l.selectedIndex = 2;
@@ -188,7 +194,7 @@ export function inspect(
     neuron.hidden = s.value !== "Feed-forward";
     channel.hidden =
       neuron.hidden &&
-      !["Input", "Normalization", "Residual"].includes(s.value);
+      !["Input", "Normalization", "Residual", "Output"].includes(s.value);
     if (s.value === "Quantization") {
       if (bit >= model.layers[k].store.bits) bit = -1;
       onChannel(k, i, scalar.selectedIndex - 1, bit, s.value);
@@ -666,11 +672,17 @@ export function inspect(
         break;
       }
       case "Output": {
-        const item = model.ranking[candidate.selectedIndex],
-          channel = model.vocab.indexOf(item.token);
-        const terms = model.unembedding[channel].map(
-          (w, d) => w * model.final.output[d],
-        );
+        const d = channel.selectedIndex;
+        const {
+          item,
+          weights,
+          products: terms,
+          state,
+          shifted,
+          total,
+          numerator,
+          max,
+        } = projectionColumn(model, candidate.selectedIndex);
         html =
           "<dt>Unembedding · " +
           item.token +
@@ -681,8 +693,44 @@ export function inspect(
           " · softmax(logits / T) → " +
           (100 * item.p).toFixed(3) +
           "%</dd>" +
-          vector("W × final state · 16 terms", terms) +
-          "<dd>Sum the 16 terms to get this logit. Each column of the projection wall represents one token, ranked left to right from the input side.</dd>" +
+          "<dt>Channel " +
+          (d + 1) +
+          ' · weight × state</dt><dd id="projectionFactor" title="' +
+          weights[d] +
+          " × " +
+          state[d] +
+          " = " +
+          terms[d] +
+          '">' +
+          format(weights[d]) +
+          " × " +
+          format(state[d]) +
+          " = " +
+          format(terms[d]) +
+          "</dd>" +
+          vector("W × final state · 16 terms", terms, d) +
+          "<dd>Sum the 16 terms to get this logit. On the projection wall, each column is a word. Channel one is at the bottom. Gold adds and violet subtracts. Ring length shows magnitude relative to the largest of all 304 products.</dd>" +
+          '<dt>Stable softmax</dt><dd id="posterior" title="' +
+          numerator +
+          " / " +
+          total +
+          " = " +
+          item.p +
+          '">Logit / T − max = ' +
+          format(item.logit / model.cfg.temperature) +
+          " − (" +
+          format(max) +
+          ") = " +
+          format(shifted) +
+          "<br>exp(" +
+          format(shifted) +
+          ") / Σ exp = " +
+          format(numerator) +
+          " / " +
+          format(total) +
+          "<br>p = " +
+          item.p.toPrecision(7) +
+          "</dd>" +
           "<dt>Probability tower · rank " +
           (candidate.selectedIndex + 1) +
           "</dt><dd>The line connects this word to its projection column. Above the plinth, height is proportional to " +
@@ -691,7 +739,7 @@ export function inspect(
             : "√p, the square root of the sampling probability. This makes small values easier to see.") +
           " The tallest word sets the scale. The sampler always uses p.</dd>" +
           stats("Final token · " + norm, model.final) +
-          vector("Unembedding row", model.unembedding[channel]) +
+          vector("Unembedding row", weights, d) +
           "<dt>Vocabulary · logit · probability</dt>" +
           model.ranking
             .map(
@@ -716,6 +764,30 @@ export function inspect(
     else trace();
     const output = document.getElementById("data");
     output.innerHTML = html;
+    if (s.value === "Output") {
+      const cells = output.querySelector(".tensor");
+      cells.id = "logitTerms";
+      Array.from(cells.children).forEach((part, id) => {
+        const key = document.createElement("button");
+        key.type = "button";
+        key.setAttribute(
+          "aria-label",
+          "Channel " + (id + 1) + " · " + part.title.split(" ")[1],
+        );
+        key.setAttribute("aria-pressed", String(id === channel.selectedIndex));
+        part.replaceWith(key);
+        key.append(part);
+        key.onclick = () => {
+          const top = key.getBoundingClientRect().top;
+          channel.selectedIndex = id;
+          draw();
+          const next = output.querySelector("#logitTerms").children[id];
+          output.closest("aside").scrollTop +=
+            next.getBoundingClientRect().top - top;
+          next.focus({ preventScroll: true });
+        };
+      });
+    }
     if (s.value === "Feed-forward") {
       const cells = () => output.querySelectorAll(".weights32 button");
       cells().forEach(

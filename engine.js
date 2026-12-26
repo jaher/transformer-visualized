@@ -1,3 +1,4 @@
+import { columnZ, cellY, wallX, projectionGrid } from "./projection.mjs";
 import { renderPolicy, motionPressure } from "./backend.mjs";
 import { expansion } from "./expansion.js";
 import { cellFinish } from "./alloy.mjs";
@@ -283,16 +284,26 @@ export function engine(canvas) {
   );
   channelFrame.frustumCulled = false;
   channelFrame.visible = false;
-  scene.add(crown, channelFrame);
-  function outline(rank = -1) {
+  const termBox = new T.LineSegments(
+    crown.geometry,
+    new T.LineBasicMaterial({ color: "#6dffe0" }),
+  );
+  termBox.visible = false;
+  termBox.scale.set(0.086, 0.245, 0.268);
+  let activeTerm = -1;
+  scene.add(crown, channelFrame, termBox);
+  function outline(rank = -1, channel = -1) {
     const has = !!predictions[rank];
     rank = has ? rank : -1;
-    if (rank === activeRank) return;
+    if (!has) channel = -1;
+    if (rank === activeRank && activeTerm === channel) return;
+    activeTerm = channel;
+    termBox.visible = channel >= 0;
     activeRank = rank;
     if (has) {
       const { x, z, height } = tower(rank, predictions, heightScale);
-      const port =
-        ((rank - (predictions.length - 1) / 2) * 6.14) / predictions.length;
+      const port = columnZ(rank, predictions.length);
+      if (termBox.visible) termBox.position.set(wallX, cellY(channel), port);
       const line = channelFrame.geometry.getAttribute("position");
       const wall = 12.057;
       line.setXYZ(0, wall, 2.35, port);
@@ -820,6 +831,7 @@ export function engine(canvas) {
         seed,
       }),
     );
+    boxes.push(projectionGrid(model));
     skyline(model, {
       V,
       box,
@@ -1034,8 +1046,14 @@ export function engine(canvas) {
         possible.add(zone.l);
       }
       if (d < closest) {
+        const resolved = zone.resolve
+          ? zone.resolve(v)
+          : zone.caption === "Mask"
+            ? mask.cellAt(zone.l, v)
+            : zone;
+        if (!resolved) continue;
         closest = d;
-        result = zone.caption === "Mask" ? mask.cellAt(zone.l, v) : zone;
+        result = resolved;
       }
     }
     let limit = result?.caption.startsWith("Head ") ? Infinity : closest;
