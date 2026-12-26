@@ -2322,3 +2322,20 @@ The first and second tables retain the paired repeat and the original sample, re
 | Fold inside | 31.9 | 19.6 | 10839 | 10 |
 
 All 87 Chromium groups and both Firefox and WebKit checks passed. The reader matched all 256 entries. Desktop and fold flight measured 24.1/31.9 FPS, previously 60/60. The overview ran at 60.1/59.9 FPS with one frame copy and one particle draw. The repeat measured 22.2/44.5 FPS on the previous build and 53.9/43.4 here. With the guide closed and near-identical geometry, the timing spread on this shared software renderer is too large to attribute the difference to the guide. The controller input was emulated.
+
+## Screen culling for stars and mask rows
+
+On a software adapter, the renderer skips groups of star sprites, mask rows and projection columns that cannot enter the view. Both the main and reflected camera use a margin around the visible area. Across 480 camera samples, 840,500 out of 2,592,000 stars and 351,458 out of 562,560 matrix triangles were submitted. All 822,530 visible stars and 343,003 visible triangles remained. I compared 32 views per screen, including close approaches and turns. All 32,627,152 pixels matched.
+
+In five repeated 72-frame samples the median time per frame on the ordinary flight path moved from 14.760 to 14.176 ms. Overview movement went from 11.364 to 10.668 ms. The dense case went from 19.622 to 19.340 ms, a small difference given run-to-run variation.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.6 | 1 | 0 | 30.39 |
+| Desktop zoom | 40 | 10.6 | 12916 | 8.62 |
+| Desktop inside | 27.6 | 18.6 | 16648 | 11.29 |
+| Fold overview | 60.1 | 1 | 0 | 11.56 |
+| Fold zoom | 60 | 10.2 | 10415 | 6.47 |
+| Fold inside | 58.1 | 19.6 | 11269 | 10.26 |
+
+The 87 Chromium groups passed, with 256 records intact. Under heavy load one startup exceeded 12 seconds. Three launchers reported cleanup failures after I changed their scheduling. All four passed individually with fresh browsers and the original limits. Firefox and WebKit passed too. Desktop and fold flight measured 27.6/58.1 FPS, previously 24.1/31.9. The overview ran at 59.6/60.1 FPS with one frame copy and one particle draw. Desktop flight is still below the target. Timings include scheduling on this shared machine.

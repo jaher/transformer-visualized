@@ -1,4 +1,5 @@
 import { flightPath } from "./flight-path.mjs";
+import { matrixStrips, visibleStars } from "./screen-cull.mjs";
 import { guideFrame } from "./guide-view.mjs";
 import { mountGates, crossFrame } from "./gate-lamps.mjs";
 import { gateNames, gateX } from "./normalization.mjs";
@@ -76,6 +77,7 @@ export function engine(canvas) {
     );
   starGeo.setAttribute("position", new T.Float32BufferAttribute(stars, 3));
   scene.add(new T.Points(starGeo, starlight()));
+  const sky = useBatches ? visibleStars(starGeo) : null;
   const surface = floor(scene);
   let motion,
     jumped = false,
@@ -328,6 +330,11 @@ export function engine(canvas) {
         lensCamera.matrixWorldInverse,
       ),
     );
+    if (sky)
+      sky(
+        frustum,
+        (4 * 2) / (height * Math.abs(lensCamera.projectionMatrix.elements[5])),
+      );
     for (const cull of clippers)
       cull(
         frustum,
@@ -1129,11 +1136,21 @@ export function engine(canvas) {
       if (mat === glass) m.renderOrder = 3;
       machine.add(m);
     }
+    const screens = mask.build(model);
+    if (useBatches)
+      clippers.push(
+        matrixStrips(
+          screens.geometry,
+          model.tokens.length,
+          model.ranking.length,
+          model.final.output.length,
+        ),
+      );
     machine.add(
       labels.finish(),
       frames.finish(useBatches ? clippers : null),
       traces.finish(useBatches ? clippers : null),
-      mask.build(model),
+      screens,
     );
     lens.load(
       seeds,
