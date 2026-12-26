@@ -365,7 +365,11 @@ function build(previous, full = false) {
       $("#section").value,
       ["Encoder", "Cross-attention"].includes($("#section").value) &&
         selectedLink
-        ? { query: selectedLink.q, key: selectedLink.k }
+        ? {
+            query: selectedLink.q,
+            key: selectedLink.k,
+            channel: $("#channel").selectedIndex,
+          }
         : $("#section").value === "Output"
           ? {
               rank: $("#candidate").selectedIndex,

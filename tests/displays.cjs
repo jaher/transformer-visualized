@@ -75,6 +75,41 @@ const assert = require("node:assert/strict");
       );
       return sizes[0][0] * sizes[0][1];
     };
+    async function closePanel(mode) {
+      // Observe the very first canvas after dismissal. Waiting for just
+      // the settled size would miss a lower-resolution flash on a cut.
+      await p.evaluate(() => {
+        window.closedSizes = [];
+        document.querySelector("#close").addEventListener(
+          "click",
+          () => {
+            function watch() {
+              const c = document.querySelector("#world");
+              closedSizes.push([c.width, c.height]);
+              if (closedSizes.length < 12) requestAnimationFrame(watch);
+            }
+            requestAnimationFrame(watch);
+          },
+          { once: true },
+        );
+      });
+      await p.click("#close");
+      await p.waitForFunction(() => closedSizes.length >= 12);
+      const { sizes, w, h, dpr, limit } = await p.evaluate(() => {
+        const gl = document.querySelector("#world").getContext("webgl2");
+        return {
+          sizes: closedSizes,
+          w: innerWidth,
+          h: innerHeight,
+          dpr: devicePixelRatio,
+          limit: gl.getParameter(gl.MAX_TEXTURE_SIZE),
+        };
+      });
+      const ratio = density(w, h, dpr, mode, true, limit);
+      const expected = [Math.floor(w * ratio), Math.floor(h * ratio)];
+      console.log(mode, "after panel cut", [...new Set(sizes.map(String))]);
+      assert.deepEqual(sizes, Array(12).fill(expected));
+    }
     const full = await size();
     assert(full <= 1610000);
     const initialFold = await rotate(344, 790);
@@ -83,14 +118,14 @@ const assert = require("node:assert/strict");
     assert(fold > 344 * 790);
     await p.click("#settings");
     await p.selectOption("#quality", "Performance");
-    await p.click("#close");
+    await closePanel("Performance");
     assert((await size("Performance")) < fold);
     const initialDesktop = await rotate(1360, 850);
     assert.equal(await size("Performance"), initialDesktop);
     assert(initialDesktop <= 1100000);
     await p.click("#settings");
     await p.selectOption("#quality", "Auto");
-    await p.click("#close");
+    await closePanel("Auto");
     assert((await size()) >= 1360 * 850);
     assert.deepEqual(errors, []);
     for (const [width, height] of [

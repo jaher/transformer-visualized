@@ -3,8 +3,14 @@ import { fitSubject } from "./head-view.mjs";
 // Fit the stack pair and the peaks of the bridges as a single assembly.
 export function twinView(w, h) {
   const portrait = w / h < 0.94;
+  // Lift the camera on short landscape screens so dense source
+  // records do not project onto the very same pixel.
+  const v = Math.max(0, Math.min(1, (440 - h) / 120));
+  const high = v * v * (3 - 2 * v);
   const normal = (
-    portrait ? new Vector3(-44, 65, 1.2) : new Vector3(-16.92, 30, 36)
+    portrait
+      ? new Vector3(-44, 65, 1.2)
+      : new Vector3(-16.92 + 9.42 * high, 30 + 27.5 * high, 36)
   ).normalize();
   const center = new Vector3(-1, 0, -5.2);
   const points = [];

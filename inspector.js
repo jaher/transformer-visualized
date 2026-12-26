@@ -5,7 +5,7 @@ import { link } from "./links.mjs";
 import { trainingControls, trainingRecord } from "./coach.js";
 import { read, precisionTrace, unpackFP8 } from "./cache.mjs";
 import { field } from "./precision.js";
-import { dot, angles, strongest } from "./decoder.mjs";
+import { dot, angles, strongest, norm as normalize } from "./decoder.mjs";
 const format = (v) => (v === -Infinity ? "−∞" : v.toFixed(4));
 function vector(title, x, active = -1) {
   return (
@@ -128,6 +128,8 @@ export function inspect(
         : keyIndex?.key,
     ),
   );
+  const memoryChannel =
+    section === "Cross-attention" ? (keyIndex?.channel ?? 0) : 0;
   if (["Encoder", "Cross-attention"].includes(section)) keyIndex = -1;
   const candidate = select(
     "candidate",
@@ -176,7 +178,9 @@ export function inspect(
       ? Math.max(0, keyIndex)
       : section === "Output" || section === sourceIn
         ? (keyIndex?.channel ?? 0)
-        : outputIndex,
+        : section === "Cross-attention"
+          ? memoryChannel
+          : outputIndex,
   );
   if (
     ["Output", "Input", "Normalization", "Residual", sourceIn].includes(
@@ -228,9 +232,14 @@ export function inspect(
     neuron.hidden = !isMlp(s.value);
     channel.hidden =
       neuron.hidden &&
-      !["Input", "Normalization", "Residual", "Output", sourceIn].includes(
-        s.value,
-      );
+      ![
+        "Input",
+        "Normalization",
+        "Residual",
+        "Output",
+        sourceIn,
+        "Cross-attention",
+      ].includes(s.value);
     if (s.value === "Quantization") {
       if (bit >= model.layers[k].store.bits) bit = -1;
       onChannel(k, i, scalar.selectedIndex - 1, bit, s.value);
@@ -316,16 +325,44 @@ export function inspect(
           ) +
           vector("Weighted V from K" + (key + 1), edge.contribution) +
           vector("Value mixture", edge.value);
-        if (cross)
+        if (cross) {
+          const d = channel.selectedIndex;
+          const state = model.encoder.layers.at(-1).rows[key].output;
+          const final = normalize(state, norm);
+          const centered = norm === "LayerNorm";
+          const center = centered ? final.mean : 0;
+          const divisor = Math.sqrt(
+            (centered ? final.variance : final.rms ** 2) + 1e-5,
+          );
+          html =
+            "<dt>Memory K" +
+            (key + 1) +
+            " · " +
+            norm +
+            " · C" +
+            (d + 1) +
+            '</dt><dd id="memoryEquation">(' +
+            format(state[d]) +
+            " − " +
+            format(center) +
+            ") / " +
+            format(divisor) +
+            " = " +
+            format(final.output[d]) +
+            "</dd><dd>Each gold or rose strip stores one signed channel after the last encoder block. The roof repeats the 16 channels in a grid. The decoder projects this vector into keys and values.</dd>" +
+            html;
           html +=
             vector(
               "Source memory at K" + (key + 1),
               model.encoder.context[key],
+              d,
             ) +
+            vector("Last encoder output", state, d) +
+            stats("Final source " + norm, final) +
             stats(norm + " before cross-attention", row.cross.pre) +
             vector("Cross update", row.cross.update) +
             vector("Residual", row.residual);
-        else {
+        } else {
           const block = model.encoder.layers[k];
           const r = block.rows[query];
           html +=

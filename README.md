@@ -82,6 +82,8 @@ The four catalogs load in parallel with the engine. The startup screen tracks th
 
 When software WebGL starts at a fixed location, Auto prepares the motion and sharpening shaders behind the loader. The full-quality image is ready before the controls appear. Subsequent drags still blend into full detail when the view settles.
 
+With reduced motion enabled, opening or closing a panel at rest keeps the drawing surface at the selected resolution.
+
 The FPS indicator counts frames submitted after the scene appears. It starts fresh if you switch tabs or WebGL restarts. A long pause while the tab is visible counts toward the rate. On software WebGL, six consecutive moving frames of at least 48 ms can lower the motion resolution. Settling the camera restores detail, and the lights keep moving over the cached view.
 
 The same light volumes and bloom follow the machine in the moving preview and at rest. The renderer integrates each volume up to the nearest surface, combines it with scattered light and then shades the full-resolution geometry. The settled view also uses depth of field, contact shadows and a contrast-sensitive edge filter. The floor reflects both decks using a second camera. Fast previews reuse the last reflection, matching its surface coordinates and fading it as the angle changes. The reflection fades out when inspecting a component.
@@ -163,6 +165,8 @@ The encoder's teal cylinders show the 32 gated products and the amber row shows 
 During an encoder pass, follow the gate and up projections into a product. The crest of the wire marks a signed contribution to Down. With MoE selected, the expert probability scales that contribution.
 
 Tap a light on a source token to open **Source input**. Compare the raw embedding with its position offset and sum. The source token selector works independently of the target length.
+
+The side walls of each memory tower repeat the 16 values on its roof. Tap one to trace a component from the last encoder block through normalization to the vector that supplies the cross-attention keys and values.
 
 ### Follow an encoder key
 
@@ -309,6 +313,7 @@ node tests/rotation.cjs
 node tests/dial.cjs
 node tests/atlas.cjs
 node tests/furnace.cjs
+node tests/bookshelf.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

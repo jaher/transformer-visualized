@@ -1921,3 +1921,42 @@ I also fixed the browser tests for links to the dial, input and output wall. A s
 | Fold inside | 41.9 | 19.5 | 10920 | 10 |
 
 All 75 Chromium groups passed locally. The three reload cases passed again with distinct revision queries. Firefox and WebKit passed on desktop and fold layouts. Desktop and fold flight measured 36.5/41.9 FPS, previously 56.8/60. The overview ran at 59.9/60.2 FPS with one frame copy and one particle draw. Warming the pipeline adds time before the loader opens. The opening measurements above cover software WebGL. Live motion still misses 60 FPS on this renderer.
+
+I repeated the flight measurement because the two desktop results differed by 20.3 FPS. With four other browsers working, the old and new builds managed 17.7/12.4 and 12.4/11.4 FPS on desktop/fold. With those browsers closed, I alternated the same two builds, using a fresh page and the same section of the flight each time. The first and second runs favored different builds. The loader change prevents the initial stall, but this test shows no consistent gain in continuous flight.
+
+| Build | Desktop FPS | Fold FPS | Mean draws, desktop/fold | Mean triangles, desktop/fold | Mean texture MiB, desktop/fold |
+|---|---|---|---|---|---|
+| e2c7cb0 | 59.9, 48.3 | 53.9, 58.7 | 18.45/19.45 | 16,993/11,461 | 11.29/10.37 |
+| ab115e3 | 43.7, 58.7 | 58.3, 56.4 | 18.5/19.4 | 17,318/11,229 | 11.29/10.24 |
+
+## Reading normalized encoder memory
+
+The 256 test towers have 12,288 pickable surfaces and 6,009 negative channel values. The camera test checks 2,176 rounded contacts on 16 screens, including 568 × 320. Chromium verified 20 roof and wall taps and 1,152 last-state and normalized channels, plus the existing 380 source, memory and cross-attention targets.
+
+When I changed rendering quality and closed the settings panel with reduced motion enabled, the framing snapped into place while WebGL submitted a lower-resolution frame. The initial 1,360 × 850 test read a width of 819 instead of 1,604 after 680 ms on a busy host. A frame trace reproduced the change from 819 × 512 to 1,604 × 1,003. Immediate panel changes at rest now keep the selected resolution. The first twelve frames after closing held at 454 × 1,042 on the fold in Performance and 1,604 × 1,003 on desktop in Auto, both at DPR 2. The test still checks the settled size, aspect ratio, GL error state and rotation.
+
+These samples use the same camera overlooking the memory towers with three source tokens and five decoder tokens. The zoom follows wall-clock time, so a faster run can submit a different mix of viewing angles. All measurements use Chromium software WebGL.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before, 5 | Desktop detail | 59.9 | 1 | 0 | 30.39 |
+| Before, 5 | Desktop zoom | 43.5 | 10.7 | 4733 | 8.62 |
+| Before, 5 | Fold detail | 60 | 1 | 0 | 11.56 |
+| Before, 5 | Fold zoom | 60 | 9.2 | 1263 | 6.47 |
+| After, 5 | Desktop detail | 60 | 1 | 0 | 30.39 |
+| After, 5 | Desktop zoom | 60 | 9.7 | 4233 | 8.62 |
+| After, 5 | Fold detail | 60 | 1 | 0 | 11.56 |
+| After, 5 | Fold zoom | 60 | 9.2 | 1225 | 6.47 |
+
+The standard decoder route follows.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 1 | 0 | 30.39 |
+| Desktop zoom | 53.5 | 9.8 | 11526 | 8.62 |
+| Desktop inside | 58.7 | 18.5 | 17399 | 11.58 |
+| Fold overview | 60 | 1 | 0 | 11.56 |
+| Fold zoom | 60 | 10.2 | 10212 | 6.47 |
+| Fold inside | 60.1 | 19.5 | 11626 | 10.47 |
+
+All 76 Chromium groups and the Firefox and WebKit samples passed. The data still contains all 256 records. Desktop and fold flight measured 58.7/60.1 FPS, previously 36.5/41.9. The overview ran at 59.9/60 FPS with one frame copy and one particle draw. Rates vary with host load. At maximum source length the towers overlap from some angles. Rotate to expose the other side or use the source and channel selectors.

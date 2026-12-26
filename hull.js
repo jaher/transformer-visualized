@@ -35,7 +35,17 @@ export function portals() {
     float side=min(u,pattern.z-u);
     float dx=clamp(fwidth(u)*.58,.001,.24),dy=clamp(fwidth(v)*.58,.001,.24);
     vec3 c=face;
-    if(kind>7.5) {
+    if(kind>8.5){
+      // Recessed shelves and an inset gold conductor on each corner.
+      float frame=stripe(side-.047,.019,dx);
+      float rib=stripe(mod(v+.037,.308)-.154,.021,dy)*(1.-smoothstep(.045,.146,dy));
+      float foot=stripe(v-1.469,.041,dy)+stripe(v-6.759,.043,dy);
+      float seal=stripe(side-.04,.007,dx);
+      c=face*(.39+.63*frame+.54*rib)+signal*(.025+.66*seal+.77*foot);
+      float seam=stripe(mod(v,.073)-.0365,.012,dy)*(1.-smoothstep(.016,.038,dy));
+      c+=face*(.5*seam+stripe(v-6.89,.029,dy));
+      c+=signal*(.057+.46*rib)*stripe(side-.103,.012,dx);
+    }else if(kind>7.5) {
       // Burnish the angled shoulders on the token case.
       c=face*(.69+.25*cos(3.54*u))+.047*signal;
       c+=vec3(.165,.249,.33)*stripe(abs(u)-1.146,.104,dx);
@@ -43,7 +53,7 @@ export function portals() {
       c*=1.-stripe(thread,.011,dx)*.72;
       c+=vec3(.127,.216,.266)*stripe(thread+.03,.004,dx);
     }else if(kind>6.5) {
-      // Each well carries one pre-position embedding component.
+      // Each well carries a signed embedding or source memory component.
       vec2 q=abs(pattern.xy);
       float d=max(q.x-.89,q.y-.79);
       float gain=pattern.z;

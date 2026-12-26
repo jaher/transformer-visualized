@@ -122,10 +122,13 @@ export function engine(canvas) {
       easing = { from: frameMix, play: playbackMix, start: time };
     }
     if (!easing) return;
-    const t =
-      instant || matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? 1
-        : T.MathUtils.smoothstep(time - easing.start, 0, 550);
+    const snap =
+      instant || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const t = snap ? 1 : T.MathUtils.smoothstep(time - easing.start, 0, 550);
+    // A stationary panel cut only changes the optical centre. Keep the
+    // chosen pixel density, including the first frame after a settings
+    // change. Flights and scene jumps have their own preview policy.
+    if (snap && !jumped && !space && !easing.play) lens.refresh(true);
     frameMix = T.MathUtils.lerp(easing.from, desired, t);
     playbackMix = T.MathUtils.lerp(easing.play, playing, t);
     recompose();

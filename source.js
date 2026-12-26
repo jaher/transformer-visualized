@@ -1,3 +1,4 @@
+import { records, shelve } from "./bookshelf.mjs";
 import { stamp } from "./cartridge.mjs";
 import { sourceRack, sourceLane, sourceWidth, axis } from "./source-rack.mjs";
 import { sourceWire, ignite, expertHeight } from "./source-feed.mjs";
@@ -96,6 +97,7 @@ export function sourceBank(
   arch(-10.696, teal);
   arch(10.18, amber);
   const rack = sourceRack(model);
+  const storage = records(model);
   for (let i = 0; i < n; i++) {
     const z = lane(i),
       word = encoder.tokens[i];
@@ -104,34 +106,11 @@ export function sourceBank(
     boxes.push(rack[i]);
     plaque(text, teal, -13, axis + 0.728, z, 2.2, depth - 0.121, "up");
     glow(-13, axis + 0.878, z, 1.49, teal, lane(1) - lane(0), n);
-    const memory = encoder.context[i];
-    for (let d = 0; d < 16; d++) {
-      const k = d % 4,
-        r = Math.floor(d / 4);
-      const dz = (k - 1.5) * depth * 0.22;
-      led(
-        10.75 + r * 0.365,
-        6.982,
-        z + dz,
-        0.297,
-        0.059,
-        0.176 * depth,
-        pulse(memory[d], memory[d] < 0 ? colors[3] : amber),
-      );
-    }
+    shelve(storage[i], frames.facet);
+    boxes.push(storage[i].rim, storage[i]);
     box(-13, 1.467, z, 2.834, 0.27, depth, plate);
     led(-13, 1.63, z, 2.722, 0.035, 0.65 * depth, bright(teal, 0.62));
-    box(11.3, 3.976, z, 1.746, 5.898, depth, plate);
-    box(11.3, 6.907, z, 1.74, 0.087, depth, ink);
-    for (const side of [-1, 1]) {
-      led(11.3 + side * 0.886, 5.388, z, 0.061, 2.651, 0.193 * depth, amber);
-      led(11.3 + side * 0.908, 6.894, z, 0.089, 0.11, depth, amber);
-    }
-    for (let r = 0; r < 5; r++)
-      led(11.3, 4.183 + 0.559 * r, z, 1.776, 0.061, depth, bright(amber, 0.52));
     glow(11.3, 7.022, z, 1.091, amber, lane(1) - lane(0), n);
-    led(10.411, 2.864, z, 0.052, 3.143, 0.193 * depth, amber);
-    led(11.3, 1.734, z, 1.78, 0.058, depth * 1.018, amber);
     // Carry each source lane below the product bank. The upper run
     // enters the next attention bank after clearing the output cylinders.
     const route = [V(-12.579, 3.068, z)];
@@ -163,21 +142,6 @@ export function sourceBank(
       "Source " + (i + 1) + " · " + word,
       -1,
       { query: i, key: best(encoder.layers[0].rows[i].heads[0].weights) },
-    );
-    zone(
-      "Cross-attention",
-      0,
-      11.3,
-      4.024,
-      z,
-      1.778,
-      6.042,
-      depth,
-      0,
-      target,
-      "Memory " + (i + 1) + " · " + word,
-      -1,
-      { query: target, key: i },
     );
   }
   plaque("SOURCE", teal, -12.844, 0.631, -7.56, 2.92, 0.348);
