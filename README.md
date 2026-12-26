@@ -148,6 +148,8 @@ Three bridges connect those records to the final target query in each decoder bl
 
 The encoder's teal cylinders show the 32 gated products and the amber row shows their 16 Down outputs. Select a product to follow its strongest contribution or an output to find its strongest input. **Encoder MLP** lets you compare all 32 terms for any source token, even when the target is shorter.
 
+During an encoder pass, follow the gate and up projections into a product. The crest of the wire marks a signed contribution to Down. With MoE selected, the expert probability scales that contribution.
+
 ### Follow an encoder key
 
 Open [encoder self-attention](https://jaher.github.io/transformer-visualized/#flight/encoder/2) or [cross-attention](https://jaher.github.io/transformer-visualized/#flight/cross/2). Choose a block, head, query and source key. The four controls work on touch screens too. In self-attention, both positions are in the source. In cross-attention, the query comes from the target. Both can read all source positions.

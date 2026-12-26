@@ -1433,12 +1433,28 @@ const progressBar = $("#progress div"),
 // Three restores the GL state first. Redraw our cached passes before
 // lifting the banner and leave manual pause and the current route intact.
 let lostAt = null,
+  lastVisible = null,
   restoring = false;
+// A context can be available well before the first frame reaches the
+// display. Do not consume a token or a narration stop behind the loader.
+function keepPose(now) {
+  now = Math.max(now, lastVisible);
+  const elapsed = now - lastVisible;
+  if (start !== null && pausedAt === null)
+    start += Math.min(elapsed, Math.max(0, now - start));
+  if (receipt && !returning)
+    receipt.started += Math.min(elapsed, Math.max(0, now - receipt.started));
+  tour.delay(elapsed);
+  world.delayView(elapsed);
+  lastVisible = now;
+  return now;
+}
 const screenCanvas = $("#world");
 screenCanvas.addEventListener("webglcontextlost", (event) => {
   event.preventDefault();
   if (lostAt !== null) return;
-  lostAt = performance.now();
+  lostAt = lastVisible ?? performance.now();
+  lastVisible = lostAt;
   world.release();
   $("#boot").firstChild.textContent = "Restoring the 3D view… ";
   $("#boot").hidden = false;
@@ -1446,12 +1462,8 @@ screenCanvas.addEventListener("webglcontextlost", (event) => {
 });
 screenCanvas.addEventListener("webglcontextrestored", () => {
   if (lostAt === null) return;
-  const now = performance.now(),
-    elapsed = now - lostAt;
-  if (start !== null && pausedAt === null)
-    start += Math.min(elapsed, now - start);
-  tour.delay(elapsed);
-  world.recover(elapsed);
+  keepPose(performance.now());
+  world.recover();
   restoring = true;
   lostAt = null;
   presented = submitted = false;
@@ -1466,6 +1478,7 @@ function tick(time) {
     requestAnimationFrame(tick);
     return;
   }
+  if (restoring) time = keepPose(time);
   if (move(time)) {
     freeCamera();
     finishRide();
@@ -1600,12 +1613,14 @@ function tick(time) {
         "First frame · " +
         Math.round(performance.now()) +
         " ms after navigation";
+    if (restoring) time = keepPose(performance.now());
     restoring = false;
     presented = true;
     last = time;
     count = 0;
   } else if (!submitted) submitted = true;
   else count++;
+  lastVisible = time;
   if (presented && time - last > 1200) {
     $("#fps").textContent = Math.round((count * 1000) / (time - last)) + " FPS";
     last = time;

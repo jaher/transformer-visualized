@@ -16,6 +16,18 @@ const assert = require("node:assert/strict");
     p.on("console", (m) => {
       if (m.type() === "error") errors.push(m.text().slice(0, 310));
     });
+    // Model a driver spending 12 seconds compiling on the first frame
+    // after context creation without keeping a test CPU busy for 12 s.
+    await p.addInitScript(() => {
+      const now = performance.now.bind(performance);
+      const request = window.requestAnimationFrame.bind(window);
+      let cold = 0;
+      Object.defineProperty(performance, "now", { value: () => now() + cold });
+      window.requestAnimationFrame = (fn) => request((t) => fn(t + cold));
+      window.jumpAfterContext = () => {
+        cold += 12000;
+      };
+    });
     await p.goto(
       (process.argv[2] || "http://localhost:8080/") + "#node/attention-gqa",
     );
@@ -82,9 +94,48 @@ const assert = require("node:assert/strict");
     const t = await step();
     await p.waitForTimeout(730);
     assert.equal(await step(), t);
+    await p.evaluate(() => {
+      const world = document.querySelector("#world");
+      const banner = document.querySelector("#boot");
+      const record = new MutationObserver(() => {
+        if (banner.hidden) {
+          const progress = document.querySelector("#scrub");
+          window.atReveal = progress.hidden ? null : progress.valueAsNumber;
+          record.disconnect();
+          // Hold on the first visible advance. Waiting for an automation
+          // round trip can miss the entire pass on a contended renderer.
+          function pauseAtNext() {
+            if (progress.hidden) return;
+            if (progress.valueAsNumber > window.atReveal + 10) {
+              document.getElementById("hold").click();
+              return;
+            }
+            requestAnimationFrame(pauseAtNext);
+          }
+          if (!progress.hidden) requestAnimationFrame(pauseAtNext);
+        }
+      });
+      record.observe(banner, { attributes: true, attributeFilter: ["hidden"] });
+      world.addEventListener("webglcontextrestored", window.jumpAfterContext, {
+        once: true,
+      });
+    });
     await restore();
+    const visible = await p.evaluate(() => window.atReveal);
+    console.log(
+      "First visible step after a cold restart",
+      visible,
+      "previous",
+      t,
+    );
+    assert(
+      visible !== null && Math.abs(visible - t) <= 10,
+      "Playback skipped visible steps during shader setup",
+    );
+    await p.waitForFunction(
+      () => document.querySelector("#hold").textContent === "▶",
+    );
     assert((await step()) > t);
-    await p.click("#hold");
     const frozen = await step();
     await lose();
     await p.setViewportSize({ width: 344, height: 790 });

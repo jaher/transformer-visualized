@@ -3,7 +3,7 @@ import { rail } from "./reactor.mjs";
 import { stride, stepsPerPulse } from "./exchange.mjs";
 
 const vec = (...v) => new Vector3(...v);
-function arc(a, b, lift = 0, depth = 0) {
+export function arc(a, b, lift = 0, depth = 0) {
   return (t, to = vec()) => {
     to.copy(a).lerp(b, t);
     to.y += lift * 4 * t * (1 - t);
@@ -12,7 +12,7 @@ function arc(a, b, lift = 0, depth = 0) {
   };
 }
 const silu = (x) => x / (1 + Math.exp(-x));
-function signal(c, value, point, start, end, kind = 0, caption) {
+export function signal(c, value, point, start, end, kind = 0, caption) {
   return {
     b: c.b,
     d: c.d,
@@ -131,15 +131,16 @@ export function feeds(row, l, cells) {
 const cursor = vec();
 // Keep signed values in the GPU buffer. Color identifies the operation,
 // light intensity carries magnitude, and a red base marks each negative.
-export function charge(frame, pipes, output) {
+export function charge(frame, pipes, output, sourcePipes) {
   const { step, phase } = frame;
   if (
-    step.source ||
+    (step.source && !sourcePipes) ||
     step.section !== "Feed-forward" ||
     step.skip >= step.tokens.length
   )
     return 0;
   let k = 0;
+  const bank = step.source ? sourcePipes : pipes;
   for (const {
     start,
     end,
@@ -151,7 +152,7 @@ export function charge(frame, pipes, output) {
     tint,
     energy,
     active,
-  } of pipes[step.layer]) {
+  } of bank[step.layer]) {
     const t = (phase - start) / (end - start);
     if (t < 0 || t >= 1 || energy === 0) continue;
     const bright = kind !== 0 || active;

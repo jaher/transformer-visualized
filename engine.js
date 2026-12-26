@@ -841,6 +841,7 @@ export function engine(canvas) {
     if (model.encoder)
       sourceBank(model, {
         register: transfers.register,
+        sourcePipes: (transfers.sourcePipes = []),
         chambers,
         V,
         frames,
@@ -1230,13 +1231,15 @@ export function engine(canvas) {
     controls,
     renderer,
     release: lens.release,
-    recover(elapsed) {
+    delayView(elapsed) {
       // A new GL context has no cached scene or depth buffer. Keep the
       // model, selection and in-flight transforms at the interrupted pose.
       for (const tween of [motion, lift, easing])
         if (tween) tween.start += elapsed;
       gates.delay(elapsed);
       stations.delay(elapsed);
+    },
+    recover() {
       lens.restore();
       resize();
     },

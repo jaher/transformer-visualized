@@ -1,3 +1,4 @@
+import { sourceWire, ignite, expertHeight } from "./source-feed.mjs";
 import { intersectCell } from "./reactor.mjs";
 import { furnaceX, canopy, sourceCells } from "./furnace.mjs";
 import { encoderArc, bridgeArc } from "./exchange.mjs";
@@ -21,6 +22,7 @@ export function sourceBank(
   {
     V,
     chambers,
+    sourcePipes,
     frames,
     orb,
     glass,
@@ -273,6 +275,7 @@ export function sourceBank(
     // the source inspector even when the decoder sequence is shorter.
     const set = sourceCells(last, l, n - 1);
     chambers.push(...set);
+    sourcePipes[l] = ignite(last, l, set);
     const anchor = furnaceX(l, 2);
     box(anchor, 1.213, -11, 2.117, 0.426, 5.57, plate);
     led(anchor, 1.203, -8.206, 2.03, 0.052, 0.039, teal);
@@ -334,19 +337,7 @@ export function sourceBank(
       led(c.x, canopy, c.z, 0.149, 0.125, 0.135, c.tint);
       glow(c.x, c.tip, c.z, 1.74, c.tint);
     }
-    path(
-      (t) =>
-        V(
-          a.x + (b.x - a.x) * t,
-          canopy + 0.78 * t * (1 - t),
-          a.z + (b.z - a.z) * t,
-        ),
-      18,
-      0.036,
-      amber,
-      null,
-      hit,
-    );
+    path(sourceWire(a, b), 18, 0.036, amber, null, hit);
     for (let i = 0; i < 4; i++) {
       const px = furnaceX(l, i);
       const p = last.routing[i];
@@ -363,7 +354,7 @@ export function sourceBank(
           );
         continue;
       }
-      const h = 0.15 + 1.29 * p,
+      const h = expertHeight(p),
         y = 1.433 + h * 0.5;
       const tint = last.expert === i ? amber : "#688aa4";
       box(px, y, -8.24, 0.36, h, 0.173, ink);

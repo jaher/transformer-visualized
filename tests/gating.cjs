@@ -6,6 +6,8 @@ require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
   const { decode } = await import("../decoder.mjs");
   const { cylinders } = await import("../reactor.mjs");
   const { feeds } = await import("../gating.mjs");
+  const { ignite } = await import("../source-feed.mjs");
+  const { sourceCells } = await import("../furnace.mjs");
   const { playback } = await import("../trace.mjs");
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
@@ -39,14 +41,16 @@ require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
         null,
         { polling: 70 },
       );
-      for (const [mlp, architecture] of [
+      for (const [mlp, architecture, source = false] of [
         ["SwiGLU", "Decoder"],
         ["MoE", "Encoder–decoder"],
+        ["SwiGLU", "Encoder–decoder", true],
+        ["MoE", "Encoder–decoder", true],
       ]) {
         const cfg = { mlp, architecture, source: "We see the sky" };
         const text = "The future of intelligence is";
         const previous = decode(text, cfg);
-        const append = mlp === "MoE";
+        const append = !source && mlp === "MoE";
         const model = append
           ? decode(text + " bright", cfg, previous)
           : previous;
@@ -57,7 +61,9 @@ require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
             view: 1,
             prompt: text,
             ...cfg,
-            pose: "2.26,1.61,0,-2.31,6.81,5.92",
+            pose: source
+              ? "1.90,2.67,-11,0.84,5.86,5.63"
+              : "2.26,1.61,0,-2.31,6.81,5.92",
           });
         await p.evaluate(
           (hash) =>
@@ -82,16 +88,20 @@ require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
         }, append);
         let clock = 0;
         for (const [i, step] of timeline.steps.entries()) {
-          if (step.source || step.section !== "Feed-forward") continue;
-          const t = model.tokens.length - 1;
+          if (step.source !== source || step.section !== "Feed-forward")
+            continue;
+          const stack = source ? model.encoder : model;
+          const t = stack.tokens.length - 1;
           const l = step.layer;
-          const row = model.layers[l].rows[t];
-          const active = feeds(row, l, cylinders(row, l, t));
+          const row = stack.layers[l].rows[t];
+          const active = source
+            ? ignite(row, l, sourceCells(row, l, t))
+            : feeds(row, l, cylinders(row, l, t));
           const ms = timeline.startAt(i);
           const span = timeline.startAt(i + 1) - ms;
-          for (const phase of [
-            0.098, 0.25, 0.362, 0.456, 0.508, 0.626, 0.75, 0.803, 0.915,
-          ]) {
+          for (const phase of source
+            ? [0.079, 0.163, 0.295, 0.449, 0.583, 0.684, 0.807, 0.932]
+            : [0.098, 0.25, 0.362, 0.456, 0.508, 0.626, 0.75, 0.803, 0.915]) {
             const target = ms + phase * span;
             const buffers = await p.evaluate((dt) => move(dt), target - clock);
             assert.equal(
@@ -141,14 +151,21 @@ require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
             }
             assert.equal(tags.size, selected.length);
             poses++;
-            if (phase === 0.456 && l === 1) {
+            if ((phase === 0.456 || phase === 0.684) && l === 1) {
               const held = await p.evaluate(() => {
                 el("hold").click();
                 return move(800);
               });
               assert.deepEqual(held, buffers);
               await p.screenshot({
-                path: "/tmp/proof/firing-" + width + "-" + mlp + ".png",
+                path:
+                  "/tmp/proof/" +
+                  (source ? "source-" : "") +
+                  "firing-" +
+                  width +
+                  "-" +
+                  mlp +
+                  ".png",
               });
               await p.evaluate(() => el("hold").click());
             }
@@ -170,7 +187,7 @@ require("node:fs").mkdirSync("/tmp/proof", { recursive: true });
     }
     console.log(
       checked,
-      "GPU energy samples matched signed gate, up, product, router, weighted term and down values over",
+      "GPU samples matched encoder and decoder signed gate, up, product, router, weighted term and down values over",
       poses,
       "frames",
     );

@@ -1737,3 +1737,20 @@ The first comparison faces an encoder MoE chamber. The decoder measurements foll
 All 72 local Chromium cases passed, including repeat checks of the first 26 cases with the new label shader. The first live encoder link test on the prior release passed on retry. The harness now waits for the canonical address. The desktop encoder zoom measured 38 FPS. The standard flight measured 25.9 and 45.4 FPS. Software rendering under contention remains the main weakness.
 
 In a separate controlled camera comparison, four alternating trials of 72 frames gave median renderer times of 21.59 → 22.53 ms in flight, 32.60 → 34.03 ms with two stacks and 38.96 → 33.17 ms at full length. The last two scenes drew 714 and 416 fewer triangles. Host CPU pressure rose from 8.8% to 56.4% over the experiment. These are rendering times with an instrumented clock and GPU synchronization, separate from the real-time FPS measurements.
+
+## Following an encoder product during playback
+
+The encoder reuses the particle buffer for the router, SiLU gate, up projection, product, selected term and Down outputs. The path tests check 1,321,128 samples, 12,924 endpoints and 7,200 frame states. In Chromium, 31,290 GPU samples across 204 frames matched the corresponding signed values for encoder and decoder.
+
+A resource-heavy test also revealed that shader recovery could consume a running pass while the loading message was visible. The clock now preserves the last visible pose through context creation and both warmup frames. A browser test simulates a twelve-second driver delay, checks the first visible step, pauses immediately after playback advances, restores again at 344px and resumes through the on-screen control. The delayed run resumed at step 108 of 1,000, matching the last displayed step.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 58.4 | 2 | 2 | 30.39 |
+| Desktop zoom | 42.8 | 10.6 | 12535 | 8.62 |
+| Desktop inside | 58.9 | 18.4 | 17127 | 11.29 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 10.3 | 10570 | 6.47 |
+| Fold inside | 60 | 19.5 | 11611 | 10.47 |
+
+All 72 browser cases passed on the amended build, including reruns of the first 44 after the recovery fix. In a second delayed run, the last visible and first recovered steps both read 113. The decoder tracking shot recorded 58.9 and 60 FPS, up from 25.9 and 45.4. This change concerns the encoder path and recovery. Host load changed between runs, so the comparison cannot establish a speedup. Desktop attention zoom fell from 52 to 42.8 FPS and remains a weak spot.
