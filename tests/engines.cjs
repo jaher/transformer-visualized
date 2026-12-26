@@ -38,7 +38,11 @@ async function check(engine, url) {
       // the same animation callback group as the scene. Exclude the DOM.
       const [width, height, error, lit] = await p.evaluate(
         () =>
-          new Promise((resolve) =>
+          new Promise((resolve) => {
+            // Reduced motion stops submitting frames when the scene is
+            // stationary. Request a fresh render at this same resolution
+            // before sampling the unpreserved WebGL drawing buffer.
+            window.dispatchEvent(new Event("resize"));
             requestAnimationFrame(() => {
               const gl = document.querySelector("#world").getContext("webgl2");
               const w = gl.drawingBufferWidth,
@@ -57,8 +61,8 @@ async function check(engine, url) {
               for (let i = 0; i < pixels.length; i += 4)
                 if (Math.max(pixels[i], pixels[i + 1], pixels[i + 2]) > 70) n++;
               resolve([w, h, gl.getError(), n]);
-            }),
-          ),
+            });
+          }),
       );
       assert(width > 0 && height > 0);
       assert.equal(error, 0);

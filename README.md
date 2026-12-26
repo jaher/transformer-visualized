@@ -92,6 +92,8 @@ The same light volumes and bloom follow the machine in the moving preview and at
 
 If WebGL loses its context, the renderer shows a recovery banner and holds playback. It releases graphics handles while the old context is still lost, keeping the backing arrays and canvases for the next upload. When the browser restores the context, the site recreates the cached view and preserves the selected record, prompt and playback state. A driver can still stall immediately after recovery. For the first four callbacks, each advances the playback clock by at most 100 ms before the speed multiplier. The FPS counter measures actual elapsed time throughout.
 
+If the browser requests reduced motion, the renderer stops submitting unchanged frames once the camera settles. **Still** in the status area means the last presented frame is being retained. You can still play a prompt or a single attention row.
+
 ### Find a station
 
 Hover over a component for a value, then click or tap to open the inspector. Captions look for space clear of the projected part, pointer and controls. When the part fills the window they can sit over its surface. If the viewport has no free space around the controls and pointer, the caption stays hidden and selection still works.

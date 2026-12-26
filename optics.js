@@ -282,6 +282,8 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
   const cloud = new T.Points(points, material);
   cloud.frustumCulled = false;
   particles.add(cloud);
+  const preference = matchMedia("(prefers-reduced-motion: reduce)");
+  let atRest = false;
   let dirty = true,
     cut = false,
     settle = 0,
@@ -381,7 +383,12 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
     jumped,
     animating,
   ) {
-    carry(receive(receipt) ?? trace);
+    const returned = receive(receipt);
+    // Replaying one attention row uses a clock separate from the pass.
+    // Respect explicit Play and scrub actions even with reduced motion.
+    const replay = focal.z === 14 && paths?.score?.()?.preview != null;
+    const quiet = preference.matches && !trace && !returned && progress == null && !replay;
+    carry(returned ?? trace);
     uniforms.inPass.value = trace ? 1 : 0;
     showPulses(trace, paths, focal);
     // OrbitControls round-trips spherical coordinates even at rest.
@@ -414,6 +421,19 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
       settle = 0;
       cut = false;
     } else if (movingView) settle = time + 160;
+    // Once a reduced-motion pose is finished, the compositor retains
+    // its last complete frame. Keep polling input and the camera, but
+    // skip both the frame copy and the autonomous particle redraw.
+    const finished =
+      quiet &&
+      !changed &&
+      !dirty &&
+      !jumped &&
+      !wasMoving &&
+      time >= settle &&
+      !heldMs;
+    if (finished && atRest) return false;
+    atRest = quiet;
     // The initial jump has no prior view to blend from. Warm the real
     // motion pipeline on software WebGL, then finish this same pose at
     // full quality before handing the first frame to the browser.
@@ -523,7 +543,7 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
         wasMoving = moving;
       }
       if (fast && !direct) uniforms.sweep.value = -50;
-      uniforms.clock.value = (trace?.elapsed ?? time) * 0.001;
+      uniforms.clock.value = quiet ? 0 : (trace?.elapsed ?? time) * 0.001;
       if (
         software &&
         !moving &&
@@ -560,9 +580,13 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
       renderer.autoClear = false;
       renderer.render(particles, camera);
       renderer.autoClear = true;
-      // The first image is still behind the loader. Complete the
-      // transition now so the scene opens at full resolution.
-      if (warmBlend) settleFrame(time, true, false);
+      // The warm-up frame uses the preview to compile both sides
+      // of the transition. Present the finished film on the next
+      // callback, when the loader closes, even with reduced motion.
+      if (warmBlend) {
+        settleFrame(time, true, false);
+        atRest = false;
+      }
       // Submit the first software preview as one complete frame. Otherwise
       // a CPU driver can defer part of the pipeline setup to the first input.
       // This is a submission hint, with no readback or wait on the GPU.
@@ -571,6 +595,7 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
         renderer.getContext().flush();
       }
     }
+    return true;
   }
   return {
     pick,

@@ -1356,7 +1356,7 @@ export function engine(canvas) {
     const animating = !!(motion || lift || easing || lifting);
     const docked = stations.tick(camera, time);
     marker.visible = !!hover && !docked;
-    lens.render(
+    const rendered = lens.render(
       time,
       progress,
       plane,
@@ -1369,6 +1369,7 @@ export function engine(canvas) {
       animating,
     );
     jumped = false;
+    return rendered;
   }
   return {
     interrupt() {

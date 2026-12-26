@@ -1792,7 +1792,7 @@ function tick(time) {
       ? model.tokens.length
       : 0,
   );
-  world.frame(time, p, encoding ? -11 : 0, trace, receipt);
+  const rendered = world.frame(time, p, encoding ? -11 : 0, trace, receipt);
   const wantCallouts =
     !focus.active() &&
     !current &&
@@ -1840,10 +1840,17 @@ function tick(time) {
   lastVisible = time;
   // A callback timestamp can precede a long shader compile. Measure
   // completed submissions after reveal and omit time in hidden tabs.
-  if (presented && !document.hidden) {
+  if (!rendered) {
+    if (last !== null || $("#fps").textContent !== "Still") {
+      clearRate();
+      $("#fps").textContent = "Still";
+    }
+  } else if (presented && !document.hidden) {
     const done = performance.now();
-    if (last === null) last = done;
-    else if (done > last) {
+    if (last === null) {
+      if ($("#fps").textContent === "Still") $("#fps").textContent = "";
+      last = done;
+    } else if (done > last) {
       count++;
       if (done - last >= 1200) {
         const rate = (count * 1000) / (done - last);

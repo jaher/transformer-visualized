@@ -81,6 +81,9 @@ const assert = require("node:assert/strict");
       rows.push([x, bottom]);
     }
     const result = await p.evaluate((rows) => {
+      // Render the current pose in this callback. The compositor can
+      // clear an unpreserved drawing buffer between stationary frames.
+      dispatchEvent(new Event("resize"));
       for (let i = 0; i < 16; i++) advance(34);
       const c = document.querySelector("#world");
       const buffer = document.createElement("canvas");
@@ -155,10 +158,13 @@ const assert = require("node:assert/strict");
             ctx.drawImage(canvas, 0, 0, w, h);
             return ctx.getImageData(0, 0, w, h).data;
           };
+          dispatchEvent(new Event("resize"));
           advance(2100);
           advance(300);
           for (let i = 0; i < 12; i++) advance(34);
           const before = get();
+          if (!before.some((v, i) => i % 4 !== 3 && v > 110))
+            throw Error("Empty camera pose");
           canvas.dispatchEvent(
             new WheelEvent("wheel", {
               clientX: w / 2,

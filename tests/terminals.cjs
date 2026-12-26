@@ -55,9 +55,36 @@ require("./district.cjs")("0", async ({ p, fold, proof, index }) => {
         );
       });
       await p.waitForTimeout(530);
+      // Check the composited image after reduced motion has gone idle.
+      // Read a narrow strip before the pointer opens a channel tooltip.
+      const first = ys[0] - 2;
+      const strip = await p.screenshot({
+        clip: {
+          x: width / 2,
+          y: first,
+          width: 1,
+          height: ys.at(-1) - first + 2,
+        },
+      });
+      const presented = await p.evaluate(
+        async ({ data, ys, first }) => {
+          const img = new Image();
+          img.src = "data:image/png;base64," + data;
+          await img.decode();
+          const ctx = new OffscreenCanvas(1, img.height).getContext("2d");
+          ctx.drawImage(img, 0, 0);
+          return ys.map((y) =>
+            Array.from(ctx.getImageData(0, y - first, 1, 1).data),
+          );
+        },
+        { data: strip.toString("base64"), ys, first },
+      );
       const test = await p.evaluate(
         (ys) =>
-          new Promise((r) =>
+          new Promise((r) => {
+            // The WebGL drawing buffer is unpreserved. Request a draw
+            // at the unchanged pose and sample it before compositing.
+            dispatchEvent(new Event("resize"));
             requestAnimationFrame(() => {
               const canvas = document.getElementById("world");
               const gl = canvas.getContext("webgl2");
@@ -82,8 +109,8 @@ require("./district.cjs")("0", async ({ p, fold, proof, index }) => {
                 return [Array.from(pixel), e.hidden ? "" : e.textContent];
               });
               r([checks, gl.getError()]);
-            }),
-          ),
+            });
+          }),
         ys,
       );
       assert.equal(test[1], 0);
@@ -101,11 +128,12 @@ require("./district.cjs")("0", async ({ p, fold, proof, index }) => {
           ),
           JSON.stringify({ label, width, l, h, d, pose, ys, test }),
         );
-        const [red, green] = rgba;
-        assert(
-          (green - red) * (q[d] >= 0 ? 1 : -1) > 3,
-          JSON.stringify({ rgba, width, l, h, d, pose, ys, test }),
-        );
+        for (const [red, green] of [rgba, presented[d]]) {
+          assert(
+            (green - red) * (q[d] >= 0 ? 1 : -1) > 3,
+            JSON.stringify({ rgba, presented, width, l, h, d, pose, ys, test }),
+          );
+        }
         samples++;
       }
       const d = j;
@@ -150,7 +178,7 @@ require("./district.cjs")("0", async ({ p, fold, proof, index }) => {
     hits +
       " globe taps, " +
       samples +
-      " channel colors and signs, " +
+      " channel colors and signs in the browser image and WebGL buffer, " +
       factors +
       " query factors across MHA, GQA, MQA and MLA passed",
   );

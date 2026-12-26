@@ -42,7 +42,10 @@ const assert = require("node:assert/strict");
     const snapshot = () =>
       p.evaluate(
         () =>
-          new Promise((resolve) =>
+          new Promise((resolve) => {
+            // At rest an unpreserved drawing buffer is empty. Refresh
+            // the current view, then sample that frame before presentation.
+            dispatchEvent(new Event("resize"));
             requestAnimationFrame(() => {
               const c = document.querySelector("#world"),
                 t = document.createElement("canvas");
@@ -55,8 +58,8 @@ const assert = require("node:assert/strict");
                 ctx.getImageData(0, 0, t.width, t.height).data,
               ).filter((_, i) => i % 4 !== 3);
               resolve({ data, err: c.getContext("webgl2").getError() });
-            }),
-          ),
+            });
+          }),
       );
     const lose = async () => {
       await p.evaluate(() => {

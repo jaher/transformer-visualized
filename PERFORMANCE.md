@@ -2551,3 +2551,37 @@ The runner rejected stale JavaScript and CSS, duplicate versioned URLs, a source
 | Fold inside | 59.5 | 19.6 | 12309 | 10.23 |
 
 All 92 Chromium groups ran through the new command. The 256 records and Firefox and WebKit checks passed. Desktop and fold flight measured 59.2/59.5 FPS, previously 51.5/55. The overview ran at 59.9/60.3 FPS with one frame copy and one particle draw. The JavaScript bundle is unchanged. The difference is run-to-run variation. The software driver can still miss frames under load.
+
+## Let a still reduced-motion view rest
+
+After a reduced-motion view settles, the compositor retains the image. In a six-image comparison spanning 144 browser callbacks, the renderer performed no draws or copies. The initial prototype could keep a low-resolution preview after preparing both render paths. A fresh draw of the same camera pose revealed the mistake. The finished frame now lands before the loader closes and matches a forced refresh on both desktop and fold. Input, resizing, a change in the motion preference and explicit playback all woke it. An early version of the test missed the separate clock used for single-row replays. Checking the preview signal fixed this. The replay test then passed 3,954 samples and 24 frozen frames.
+
+A channel-color test originally sampled an empty WebGL drawing buffer after the browser composited the frame. It now reads the visible screenshot first and requests a fresh draw at the same pose. All 32 query channels matched the sign of the live tensor in both images.
+
+The first and second tables retain the paired repeat and the original sample, respectively. For the repeat I ran the previous release and then this build in separate Chromium processes on the same host. Both used the same camera sequence.
+
+| Repeat | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Previous | Desktop overview | 58.0 | 1.0 | 0 | 30.39 |
+| Previous | Desktop zoom | 38.0 | 9.7 | 13811 | 8.62 |
+| Previous | Desktop flight | 49.8 | 18.6 | 19418 | 11.29 |
+| Previous | Fold overview | 60.0 | 1.0 | 0 | 11.56 |
+| Previous | Fold zoom | 59.6 | 10.3 | 12694 | 6.47 |
+| Previous | Fold flight | 51.1 | 19.6 | 12489 | 10.0 |
+| Current | Desktop overview | 57.0 | 1.0 | 0 | 30.39 |
+| Current | Desktop zoom | 57.7 | 9.7 | 13747 | 8.62 |
+| Current | Desktop flight | 52.7 | 18.6 | 19457 | 11.29 |
+| Current | Fold overview | 58.7 | 1.0 | 0 | 11.56 |
+| Current | Fold zoom | 55.0 | 10.5 | 13015 | 6.47 |
+| Current | Fold flight | 41.2 | 19.5 | 11500 | 10.0 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.9 | 1 | 0 | 30.39 |
+| Desktop zoom | 38 | 10.5 | 15116 | 8.62 |
+| Desktop inside | 45 | 18.6 | 19295 | 11.29 |
+| Fold overview | 60.3 | 1 | 0 | 11.56 |
+| Fold zoom | 56.4 | 10.2 | 12581 | 6.47 |
+| Fold inside | 46 | 19.5 | 11509 | 10 |
+
+All 93 Chromium groups, 256 records, Firefox and WebKit passed. Desktop and fold flight measured 45/46 FPS, previously 59.2/59.5. The overview ran at 59.9/60.3 FPS with one frame copy and one particle draw. The sign of the desktop flight difference changed in the repeat. The timing samples do not establish a speedup in motion. The still view continues to poll for input.

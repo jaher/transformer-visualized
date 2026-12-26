@@ -29,16 +29,45 @@ const url = process.argv[2] || "http://localhost:8080/";
         let t = 800,
           pending = [],
           epoch = 0;
+        // Sample the latest submission from this GL context while the
+        // buffer is valid. Reduced motion can skip idle submissions.
+        let drew = false;
+        const measure = () => {
+          const canvas = el("world");
+          const tiny = document.createElement("canvas");
+          tiny.width = 64;
+          tiny.height = 48;
+          const ctx = tiny.getContext("2d");
+          ctx.drawImage(canvas, 0, 0, 64, 48);
+          const lit = ctx
+            .getImageData(0, 0, 64, 48)
+            .data.filter((x, i) => i % 4 !== 3 && x > 110).length;
+          window.presentedLights = lit;
+        };
         window.step = (dt) => {
           t += dt;
+          drew = false;
           let q = pending;
           pending = [];
           for (const f of q) f(t);
+          if (drew) measure();
         };
         window.requestAnimationFrame = (f) => pending.push(f);
         Object.defineProperty(performance, "now", { value: () => t });
         window.el = (id) => document.getElementById(id);
         const proto = WebGL2RenderingContext.prototype;
+        for (const name of [
+          "drawArrays",
+          "drawElements",
+          "drawArraysInstanced",
+          "drawElementsInstanced",
+        ]) {
+          const draw = proto[name];
+          proto[name] = function (...args) {
+            drew = true;
+            return draw.apply(this, args);
+          };
+        }
         if (instanced) {
           const ext = proto.getExtension;
           proto.getExtension = function (name) {
@@ -50,7 +79,14 @@ const url = process.argv[2] || "http://localhost:8080/";
         // Ensure the test fails even if a library consumes the GL error.
         const owners = new WeakMap();
         window.stale = [];
-        document.addEventListener("webglcontextrestored", () => epoch++, true);
+        document.addEventListener(
+          "webglcontextrestored",
+          () => {
+            epoch++;
+            window.presentedLights = 0;
+          },
+          true,
+        );
         for (const type of [
           "Texture",
           "Framebuffer",
@@ -91,14 +127,7 @@ const url = process.argv[2] || "http://localhost:8080/";
           for (let i = 0; i < 10; i++) step(34);
           const canvas = el("world"),
             gl = canvas.getContext("webgl2");
-          const tiny = document.createElement("canvas");
-          tiny.width = 64;
-          tiny.height = 48;
-          const ctx = tiny.getContext("2d");
-          ctx.drawImage(canvas, 0, 0, 64, 48);
-          const lit = ctx
-            .getImageData(0, 0, 64, 48)
-            .data.filter((x, i) => i % 4 !== 3 && x > 110).length;
+          const lit = window.presentedLights;
           return { err: gl.getError(), stale: stale.slice(0, 4), lit };
         });
       await settle();
