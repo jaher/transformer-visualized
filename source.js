@@ -1,3 +1,4 @@
+import { encoderArc, bridgeArc } from "./exchange.mjs";
 import { Color } from "three";
 
 const plate = "#223958",
@@ -28,6 +29,7 @@ export function sourceBank(
     plaque,
     zone,
     seed,
+    register,
     colors,
   },
 ) {
@@ -241,18 +243,9 @@ export function sourceBank(
             qZ = lane(q);
           const gain = 0.38 + Math.sqrt(w) * 0.7;
           const c = bright(tone, gain);
-          path(
-            (t) =>
-              V(
-                px + 0.13 * Math.sin(t * 2 * Math.PI),
-                3.226 +
-                  (0.71 + Math.abs(qZ - keyZ) * 0.57) * Math.sin(Math.PI * t),
-                keyZ + (qZ - keyZ) * t,
-              ),
-            20,
-            0.019 + 0.115 * w,
-            c,
-          );
+          const curve = encoderArc(px, keyZ, qZ);
+          register("encoder", l, h, q, i, w, tone, curve);
+          path(curve, 20, 0.019 + 0.115 * w, c);
           seed(px, 3.226, keyZ, -1, qZ, 0.42 + 0.35 * w, c);
         });
       }
@@ -328,12 +321,8 @@ export function sourceBank(
       weights.forEach((w, j) => {
         const shift = ((j - (n - 1) / 2) * 0.61) / n;
         seed(xx, 4.09, -7.1, 5, w, 0.28 + 0.47 * w, color, 0, shift);
-        const arc = (t) =>
-          V(
-            xx + shift * (1 - t),
-            4.09 - 3.39 * t + (5.04 + 0.61 * w) * Math.sin(t ** 1.7 * Math.PI),
-            -7.1 + 4.4 * t,
-          );
+        const arc = bridgeArc(xx, shift, w);
+        register("cross", l, h, target, j, w, color, arc);
         const peak = j === k ? arc(15 / 24) : null;
         if (peak) {
           orb(peak.x, peak.y, peak.z, 0.159, bright(color, 1.64));

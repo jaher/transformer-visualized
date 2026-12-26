@@ -1188,3 +1188,20 @@ Across 96 model and storage combinations, the unit test recomputes 89,856 scalar
 | Fold inside | 58.7 | 18 | 11285 | 10.47 |
 
 Chromium checked 34 actual taps in the live encoder and decoder panels and all 448 product rows they opened. The interior measured 56 FPS on desktop and 58.7 on the fold, down from 60 and 59. The desktop adaptive preview ended at 709 × 443. That smaller render target reduces the texture estimate and can soften text inside the machine during movement. The panel itself stays at the browser's resolution.
+
+## Weighted attention during playback
+
+A single dynamic point buffer follows the same curves as the attention ribbons. The decoder reuses it for self-attention and the encoder bridge. The encoder uses it on its two visible query rows. The buffer can hold 544 simultaneous causal edges with seven samples per trail. It adds one draw during transfers, writes only the active range and allocates no textures. The frame test matched 126,000 samples and excluded 43,440 masked or previously computed edges.
+
+The first intensity setting obscured the center of the head bank. In a fixed 356 × 310 crop, 5,312 to 7,090 pixels had all three channels above 237 at 33%, 57% and 79% through the operation. The lower gain brought the range down to 1,436 to 1,971. The previous ambient-only version had 567 to 761 such pixels. These are three paused views of one prompt. Dense prompts with every query enabled can still have overlapping light.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 2 | 2 | 30.39 |
+| Desktop zoom | 59.3 | 9.2 | 10223 | 8.62 |
+| Desktop inside | 60.1 | 17.1 | 16121 | 12.05 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 9.7 | 9661 | 6.47 |
+| Fold inside | 58.5 | 18.2 | 11333 | 10.47 |
+
+The two viewport tests read 4,734 pulse positions and weights from WebGL over 54 steps, then paused and verified that the points held their coordinates. Interior draw counts increased by 0.1 on desktop and 0.2 on the fold when averaged over the ride. The texture estimate stayed constant. The desktop run reached 60.1 FPS at the same 709 × 443 internal resolution as the previous run. This reflects one adaptive sample, with no evidence that adding lights improves rendering speed.

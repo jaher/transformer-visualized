@@ -246,6 +246,7 @@ export function ribbons(selection, rise, rowScope, software) {
   }
   return {
     crossHit,
+    visible,
     begin() {
       paths = [];
       bridges = [];

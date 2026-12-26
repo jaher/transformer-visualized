@@ -1,3 +1,4 @@
+import { exchanges, selfArc } from "./exchange.mjs";
 import { diamonds } from "./beacons.mjs";
 import { bankLayout } from "./cache-flow.mjs";
 import { bypass } from "./bypass.js";
@@ -318,6 +319,7 @@ export function engine(canvas) {
     frames.begin();
     traces.begin();
     const seeds = [];
+    const transfers = exchanges(traces.visible, selection, rise);
     // Preserve packet phase and background position across prompt/config changes.
     let stream = 0x325842;
     function jitter() {
@@ -701,14 +703,8 @@ export function engine(canvas) {
           seed(ax, 0.62, z(i), 6, 0, 0.33, c, 1 + l * 4 + h, i);
           weights.forEach((w, j) => {
             if (!w) return;
-            const point = (t) =>
-              V(
-                ax + (i === j ? 0.14 * sin(2 * PI * t) : 0.08 * sin(PI * t)),
-                0.62 +
-                  (i === j ? 0.46 : 1.5 + Math.abs(z(i) - z(j)) * 0.75) *
-                    sin(PI * t),
-                z(j) + (z(i) - z(j)) * t,
-              );
+            const point = selfArc(ax, z(j), z(i));
+            transfers.register("self", l, h, i, j, w, c, point);
             const tone = new T.Color(c).multiplyScalar(0.13 + 1.37 * w);
             if (i !== j)
               seed(
@@ -875,6 +871,7 @@ export function engine(canvas) {
     });
     if (model.encoder)
       sourceBank(model, {
+        register: transfers.register,
         V,
         frames,
         orb,
@@ -993,7 +990,13 @@ export function engine(canvas) {
       traces.finish(software ? clippers : null),
       mask.build(model),
     );
-    lens.load(seeds, model.tokens.length, model.encoder, model.layers[0].store);
+    lens.load(
+      seeds,
+      model.tokens.length,
+      model.encoder,
+      model.layers[0].store,
+      transfers,
+    );
     gates.load(model);
   }
   const pointer = new T.Raycaster();

@@ -65,6 +65,7 @@ export function sequence(model, source = false) {
       states.map((row) => row.heads.flatMap((h) => h.value)),
       "Head 1 · " + memberships(last.heads[0].weights),
     );
+    rows.at(-1).transfer = source ? "encoder" : "self";
     block(
       1.72,
       "Attention",
@@ -94,6 +95,7 @@ export function sequence(model, source = false) {
         states.map((r) => r.cross.update),
         "Source · " + memberships(last.cross.heads[0].weights),
       );
+      rows.at(-1).transfer = "cross";
       block(
         additions.cross,
         "Residual",

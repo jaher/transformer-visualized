@@ -1,3 +1,4 @@
+import { pulseLayer } from "./pulse.js";
 import { bankLayout, recordsAt } from "./cache-flow.mjs";
 import { bypassShader } from "./junctions.mjs";
 import { releaseGraphics } from "./recovery.js";
@@ -48,6 +49,7 @@ export function optics(
     pixel: { value: new T.Vector2() },
     clock: { value: 0 },
     sweep: { value: -60 },
+    inPass: { value: 0 },
     fillKV: { value: new T.Vector3() },
     addressing: { value: new T.Vector3() },
     projecting: { value: -1 },
@@ -174,9 +176,19 @@ return factor*(1.-focal.y*(1.-local)*.95);}
     depthTest: false,
     blending: T.AdditiveBlending,
     vertexShader: `${bypassShader}
-uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting;uniform vec2 resolution;attribute vec4 path;attribute vec3 tint;attribute vec3 edge;uniform vec3 selection,rise,focal;uniform float rowScope;varying vec3 color;
+uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uniform vec2 resolution;attribute vec4 path;attribute vec3 tint;attribute vec3 edge;uniform vec3 selection,rise,focal;uniform float rowScope;varying vec3 color;
  void main(){
  vec3 p=position;float phase=fract(clock*path.z+path.w);
+ if(path.x==-8.){
+    vec4 eye=modelViewMatrix*vec4(p,1.);
+    color=tint;
+    gl_Position=projectionMatrix*eye;
+    gl_PointSize=clamp(path.y*resolution.y/max(.1,-eye.z),1.,96.);
+    return;
+ }
+ if(inPass>0. && (path.x==1. || path.x==-1. || path.x==5.)){
+    gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;
+ }
  if(path.x==-7.){
     if(projecting!=path.z) {gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
     p.y+=path.y*(fillKV[int(path.z)]-.5);
@@ -256,6 +268,8 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting;uniform ve
  gl_FragColor=vec4(color,core*visibility);
  }`,
   });
+  let paths;
+  const showPulses = pulseLayer(particles, material);
   const cloud = new T.Points(points, material);
   cloud.frustumCulled = false;
   particles.add(cloud);
@@ -303,7 +317,8 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting;uniform ve
     pulses.matrix = object.matrix;
     particles.add(pulses);
   }
-  function load(seeds, tokens, pair, store) {
+  function load(seeds, tokens, pair, store, transfers) {
+    paths = transfers;
     uniforms.addressing.value.set(
       bankLayout(store).pitch,
       tokens,
@@ -356,6 +371,8 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting;uniform ve
     receipt,
   ) {
     carry(receive(receipt) ?? trace);
+    uniforms.inPass.value = trace ? 1 : 0;
+    showPulses(trace, paths);
     // OrbitControls round-trips spherical coordinates even at rest.
     // Compare against the last rendered pose, so that slow inputs add
     // up while round-off can't trap the lens in its motion preview.
