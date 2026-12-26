@@ -2466,3 +2466,37 @@ The first and second tables retain the paired repeat and the original sample, re
 | Fold inside | 58.6 | 19.6 | 12278 | 10.24 |
 
 All 90 Chromium checks, all 256 records, Firefox and WebKit passed. Desktop and fold flight measured 42.1/58.6 FPS, previously 59.4/50. The overview ran at 60/60 FPS with one frame copy and one particle draw. Closing the rails adds triangles with the same number of draws in the repeat. Tracking in that pair moved from 57.3/59 to 57.5/59.7 FPS. The lower desktop rate in the first run did not repeat. Neither pair guarantees a steady 60 FPS.
+
+## Select projected Q, K and V channels in 3D
+
+The browser checks 1,680 rounded cell centers, 24 taps, 288 signed values and 672 projection terms. Adjacent channels can be less than a pixel apart on a short landscape phone with 16 tokens. Selecting each of the 16 larger token labels at 653 × 280 reached all 192 channels. The initial layout selected seven wrong cells at 568 × 320. Wider spacing and registration against the front of the deck fixed those hits.
+
+The sign check reads all 8,640 bar positions and colors for a five-token prompt across three blocks, four heads, twelve channels, four attention modes and three cache precisions. It found 180 exact zeros. They use a white line at the center of the cell and a neutral value in the inspector. The original sign test incorrectly classified quantized zero as positive.
+
+The first and second tables retain the paired repeat and the original sample, respectively. For the repeat I ran the previous release and then this build in separate Chromium processes on the same host. Both used the same camera sequence.
+
+| Repeat | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Previous | Desktop overview | 59.9 | 1.0 | 0 | 30.39 |
+| Previous | Desktop zoom | 12.5 | 12.4 | 18384 | 8.62 |
+| Previous | Desktop flight | 24.9 | 18.6 | 19105 | 11.29 |
+| Previous | Fold overview | 59.0 | 1.0 | 0 | 11.56 |
+| Previous | Fold zoom | 41.9 | 12.7 | 16379 | 6.47 |
+| Previous | Fold flight | 38.4 | 19.6 | 12107 | 10.0 |
+| Current | Desktop overview | 59.9 | 1.0 | 0 | 30.39 |
+| Current | Desktop zoom | 27.3 | 11.3 | 16637 | 8.62 |
+| Current | Desktop flight | 25.9 | 18.6 | 19149 | 11.29 |
+| Current | Fold overview | 60.2 | 1.0 | 0 | 11.56 |
+| Current | Fold zoom | 50.1 | 11.4 | 14516 | 6.47 |
+| Current | Fold flight | 42.6 | 19.6 | 11837 | 10.0 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.7 | 1 | 0 | 30.39 |
+| Desktop zoom | 20.5 | 12.8 | 19158 | 8.62 |
+| Desktop inside | 29.5 | 18.6 | 19136 | 11.29 |
+| Fold overview | 60 | 1 | 0 | 11.56 |
+| Fold zoom | 56.4 | 10.7 | 13287 | 6.47 |
+| Fold inside | 46.3 | 19.6 | 11871 | 10 |
+
+All 91 Chromium groups passed, along with 256 complete records in the scene and checks in Firefox and WebKit. Desktop and fold flight measured 29.5/46.3 FPS, previously 42.1/58.6. The overview ran at 59.7/60 FPS with one frame copy and one particle draw. In the repeat on a loaded host, flight went from 24.9/38.4 to 25.9/42.6 FPS. A single narrow light can be difficult to target on landscape phones.

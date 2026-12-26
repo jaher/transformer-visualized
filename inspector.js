@@ -1,4 +1,4 @@
-import { productView, explanationFor } from "./products.js";
+import { channelPanel, probeChannel } from "./channel-panel.js";
 import { gateResult, gateNames } from "./normalization.mjs";
 import { scoreNote } from "./score-note.js";
 import { phaseReadout } from "./azimuth.js";
@@ -116,8 +116,15 @@ export function inspect(
     ),
     h = select("head", ["Head 1", "Head 2", "Head 3", "Head 4"], head),
     s = select("section", sections, Math.max(0, sections.indexOf(section)));
-  let queryBand = section === "Attention" ? keyIndex?.band : undefined;
-  if (queryBand !== undefined) keyIndex = -1;
+  const projection =
+    section === "Attention" && keyIndex?.band !== undefined
+      ? {
+          field: keyIndex.field ?? "Q",
+          band: keyIndex.band,
+          globe: !keyIndex.field,
+        }
+      : null;
+  if (projection) keyIndex = -1;
   const sourceData = model.encoder?.tokens || [];
   const fallback = sourceData.length - 1;
   const sourcePosition = (j) => (sourceData[j] !== undefined ? j : fallback);
@@ -714,28 +721,7 @@ export function inspect(
           "</dt><dd>" +
           groupInfo() +
           "</dd>" +
-          (queryBand !== undefined
-            ? '<dt id="queryRing">Query globe · H' +
-              (j + 1) +
-              '</dt><dd>The four bands run from top to bottom. Mint is positive, rose negative. Longer lights mean larger magnitudes.</dd><dd id="queryChannels" role="group" aria-label="Query channels">' +
-              Q[j]
-                .map(
-                  (x, d) =>
-                    '<button type="button" title="' +
-                    x +
-                    '" data-sign="' +
-                    (x < 0 ? "negative" : "positive") +
-                    '">C' +
-                    (d + 1) +
-                    "<span>" +
-                    format(x) +
-                    "</span></button>",
-                )
-                .join("") +
-              "</dd><dd>" +
-              productView +
-              "</dd>"
-            : "") +
+          (projection ? channelPanel(cache[i], j, g, projection) : "") +
           "<dd>" +
           model.reuse +
           " cached prefix tokens reused</dd>" +
@@ -744,9 +730,11 @@ export function inspect(
               vector("K before RoPE", cache[i].k0[g]) +
               vector("Rotation angles · radians", angles(4, i))
             : "") +
-          (queryBand === undefined ? vector("Q · query", Q[j]) : "") +
-          vector("K · this token", cache[i].K[g]) +
-          vector("V · this token", cache[i].V[g]) +
+          (!projection
+            ? vector("Q · query", Q[j]) +
+              vector("K · this token", cache[i].K[g]) +
+              vector("V · this token", cache[i].V[g])
+            : "") +
           (cache[i].latent ? vector("Latent KV", cache[i].latent) : "") +
           vector(
             "QKᵀ / √4",
@@ -950,29 +938,8 @@ export function inspect(
     else trace();
     const output = document.getElementById("data");
     output.innerHTML = html;
-    if (s.value === "Attention" && queryBand !== undefined) {
-      const buttons = output.querySelectorAll("#queryChannels button");
-      const details = document.getElementById("dotTerms");
-      details.hidden = false;
-      function change(ch) {
-        queryBand = ch;
-        const idx = 4 * j + ch;
-        explanationFor({ layer: k }, model, i, "Q", idx);
-        details.querySelector("summary").textContent =
-          "Trace Q · H" + (j + 1) + " · C" + (ch + 1) + " · 16 products";
-        buttons.forEach((b, d) =>
-          b.setAttribute("aria-pressed", String(ch === d)),
-        );
-      }
-      change(queryBand);
-      buttons.forEach(
-        (btn, d) =>
-          (btn.onclick = () => {
-            change(d);
-            details.open = true;
-          }),
-      );
-    }
+    if (s.value === "Attention" && projection)
+      probeChannel(output, model, k, i, j, a.group, projection);
     output.querySelectorAll("#scoreNote button").forEach((button, index) => {
       button.onclick = () => {
         if (s.value === "Encoder") originKey.selectedIndex = index;

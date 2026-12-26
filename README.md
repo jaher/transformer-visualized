@@ -154,6 +154,8 @@ During playback, each trail starts on the value side of its arc and follows the 
 
 The raised rails follow the token sequence. The three rows of lights under each word show the magnitudes of its four Q, K and V components for the selected head, using H1 in the All view. The key and value come from that head’s KV group. Click a token face to inspect its signed vectors. For short prompts, the softmax plate prints rounded percentages. On longer prompts hover a cell or tap it to read the weight. The plate moves below the rails on tall displays. Select the plate title to switch between the causal mask and the last four positions. Both options also appear in Model.
 
+To trace a projection, tap a light under a token. A mint edge above the cell marks a positive value. A rose edge below marks a negative one. A white bar in the middle marks zero, including zeros from cache quantization. The panel opens the matching channel. On a small display you can tap the larger token label first and choose any of the twelve Q, K and V channels from the panel.
+
 Change **MHA** in the head controls to rewire the four head ports below the rails. MHA stores a separate key and value for each head. GQA shares the first pair between H1 and H2 and the second between H3 and H4. MQA uses one pair for all four. In MLA, the amber bank stores one latent vector and each head reconstructs a distinct pair. The bank shows the selected key or, by default, the final token. Select a head or bank to inspect its actual values.
 
 The **Visible queries** selector in the head controls switches between All queries and Last query. Model → Attention beams also offers Auto. Auto draws the final query above eight tokens to keep the long prompt legible. The full causal matrix stays in the scene and inspector. Choosing another heatmap row reveals that query’s paths.
@@ -356,6 +358,7 @@ node tests/guide.cjs
 node tests/terminals.cjs
 node tests/takeoff.cjs
 node tests/surfaces.cjs
+node tests/probe.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

@@ -105,38 +105,66 @@ export function attentionDeck(model, l, tools, plaque, selection) {
       Math.min(0.245, width * 0.55),
       "left",
     );
+    const caption =
+      "Q" +
+      (i + 1) +
+      " · " +
+      model.tokens[i] +
+      (cache[i].latent ? " · Latent → H" + (head + 1) : " · KV " + (group + 1));
+    // A word is a larger target for the same twelve channel controls.
+    const token = {
+      section: "Attention",
+      l,
+      token: i,
+      head,
+      caption,
+      key: { field: "Q", band: 0 },
+    };
     const data = [cache[i].Q[head], cache[i].K[group], cache[i].V[group]];
     data.forEach((row, b) => {
       row.forEach((value, d) => {
         const y = -0.327 - b * 0.193;
-        const dz = z + width * (d - 1.5) * 0.213;
+        const field = "QKV"[b];
+        const dz = z + width * (d - 1.5) * 0.25;
         const a = 0.24 + 0.74 * Math.abs(Math.tanh(value));
         const c = new T.Color(tones[b]).multiplyScalar(a);
-        box(front - 0.052, y, dz, 0.043, 0.117, 0.164 * width, c, true);
+        box(front - 0.052, y, dz, 0.043, 0.117, 0.194 * width, c, true);
+        // Upper (+), lower (−) or centered on an exact stored zero.
+        // Its span and the gap around it are part of the same target.
+        const s = Math.sign(value);
+        box(
+          front - 0.077,
+          y + s * 0.044,
+          dz,
+          0.011,
+          0.025,
+          0.161 * width,
+          s === 0 ? "#eef2ff" : s > 0 ? "#90fff0" : "#ff779b",
+          true,
+        );
+        hit(
+          front - 0.052,
+          y,
+          0.043,
+          0.17,
+          {
+            ...token,
+            key: { field, band: d },
+            caption:
+              caption +
+              " · " +
+              field +
+              " C" +
+              (d + 1) +
+              " · " +
+              value.toFixed(5),
+          },
+          dz,
+          0.25 * width,
+        );
       });
     });
-    hit(
-      front,
-      -0.412,
-      0.176,
-      0.886,
-      {
-        section: "Attention",
-        l,
-        token: i,
-        head,
-        caption:
-          "Q" +
-          (i + 1) +
-          " · " +
-          model.tokens[i] +
-          (cache[i].latent
-            ? " · Latent → H" + (head + 1)
-            : " · KV " + (group + 1)),
-      },
-      z,
-      width,
-    );
+    hit(front + 0.049, -0.412, 0.168, 0.886, token, z, width);
   }
   for (let band = 0; band < 3; band++)
     plaque(
