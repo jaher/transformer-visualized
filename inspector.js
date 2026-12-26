@@ -1,3 +1,4 @@
+import { phaseReadout } from "./azimuth.js";
 import { projectionColumn } from "./projection.mjs";
 import { columnView } from "./contribution.js";
 import { link } from "./links.mjs";
@@ -162,6 +163,7 @@ export function inspect(
   );
   if (["Output", "Input", "Normalization", "Residual"].includes(section) || ffn)
     keyIndex = -1;
+  let rotor = keyIndex?.rotor ?? 0;
   function draw() {
     candidate.hidden = s.value !== "Output";
     outline(
@@ -308,6 +310,7 @@ export function inspect(
       }
       case "Position": {
         html = "<dt>" + model.cfg.position + " · position " + i + "</dt>";
+        html += phaseReadout(model, k, i, j, rotor);
         if (model.cfg.position === "RoPE") {
           html +=
             "<dd>Each hand shows the angle of one query and key pair. Mint is the first pair, violet the second. Values use zero-based positions and radians.</dd>" +
@@ -315,7 +318,12 @@ export function inspect(
             vector("Q before rotation", cache[i].q0[j]) +
             vector("Q after rotation", Q[j]) +
             vector("K before rotation", cache[i].k0[a.group]) +
-            vector("K after storage", cache[i].K[a.group]);
+            vector(
+              cache[i].latent
+                ? "K after reconstruction and rotation"
+                : "K after storage",
+              cache[i].K[a.group],
+            );
         } else {
           html +=
             "<dd>" +
@@ -764,6 +772,13 @@ export function inspect(
     else trace();
     const output = document.getElementById("data");
     output.innerHTML = html;
+    const ring = output.querySelector("#pairPlane");
+    if (ring)
+      ring.onchange = () => {
+        rotor = ring.selectedIndex;
+        draw();
+        document.getElementById("pairPlane").focus({ preventScroll: true });
+      };
     if (s.value === "Output") {
       const cells = output.querySelector(".tensor");
       cells.id = "logitTerms";

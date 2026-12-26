@@ -1596,3 +1596,31 @@ The checks follow 4,128 continuous channel paths through 318,732 samples, exclud
 | Fold inside | 57.7 | 19.3 | 12883 | 10.47 |
 
 All 67 local Chromium scripts passed. The new path uses the existing pulse draw. Desktop zoom remained at 59.6 FPS, and flight ran at 58.4 FPS with a 709 × 443 buffer compared with 58.1 FPS at 638 × 399. Fold flight dropped from 60 to 57.7 FPS at 344 × 790. In flight both paths allocated about 0.47 MiB more estimated texture memory in this sample. The timing measurements use a real clock. The frame-by-frame checks use a controlled clock to inspect writes.
+
+## Position pairs at the entrance
+
+The position arch uses the same projections and frequencies as the model. The geometry checks cover 1,360 markers, 65,270 curve samples, 5,440 rays, 9,600 angles and 3,840 projections. Browser checks include both faces, 12 taps and 92 full-precision rows across position and KV modes.
+
+A separate interleaved trial compared drawing the face on its own with batching it into the existing instrument. Across five 72-frame runs the latter reduced the median for the overview from 19.426 to 18.604 ms and the average draws from 17.333 to 16.375. Inside the stack the median stayed near 19.6 ms with one fewer draw. Below, the first comparison looks directly at the position arch.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before, 5 | Desktop detail | 60 | 2 | 2 | 30.39 |
+| Before, 5 | Desktop zoom | 50.8 | 9.9 | 12094 | 8.62 |
+| Before, 5 | Fold detail | 59.9 | 2 | 2 | 11.56 |
+| Before, 5 | Fold zoom | 59.9 | 10 | 4077 | 6.47 |
+| After, 5 | Desktop detail | 52.8 | 2 | 2 | 30.39 |
+| After, 5 | Desktop zoom | 24.9 | 11.6 | 15521 | 8.62 |
+| After, 5 | Fold detail | 59.9 | 2 | 2 | 11.56 |
+| After, 5 | Fold zoom | 59.9 | 9.7 | 4353 | 6.47 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.6 | 2 | 2 | 30.39 |
+| Desktop zoom | 58.6 | 9.8 | 11780 | 8.62 |
+| Desktop inside | 51.1 | 18.3 | 18392 | 11.29 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 10.3 | 10900 | 6.47 |
+| Fold inside | 59.3 | 19.3 | 12991 | 10.47 |
+
+All 68 local Chromium scripts passed. A separate alternating test repeated the same motion six times for each build with 72 frames per trial at a fixed width of 788 pixels. The median time changed from 33.900 to 34.339 ms inside the machine at 18.39 draws and 21,955 then 21,989 triangles. At the gate the median changed from 34.009 to 33.103 ms at 16.375 draws and 22,084 then 23,284 triangles. All four ranges overlapped. Both revisions were well over the 16.7 ms target on this loaded software renderer. The much larger single-run difference at the gate did not reproduce with matched views.

@@ -98,6 +98,8 @@ The tensor inspector gives the original token count, active position, omitted pr
 
 Select **Position** to compare the RoPE dials, sinusoidal offsets and no positional encoding. Click a dial to inspect the token and angle. At **Normalization**, switch between RMSNorm and LayerNorm. Pick any of the 16 channels to follow the raw input through centering, scaling and the normalized output. The channel and block selectors update both the readout and the 3D view.
 
+At the physical position gate, RoPE shows the two angles in a four-channel head. Sinusoidal encoding uses eight pairs across the 16 embedding channels. **None** leaves the sockets empty. Choose a pair on the gate to see its sine, cosine, angle and operands.
+
 ### Trace the residual stream
 
 Follow the four cyan strands on either side of the decoder to the illuminated **+** contacts. Amber marks self-attention, rose marks cross-attention and violet marks the feed-forward network. During playback the active contact brightens with the RMS of the update for the final token. Click a strand or a contact to open the receiving sum and inspect the channel with the largest absolute change. Both banks show the same values. The four strands trace the route of the full 16-channel stream.
@@ -277,6 +279,7 @@ node tests/arrival.cjs
 node tests/cartridge.cjs
 node tests/inlet.cjs
 node tests/admission.cjs
+node tests/position.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

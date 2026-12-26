@@ -1,3 +1,5 @@
+import { visor, glassPane } from "./visor.js";
+import { positionBank } from "./position.mjs";
 import { portZ } from "./inlet.mjs";
 import { sockets, stamp } from "./cartridge.mjs";
 import { readoutPaths } from "./arrival.mjs";
@@ -210,12 +212,7 @@ export function engine(canvas) {
     fragmentShader: `varying vec3 radiance;varying float distanceFog;uniform vec3 haze;
      void main(){gl_FragColor=vec4(mix(haze,radiance,exp(-distanceFog*distanceFog)),1.);}`,
   });
-  const glass = new T.MeshBasicMaterial({
-    transparent: true,
-    opacity: 0.12,
-    depthWrite: false,
-    blending: T.AdditiveBlending,
-  });
+  const glass = glassPane(scene.fog);
   const glowGeo = new T.PlaneGeometry();
   const glowMat = new T.ShaderMaterial({
     transparent: true,
@@ -583,12 +580,7 @@ export function engine(canvas) {
         );
       }
     });
-    if (model.cfg.position !== "None")
-      for (let j = 0; j < (model.cfg.position === "RoPE" ? 2 : 1); j++) {
-        const wave = (t) =>
-          V(-12 + t * 1.8, 0.95 + 0.52 * sin(t * PI * 5 + j * PI), 6 * t - 3);
-        path(wave, 96, 0.045, j ? mint : blue);
-      }
+    positionBank(model, { path, box, led, orb, zone, glow });
     model.layers.forEach(({ rows, cache, store }, l) => {
       const x = -9.6 + l * 7;
       base(x + 2.9, 6.62, blue);
@@ -889,6 +881,7 @@ export function engine(canvas) {
         seed,
         colors,
       });
+    visor(box, glass);
     for (const { geo, mat, items } of batches.values()) {
       // On CPU rasterizers a separate tiny instance per LED or beam
       // costs more than drawing a single contiguous, indexed buffer.
@@ -985,6 +978,7 @@ export function engine(canvas) {
         m.setMatrixAt(i, matrix);
         m.setColorAt(i, c);
       });
+      if (mat === glass) m.renderOrder = 3;
       machine.add(m);
     }
     machine.add(
@@ -1049,6 +1043,11 @@ export function engine(canvas) {
     if (dial) return dial;
     const plate = stations.pick(pointer.ray);
     if (plate) return plate;
+    // A visitor inside a transparent gate can be closer to its edge
+    // than the camera's clipping plane. That edge can't be visible.
+    const cosine = pointer.ray.direction.dot(camera.getWorldDirection(V()));
+    pointer.near = camera.near / cosine;
+    pointer.far = camera.far / cosine;
     const hit = pointer.intersectObject(beacons, false)[0];
     // The analytical component bounds include empty space between beams.
     if (hit) return { entry: hit.instanceId };
@@ -1066,6 +1065,7 @@ export function engine(canvas) {
       const ray = isArc ? rays[zone.l] : pointer.ray;
       if (!ray.intersectBox(zone.box, v)) continue;
       const d = zone.contact ? zone.contact(ray) : v.distanceTo(ray.origin);
+      if (d < pointer.near || d > pointer.far) continue;
       if (isArc) {
         const bank = Math.floor((selection.x - 1) / 4);
         if (bank === zone.l && selection.x !== zone.l * 4 + zone.head + 1)
@@ -1085,14 +1085,20 @@ export function engine(canvas) {
     }
     let limit = result?.caption.startsWith("Head ") ? Infinity : closest;
     for (const l of possible) {
-      const arc = traces.intersect(rays[l], camera.near, camera.far, limit, l);
+      const arc = traces.intersect(
+        rays[l],
+        pointer.near,
+        pointer.far,
+        limit,
+        l,
+      );
       if (arc) {
         result = arc;
         limit = arc.d;
       }
     }
     return (
-      traces.crossHit(pointer.ray, camera.near, camera.far, limit) ?? result
+      traces.crossHit(pointer.ray, pointer.near, pointer.far, limit) ?? result
     );
   }
   let hover;
@@ -1156,7 +1162,8 @@ export function engine(canvas) {
       }
     }
     const distance = Math.hypot(camera.position.y, camera.position.z);
-    glass.opacity = 0.019 + 0.054 * T.MathUtils.smoothstep(distance, 1, 9);
+    glass.uniforms.brightness.value =
+      0.019 + 0.054 * T.MathUtils.smoothstep(distance, 1, 9);
     gates.animate(time);
     const docked = stations.tick(camera, time);
     marker.visible = !!hover && !docked;
