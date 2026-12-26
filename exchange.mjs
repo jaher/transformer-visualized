@@ -2,6 +2,9 @@ import { Vector3, Color, MathUtils } from "three";
 
 // The same curves set the ribbon vertices and their moving highlights.
 // Start on the key/value side. The weighted value arrives at its query.
+// The short closed path nearly fills the viewport on approach to a
+// terminal. Keep an integral number of samples between its extrema.
+export const loopSteps = 40;
 export function selfArc(x, from, to) {
   const loop = from === to,
     height = loop ? 0.46 : 1.5 + Math.abs(to - from) * 0.75;

@@ -2660,3 +2660,18 @@ The first and second tables retain the paired repeat and the original sample, re
 | Fold inside | 39.3 | 19.5 | 11314 | 10 |
 
 All 94 Chromium groups and the Firefox and WebKit checks passed. The seven layouts showed the full contents of all 256 records. Desktop and fold flight measured 29.9/39.3 FPS, previously 41.5/53.1. The overview ran at 59.9/60 FPS with one frame copy and one particle draw. In the paired repeat, flight went from 32.4/41.8 to 46.3/46.1 FPS. The two runs disagree about the direction of change. Window masks limit what the query can see. The inspector keeps the full KV store.
+
+## Smooth the top of a long arc
+
+At close range, the loop can use 40 samples with a continuous tangent at the top. The geometry test measures 17,114 chord errors over 677 spans. The peak deviation fell from 0.002956 to 0.000482 scene units, an 83.7% reduction. A settled view of 60 full arcs can use 2,880 additional triangles. Movement retains the previous coarse levels.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 58.7 | 1 | 0 | 30.39 |
+| Desktop zoom | 36.2 | 10.3 | 14924 | 8.62 |
+| Desktop inside | 46.1 | 18.6 | 19624 | 11.29 |
+| Fold overview | 60.2 | 1 | 0 | 11.56 |
+| Fold zoom | 59.3 | 10.3 | 12631 | 6.47 |
+| Fold inside | 52.2 | 19.6 | 12169 | 10.26 |
+
+All 94 Chromium groups passed along with Firefox and WebKit. All 256 entries matched. Desktop and fold flight measured 46.1/52.2 FPS, previously 29.9/39.3. The overview ran at 58.7/60.2 FPS with one frame copy and one particle draw. The previous build also reached 46.3/46.1 FPS on a repeat, so these samples do not establish a speedup. Near the raised attention deck, rendering every loop at the closest level adds up to 2,880 triangles for five tokens.

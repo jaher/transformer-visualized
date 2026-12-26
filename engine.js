@@ -13,7 +13,7 @@ import { columnZ, cellY, wallX, projectionGrid } from "./projection.mjs";
 import { renderPolicy, motionPressure } from "./backend.mjs";
 import { expansion } from "./expansion.js";
 import { cellFinish } from "./alloy.mjs";
-import { exchanges, selfArc } from "./exchange.mjs";
+import { exchanges, selfArc, loopSteps } from "./exchange.mjs";
 import { diamonds } from "./beacons.mjs";
 import { bankLayout } from "./cache-flow.mjs";
 import { bypass } from "./bypass.js";
@@ -921,7 +921,7 @@ export function engine(canvas) {
                 i,
                 j,
               );
-            const steps = i === j ? 16 : n > 9 ? 14 : 28;
+            const steps = i === j ? loopSteps : n > 9 ? 14 : 28;
             // Concentrate spans around the crown, where projected curvature peaks.
             const sample =
               i === j ? point : (u) => point(u + 0.075 * sin(2 * PI * u));

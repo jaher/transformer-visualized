@@ -2,7 +2,8 @@
 // Build the Douglas–Peucker split tree once. The largest error along a
 // chord determines which sample has to remain at the coarsest level.
 const scales = [
-  0.0025, 0.005, 0.0075, 0.01, 0.015, 0.02, 0.03, 0.04, 0.06, 0.08,
+  0.000625, 0.00125, 0.0025, 0.005, 0.0075, 0.01, 0.015, 0.02, 0.03, 0.04, 0.06,
+  0.08,
 ];
 const errors = scales.map((s) => s * s);
 export function plans(points, from, to, first, change) {

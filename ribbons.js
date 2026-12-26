@@ -131,7 +131,17 @@ export function ribbons(selection, rise, rowScope, software) {
     if (software)
       for (let i = 0; i < points.length; i++)
         chords.push(0, 0, 0, 0, 0, 0, 0, 0);
-    const spans = count >= 64 ? 12 : count >= 20 ? 10 : count;
+    // A terminal loop fits inside a single small bound. Keep it together
+    // so that distant loops can lose every interior sample they no longer
+    // need, including ones at ordinary chunk boundaries.
+    const spans =
+      data && !data.stem && data.key === data.token
+        ? count
+        : count >= 64
+          ? 12
+          : count >= 20
+            ? 10
+            : count;
     const start = indices.length;
     for (let from = 0; from < count; from += spans) {
       const to = Math.min(count, from + spans);

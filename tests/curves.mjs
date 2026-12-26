@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { Vector3, Line3 } from "three";
+import { selfArc, loopSteps } from "../exchange.mjs";
 import { plans } from "../curves.mjs";
 
 // Check every chord against the original samples. Include a closed
@@ -31,6 +32,33 @@ const paths = [
   points(12, () => [1, 1, 1]),
   points(12, (t) => [t, 2 * t, t * t * 0.0001]),
 ];
+// Measure the actual gap between a point on the analytic loop and
+// its displayed chord, independent of the simplification algorithm.
+const loop = selfArc(0, 0, 0);
+const arc = Array.from({ length: loopSteps + 1 }, (_, i) =>
+  loop(i / loopSteps),
+);
+paths.push(arc);
+function deviation(count) {
+  let peak = 0;
+  const line = new Line3(),
+    foot = new Vector3();
+  for (let i = 0; i < count; i++) {
+    line.set(loop(i / count), loop((i + 1) / count));
+    for (let k = 0; k < 256; k++) {
+      const point = loop((i + k / 256) / count);
+      peak = Math.max(
+        peak,
+        line.closestPointToPoint(point, true, foot).distanceTo(point),
+      );
+    }
+  }
+  return peak;
+}
+const before = deviation(16),
+  after = deviation(loopSteps);
+assert(after < 0.00049 && after < before / 6);
+console.log("Terminal loop peak deviation", before, "→", after);
 for (const length of [14, 20, 28])
   for (let sep = 0; sep <= 15; sep++)
     paths.push(
@@ -45,7 +73,7 @@ let n = 0,
   checks = 0;
 for (const curve of paths) {
   const original = curve.map((v) => v.clone());
-  for (const step of [8, 10, 12, 16]) {
+  for (const step of [8, 10, 12, 16, loopSteps]) {
     for (let from = 0; from < curve.length - 1; from += step) {
       const to = Math.min(curve.length - 1, from + step);
       const moves = new Map();
