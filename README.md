@@ -286,6 +286,7 @@ node tests/admission.cjs
 node tests/position.cjs
 node tests/rotation.cjs
 node tests/dial.cjs
+node tests/atlas.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

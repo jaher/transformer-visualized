@@ -1675,3 +1675,33 @@ Position can follow a selected token. The camera fits the physical dial into the
 | Fold inside | 55.3 | 19.5 | 11096 | 10 |
 
 All 70 browser cases passed locally. Desktop flight fell from 54 to 35.1 FPS. To check that result, five alternating 72-frame batches used the same clock, camera path and 788-pixel render width. Median zoom costs were 28.89 ms before and 32.80 ms after, both at 16.38 draws and 21,067 triangles. The flight medians were 28.47 and 29.65 ms, both at 18.79 draws and 20,823 triangles. Flight times ranged from 25.83 to 31.58 ms before and 23.91 to 30.89 ms after. These ranges overlap. Host CPU pressure varied and both builds exceeded the 16.7 ms target in these trials.
+
+## Sharpening text on the machine
+
+Instrument labels now use the three color channels of a single atlas as independent coverage masks. Each channel gets a separate stencil, including for color emoji. Guard bands and bounded mip levels prevent edges from leaking into adjacent rows. The shader tracks screen derivatives so the labels also downsample smoothly at a distance.
+
+At five words a token label grows from 244 × 39 to 984 × 158 texels. At sixteen it grows from 171 × 44 to 486 × 125. These are source dimensions at the same total texture allocation. Layout tests cover 20,880 rectangles and 324,864 gutter checks. Chromium reads 322 masks over 11,369,936 pixels, 371 quads and five simulated color glyphs. The first version was unstable at fold width. Using a bounded gradient kept the largest measured difference in the 20-pixel bins near the previous range.
+
+The first comparison below focuses on one position dial. The following run uses the usual route.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Before, 5 | Desktop detail | 58.4 | 2 | 2 | 33.06 |
+| Before, 5 | Desktop zoom | 51.8 | 11.5 | 15648 | 11.29 |
+| Before, 5 | Fold detail | 59.9 | 2 | 2 | 14.23 |
+| Before, 5 | Fold zoom | 60 | 11.8 | 14099 | 9.13 |
+| After, 5 | Desktop detail | 59.9 | 2 | 2 | 33.06 |
+| After, 5 | Desktop zoom | 57.7 | 11.5 | 15602 | 11.29 |
+| After, 5 | Fold detail | 60 | 2 | 2 | 14.23 |
+| After, 5 | Fold zoom | 60 | 11.8 | 14105 | 9.13 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.2 | 2 | 2 | 30.39 |
+| Desktop zoom | 57.1 | 9.7 | 11243 | 8.62 |
+| Desktop inside | 60 | 18.5 | 17233 | 11.29 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 10.3 | 10580 | 6.47 |
+| Fold inside | 59.7 | 19.5 | 11609 | 10.47 |
+
+All 71 local browser cases passed. The close-up held the same estimated texture allocation at both screen sizes. The usual desktop zoom stayed under the target at 57.1 FPS. Flight recovered from 35.1 to 60 FPS on desktop and from 55.3 to 59.7 on the fold as host load dropped. The two runs differ in contention, so that change does not isolate the effect of lettering. The display still limits legibility for short text viewed from across the machine.
