@@ -260,7 +260,7 @@ function positionFace(model, { box, dial, ring, hit }, plaque) {
       model.cfg.position === "RoPE"
         ? " · " + angles(4, i).join(" / ") + " rad"
         : " · " + model.cfg.position;
-    hit(x, y - 0.07, r * 2, r * 2 + 0.25, {
+    hit(x, y - 0.109, pitch * 0.94, r * 2 + 0.25, {
       section: "Position",
       l: 0,
       token: i,
@@ -519,7 +519,14 @@ export function instruments(scene, lens, focus, selection, rise, finish, mask) {
           ? sample.distanceTo(local.origin)
           : Infinity;
       if (t < dist) {
-        best = zone.data;
+        best =
+          stage === 2
+            ? {
+                ...zone.data,
+                dial: true,
+                box: zone.box.clone().applyMatrix4(object.matrixWorld),
+              }
+            : zone.data;
         dist = t;
       }
     }

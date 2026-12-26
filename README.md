@@ -102,6 +102,8 @@ At the physical position gate, RoPE shows the two angles in a four-channel head.
 
 During playback, sinusoidal markers move as the offsets join the embedding. In RoPE mode, watch the query and key pairs rotate as each KV record is written. The hands reach the model angle at the completed record. Cached keys stay at their previous angles.
 
+Choose a token at Position to [frame its dial](https://jaher.github.io/transformer-visualized/#flight/2/dial?view=1&q=3). Use **Z** to switch between the selected token and the whole row. The token selection travels with the shared view. The D-pad also moves the selection.
+
 ### Trace the residual stream
 
 Follow the four cyan strands on either side of the decoder to the illuminated **+** contacts. Amber marks self-attention, rose marks cross-attention and violet marks the feed-forward network. During playback the active contact brightens with the RMS of the update for the final token. Click a strand or a contact to open the receiving sum and inspect the channel with the largest absolute change. Both banks show the same values. The four strands trace the route of the full 16-channel stream.
@@ -283,6 +285,7 @@ node tests/inlet.cjs
 node tests/admission.cjs
 node tests/position.cjs
 node tests/rotation.cjs
+node tests/dial.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

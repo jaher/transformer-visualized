@@ -20,7 +20,8 @@ export function hints(tip, camera) {
   let queued = false,
     x,
     y,
-    subject;
+    subject,
+    strict;
   function position() {
     queued = false;
     if (tip.hidden) return;
@@ -40,13 +41,15 @@ export function hints(tip, camera) {
     const fit = (spots) =>
       placeHint(x, y, rect.width, rect.height, innerWidth, innerHeight, spots);
     const box = project(subject, camera);
-    const candidate = (box && fit([...blockers, box])) || fit(blockers);
+    const candidate = box
+      ? fit([...blockers, box]) || (!strict && fit(blockers))
+      : fit(blockers);
     tip.style.visibility = candidate ? "visible" : "hidden";
     if (candidate)
       tip.style.transform =
         "translate3d(" + candidate.left + "px," + candidate.top + "px,0)";
   }
-  return function show(e, caption, tower, box) {
+  return function show(e, caption, tower, box, protect = false) {
     if (!caption) {
       tip.hidden = true;
       return;
@@ -55,6 +58,8 @@ export function hints(tip, camera) {
     tip.hidden = false;
     tip.toggleAttribute("data-tower", tower);
     subject = box;
+    strict = protect;
+    tip.toggleAttribute("data-dial", strict);
     x = e.clientX;
     y = e.clientY;
     if (!queued) {

@@ -3439,3 +3439,23 @@ body.clear
     border-radius: 5px;
   }
 }
+
+#gatebar #dialToken {
+  width: clamp(110px, 15vw, 182px);
+  text-overflow: ellipsis;
+}
+@media (max-width: 475px) {
+  #gatebar:has(#dialToken) button {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  #gatebar #dialToken {
+    width: clamp(86px, 100vw - 222px, 147px);
+  }
+}
+
+@media (max-height: 525px) {
+  #tip[data-dial] {
+    max-width: min(148px, calc(100% - 108px));
+  }
+}

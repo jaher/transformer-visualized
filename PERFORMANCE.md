@@ -1660,3 +1660,18 @@ The geometry checks cover 168,570 intermediate samples, 810 rotations, 3,248 ret
 | Fold inside | 60 | 19.5 | 11629 | 10.47 |
 
 All 69 browser cases passed locally. The desktop zoom run fell from 57.4 to 49.5 FPS. Five alternating 72-frame trials on a fixed clock gave overlapping zoom times, with medians of 14.29 and 14.97 ms and the same 21,067 triangles. The tracking shot changed from 15.55 to 16.54 ms at 20,823 triangles, with the position pulses adding 0.40 draws per frame in that interval. This leaves little headroom for 60 FPS. These controlled timings include a GPU synchronization and differ from the browser cadence in the table.
+
+## Framing one position dial
+
+Position can follow a selected token. The camera fits the physical dial into the space between the controls as the token count and viewport change. Hover captions respect the projected face. The geometry checks cover 226,304 corners and a minimum diameter of 89.4 CSS pixels in the tested configurations. Chromium checks 286 points, 110 controls and 5 direct taps, including rotation, edits, keyboard, controller and shared selections.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 58.6 | 2 | 2 | 30.39 |
+| Desktop zoom | 46.4 | 10.1 | 11858 | 8.62 |
+| Desktop inside | 35.1 | 18.5 | 16971 | 11.29 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 58.7 | 10.4 | 10829 | 6.47 |
+| Fold inside | 55.3 | 19.5 | 11096 | 10 |
+
+All 70 browser cases passed locally. Desktop flight fell from 54 to 35.1 FPS. To check that result, five alternating 72-frame batches used the same clock, camera path and 788-pixel render width. Median zoom costs were 28.89 ms before and 32.80 ms after, both at 16.38 draws and 21,067 triangles. The flight medians were 28.47 and 29.65 ms, both at 18.79 draws and 20,823 triangles. Flight times ranged from 25.83 to 31.58 ms before and 23.91 to 30.89 ms after. These ranges overlap. Host CPU pressure varied and both builds exceeded the 16.7 ms target in these trials.
