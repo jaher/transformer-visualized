@@ -1990,3 +1990,49 @@ The source memory checks cover 36,864 junctions and 2,939,904 path samples over 
 | Fold inside | 54.5 | 19.5 | 11513 | 10.47 |
 
 All 77 local Chromium groups passed, including all 256 panels. Firefox and WebKit passed at both widths. Desktop and fold flight measured 57.9/54.5 FPS, previously 56.3/58.1. The overview ran at 60/60 FPS with one frame copy and one particle draw. At 16 source tokens the side walls overlap from some angles. The usual tracking shot follows the decoder and does not isolate the cost of filling the encoder towers.
+
+## From one score to a weighted value
+
+The inspector expands a full softmax row for decoder, encoder and cross-attention. A masked score becomes −∞ before the maximum is subtracted, so its exponential and weight are zero. The numerical checks cover 43,008 rows, 523,392 keys, 126,144 masked entries and 2,093,568 products. Chromium checks 38 key selections and 874 values.
+
+The first desktop flight was slow. To check whether this tracked the code change, I ran both bundles in alternating order in separate Chromium processes. Here are the repeat measurements on the same host.
+
+| Repeat | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Previous A | Desktop overview | 60.2 | 1.0 | 0 | 30.39 |
+| Previous A | Desktop zoom | 38.2 | 10.3 | 12228 | 8.62 |
+| Previous A | Desktop flight | 47.3 | 18.5 | 16864 | 11.29 |
+| Previous A | Fold overview | 60.0 | 1.0 | 0 | 11.56 |
+| Previous A | Fold zoom | 59.6 | 10.2 | 10159 | 6.47 |
+| Previous A | Fold flight | 55.6 | 19.4 | 10927 | 10.0 |
+| Current A | Desktop overview | 59.9 | 1.0 | 0 | 30.39 |
+| Current A | Desktop zoom | 42.9 | 10.6 | 12676 | 8.62 |
+| Current A | Desktop flight | 30.9 | 18.4 | 17191 | 11.29 |
+| Current A | Fold overview | 60.1 | 1.0 | 0 | 11.56 |
+| Current A | Fold zoom | 55.1 | 10.5 | 10545 | 6.47 |
+| Current A | Fold flight | 45.3 | 19.4 | 10743 | 10.0 |
+| Current B | Desktop overview | 60.2 | 1.0 | 0 | 30.39 |
+| Current B | Desktop zoom | 27.6 | 10.7 | 12807 | 8.62 |
+| Current B | Desktop flight | 36.8 | 18.4 | 17410 | 11.29 |
+| Current B | Fold overview | 60.0 | 1.0 | 0 | 11.56 |
+| Current B | Fold zoom | 59.3 | 10.2 | 10122 | 6.47 |
+| Current B | Fold flight | 36.9 | 19.5 | 11094 | 10.0 |
+| Previous B | Desktop overview | 59.6 | 1.0 | 0 | 30.39 |
+| Previous B | Desktop zoom | 28.3 | 11.9 | 14433 | 8.62 |
+| Previous B | Desktop flight | 26.6 | 18.5 | 17014 | 11.29 |
+| Previous B | Fold overview | 59.9 | 1.0 | 0 | 11.56 |
+| Previous B | Fold zoom | 52.8 | 11.3 | 11495 | 6.47 |
+| Previous B | Fold flight | 38.0 | 19.4 | 10933 | 10.0 |
+
+The main table below retains the first measurement. The inspector was closed on both flights. The timings include browser scheduling and the software renderer. They do not isolate the cost of selecting a key.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.7 | 1 | 0 | 30.39 |
+| Desktop zoom | 31.4 | 10.5 | 12575 | 8.62 |
+| Desktop inside | 22.6 | 18.5 | 17462 | 11.29 |
+| Fold overview | 59.6 | 1 | 0 | 11.56 |
+| Fold zoom | 55.4 | 10.5 | 10495 | 6.47 |
+| Fold inside | 55.8 | 19.4 | 10988 | 10 |
+
+All 78 local Chromium groups passed, including 256 panels. Firefox and WebKit passed both layouts. Desktop and fold flight measured 22.6/55.8 FPS, previously 57.9/54.5. The overview ran at 59.7/59.6 FPS with one frame copy and one particle draw. Flight speeds varied between runs. In the reverse-order test the current build measured 36.8/36.9 FPS and the previous build measured 26.6/38 FPS. The desktop ordering flipped. Neither reached 60 FPS in both repeats.

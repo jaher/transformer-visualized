@@ -3497,6 +3497,94 @@ body.clear
     max-width: min(148px, calc(100% - 108px));
   }
 }
+#scoreNote {
+  padding: 12px;
+  background: #0a1020;
+  border: 1px solid #263752;
+  border-radius: 10px;
+  font:
+    12px/1.6 ui-monospace,
+    monospace;
+  color: #a7bed8;
+}
+#scoreNote span {
+  color: #f6faff;
+}
+.score-strip {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 32px repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  min-height: 27px;
+  margin-block: 2px;
+  font-size: 11px;
+}
+.score-strip b {
+  color: var(--mint);
+}
+.score-strip span {
+  padding: 3px 0;
+  background: #182736;
+  border-radius: 3px;
+  text-align: center;
+}
+.scale-step {
+  margin-block: 6px;
+}
+.mask-step {
+  color: #ff97b4;
+}
+.exp-keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(40px, 1fr));
+  gap: 4px;
+  margin-top: 10px;
+}
+.exp-keys button {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  height: 35px;
+  background: linear-gradient(
+    to top,
+    #146861 var(--strength),
+    #152337 var(--strength)
+  );
+  border: 1px solid #283b51;
+  color: #f5fcff;
+  border-radius: 5px;
+  font:
+    12px ui-monospace,
+    monospace;
+  padding: 0;
+}
+.exp-keys .disabled-key {
+  background: #492033;
+  color: #ffb4ce;
+}
+.exp-keys button[aria-pressed="true"] {
+  border-color: #ffdc91;
+  box-shadow: inset 0 0 0 1px #ffd58c;
+}
+.exp-keys button:focus-visible {
+  outline: 2px solid white;
+}
+.exp-caption {
+  margin: 6px 0 12px;
+  font:
+    12px/1.5 Inter,
+    sans-serif;
+}
+@media (max-width: 425px) {
+  #scoreNote {
+    padding: 8px;
+    font-size: 11px;
+  }
+  .score-strip {
+    font-size: clamp(8px, 2.65vw, 11px);
+    grid-template-columns: 24px repeat(4, minmax(0, 1fr));
+  }
+}
 
 @media (max-width:365px) and (min-height:601px) {
   #meta {

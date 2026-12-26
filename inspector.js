@@ -1,3 +1,4 @@
+import { scoreNote } from "./score-note.js";
 import { phaseReadout } from "./azimuth.js";
 import { projectionColumn } from "./projection.mjs";
 import { columnView } from "./contribution.js";
@@ -324,7 +325,8 @@ export function inspect(
             key,
           ) +
           vector("Weighted V from K" + (key + 1), edge.contribution) +
-          vector("Value mixture", edge.value);
+          vector("Value mixture", edge.value) +
+          scoreNote(model, k, j, query, key, s.value);
         if (cross) {
           const d = channel.selectedIndex;
           const state = model.encoder.layers.at(-1).rows[key].output;
@@ -659,7 +661,8 @@ export function inspect(
           vector("After mask", a.scores) +
           vector("Softmax weights", a.weights) +
           vector("Σ weight × V", a.value) +
-          vector("Concatenate heads · project", row.attention);
+          vector("Concatenate heads · project", row.attention) +
+          scoreNote(model, k, j, i, keyIndex, s.value);
         break;
       }
       case "Residual": {
@@ -853,6 +856,19 @@ export function inspect(
     else trace();
     const output = document.getElementById("data");
     output.innerHTML = html;
+    output.querySelectorAll("#scoreNote button").forEach((button, index) => {
+      button.onclick = () => {
+        if (s.value === "Encoder") originKey.selectedIndex = index;
+        else if (s.value === "Cross-attention") source.selectedIndex = index;
+        else keyIndex = index;
+        const sheet = output.closest("aside");
+        const y = button.getBoundingClientRect().top;
+        draw();
+        const current = output.querySelectorAll("#scoreNote button")[index];
+        sheet.scrollTop += current.getBoundingClientRect().top - y;
+        current.focus({ preventScroll: true });
+      };
+    });
     const ring = output.querySelector("#pairPlane");
     if (ring)
       ring.onchange = () => {

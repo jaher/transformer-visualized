@@ -146,6 +146,8 @@ Change **MHA** in the head controls to rewire the four head ports below the rail
 
 The **Visible queries** selector in the head controls switches between All queries and Last query. Model → Attention beams also offers Auto. Auto draws the final query above eight tokens to keep the long prompt legible. The full causal matrix stays in the scene and inspector. Choosing another heatmap row reveals that query’s paths.
 
+In the tensor inspector, select **Attention**, **Encoder** or **Cross-attention**. Pick a key in the Softmax row. The panel shows the four products, their sum divided by √4, the mask, and the exponential after subtracting the largest allowed score. Divide by the sum of these exponentials to get the weight. Compare that key’s weighted value with the sum over all keys.
+
 ### Rebuild a Q, K or V scalar
 
 Run a prompt or start the tour. At the Q · KV operation, choose **Values** or click a moving token. Choose Q, K or V and one of its channels. Open **Trace projection** to see each normalized input multiplied by its weight. Select a product for the unrounded operands. The signed bars compare products within that row.
@@ -319,6 +321,7 @@ node tests/atlas.cjs
 node tests/furnace.cjs
 node tests/bookshelf.cjs
 node tests/refill.cjs
+node tests/score-row.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
