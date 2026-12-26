@@ -1469,3 +1469,27 @@ The independent checks cover 1,216 logits, 19,456 products and 38,912 two-sided 
 | Fold inside | 60 | 19.3 | 12494 | 10.47 |
 
 All 62 local Chromium scripts passed. During close zoom the desktop rendered 360 more triangles on average at 57.4 FPS. Fold zoom increased by 376 triangles at 59.9 FPS. Memory in this view stayed the same. The flight through the stack recovered to 58.8 and 60 FPS. Host load and dynamic resolution vary, so this timing change cannot be attributed to the new material. The free camera still allows downstream beams to cross a product at this angle. The next increment gives the surface its own unobstructed framing.
+
+## Inspecting the projection wall at Output
+
+The camera fits the final state, all 304 signed products, the rank and channel labels and the 19 logits into the available space. Zoom targets a single term using the same column coordinates as the physical wall. The outlined term, inspector and shared link use the same rank and channel.
+
+The browser test covers 5,785 on-screen tile centers across 16 viewports, 15 direct taps, zoom, a simulated controller, orientation changes and link restoration. The first table measures the raised wall with a five-token prompt. The second uses the standard route.
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Logits, 5 | Desktop detail | 60.2 | 2 | 2 | 33.06 |
+| Logits, 5 | Desktop zoom | 55.1 | 12.8 | 2271 | 11.29 |
+| Logits, 5 | Fold detail | 60 | 2 | 2 | 14.23 |
+| Logits, 5 | Fold zoom | 60 | 13.9 | 8226 | 9.13 |
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60 | 2 | 2 | 30.39 |
+| Desktop zoom | 54.5 | 9.9 | 11499 | 8.62 |
+| Desktop inside | 58.4 | 18.3 | 18586 | 12.62 |
+| Fold overview | 60 | 2 | 2 | 11.56 |
+| Fold zoom | 60 | 10.3 | 10610 | 6.47 |
+| Fold inside | 60 | 19.3 | 12475 | 10.47 |
+
+All 63 local Chromium scripts passed. Both overviews hit 60 FPS and desktop flight stayed near 58 FPS at the same draw count. The fitted surface makes every term accessible without steering around the fan of beams. Its extra labels and geometry cost 2.67 MiB in the settled view compared with looking directly at the wall from the input side. The desktop zoom sample of 55.1 FPS still falls short. Each cell is small on the fold at full fit, so the selectors and Zoom are the more reliable touch targets.

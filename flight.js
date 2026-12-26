@@ -1,3 +1,4 @@
+import { outputControls } from "./output-controls.js";
 import { chamberBase } from "./reactor.mjs";
 import { focusView } from "./focus.js";
 import { transport } from "./transport.js";
@@ -134,6 +135,7 @@ for (const key of ["mask", "attention"]) {
 let model,
   start = null,
   selected = 0,
+  projected = false,
   loop = false,
   activePrompt = "";
 let timeline, observed, rankingAtStart, presentFrame, signal;
@@ -311,6 +313,7 @@ function build(previous, full = false) {
     model = tutor.attach(decode(activePrompt, cfg, previous));
     model.heightScale = $("#heightScale").value;
     world.build(model);
+    if (projected) wall.load(model);
     if (bank >= 0 && before !== model.tokens.length && !manualView) {
       const head = solo;
       go(4, false, V(-8 + bank * 7, 0, 0));
@@ -483,7 +486,7 @@ function inspect(model, panel, layer, token, head, section, key = -1) {
         world.selectEdge(l, h, t, k);
       }
     },
-    world.outline,
+    (rank, d) => (projected ? wall.match(rank, d) : world.outline(rank, d)),
     (l, i, d, n, operation) => {
       if (
         operation &&
@@ -675,9 +678,26 @@ const shots = [
 ];
 let guided = null,
   unguided;
+const wall = outputControls({
+  fly: ({ target, offset }, instant) => {
+    freeCamera(false);
+    world.fly(V(...target), V(...offset), instant);
+  },
+  inspect: (address) =>
+    inspect(model, panel, 2, model.tokens.length - 1, 0, "Output", address),
+  outline: world.outline,
+});
 function go(i, instant = false, position = null, offset = null, view = null) {
-  bridgeView = view;
-  if (!view) selectedLink = null;
+  projected = i === 8 && view === "logits";
+  bridgeView = projected ? null : view;
+  $("#projector").hidden = $("#focusTerm").hidden = !projected;
+  document.body.classList.toggle("projecting", projected);
+  const project = $("#project");
+  project.title = projected
+    ? "Show probability skyline"
+    : "Inspect the projection wall";
+  project.textContent = projected ? "Skyline" : "Logits";
+  if (!bridgeView) selectedLink = null;
   finishRide();
   selected = i;
   if (!current) world.dock(null, instant);
@@ -701,13 +721,15 @@ function go(i, instant = false, position = null, offset = null, view = null) {
   gateLayer = layer;
   const instrument = !current && [1, 2, 3, 5, 6, 7, 9, 10].includes(i);
   world.gates(
-    bridgeView
-      ? bridgeView === "cross"
-        ? 12
-        : 11
-      : instrument || elevated
-        ? i
-        : 0,
+    projected
+      ? 13
+      : bridgeView
+        ? bridgeView === "cross"
+          ? 12
+          : 11
+        : instrument || elevated
+          ? i
+          : 0,
     layer,
     instant,
   );
@@ -779,8 +801,11 @@ function go(i, instant = false, position = null, offset = null, view = null) {
     ));
     if (start === null) $("#readout").hidden = true;
   }
+  wall.load(projected ? model : null);
   if (i === 8 && !position) {
-    const pose = skylineCamera(innerWidth, innerHeight);
+    const pose = projected
+      ? wall.pose()
+      : skylineCamera(innerWidth, innerHeight);
     position = V(...pose.target);
     offset = V(...pose.offset);
   }
@@ -793,11 +818,13 @@ function go(i, instant = false, position = null, offset = null, view = null) {
     districts[i] + " · " + entries.filter((e) => e.stage === i).length + " ↗";
   const [name, x] = stages[i];
   document.body.classList.toggle("detail-view", !!i);
-  $("#crumb").textContent = i
-    ? name
-    : model.encoder
-      ? "Encoder–decoder"
-      : "Decoder stack";
+  $("#crumb").textContent = projected
+    ? "Unembedding"
+    : i
+      ? name
+      : model.encoder
+        ? "Encoder–decoder"
+        : "Decoder stack";
   updateMeta();
   $("#map")
     .querySelectorAll("button")
@@ -850,7 +877,7 @@ function dismissMap(restore = true) {
       : [1, 2, 3, 4, 5, 6, 7, 9, 10].includes(selected)
         ? selected
         : 0;
-    world.gates(instrument, gateLayer);
+    world.gates(projected ? 13 : instrument, gateLayer);
     world.expand(bank);
     world.fly(departure.target, departure.offset);
     $("#crumb").focus({ preventScroll: true });
@@ -914,6 +941,7 @@ function close() {
   world.selectEdge(bank, solo);
   tour.end();
   $("aside").hidden = true;
+  if (projected) wall.refresh();
   if (current) {
     current = null;
     world.highlight(null);
@@ -937,7 +965,7 @@ $("#minus").onclick = () => zoom(1.3);
 $("#help").onclick = () =>
   panel(
     "Flight controls",
-    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the colored timeline to inspect a stage. The arrows step by operation. Set a playback speed between 0.1× and 2×. Select a moving token or Values to freeze the current vector. Use brackets to step through the math. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>M opens the flight map. Use arrows to choose a destination or its records. Brackets select the block. Gamepad X opens the map. Select with the D-pad and A.</p><p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close.</p><p>H hides the controls. Press H again or use the corner button to bring them back. In this view F toggles fullscreen on supported browsers. On a gamepad use View or Select.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Select Compare weights at Output to switch between initial and trained predictions. Select Sampled to explore the random draw.</p><p>Toy decoder · 16 channels · 16-token context · word and punctuation tokens.</p>",
+    "Fly through follows a token lane for a full pass. R starts a ride. Pause or drag the colored timeline to inspect a stage. The arrows step by operation. Set a playback speed between 0.1× and 2×. Select a moving token or Values to freeze the current vector. Use brackets to step through the math. Drag the scene to take control and orbit. Right-drag or use two fingers to pan. Click a diamond for its full record, or the machinery to inspect tensors.<p>M opens the flight map. Use arrows to choose a destination or its records. Brackets select the block. Gamepad X opens the map. Select with the D-pad and A.</p><p>WASD flies. Q and E move down and up. Arrow keys orbit. Brackets switch stages. Home resets. Press / to search, T for a tour, I to inspect or Esc to close. At Output, Logits opens the projection wall. Choose a word and channel or use the D-pad. Press Z to zoom on the term or fit the wall.</p><p>H hides the controls. Press H again or use the corner button to bring them back. In this view F toggles fullscreen on supported browsers. On a gamepad use View or Select.</p><p>Gamepad sticks fly and orbit. Triggers change elevation. Bumpers change stages. A inspects, B closes, Y tours and Start resets.</p> Scroll or pinch to zoom. Select a stage to fly there. Run a prompt to sample a token. The loop button enables autoregression.<p>Select Compare weights at Output to switch between initial and trained predictions. Select Sampled to explore the random draw.</p><p>Toy decoder · 16 channels · 16-token context · word and punctuation tokens.</p>",
   );
 function refreshComparison() {
   const other = tutor.attach(
@@ -974,6 +1002,14 @@ function showComparison() {
   refreshComparison();
 }
 $("#contrast").onclick = showComparison;
+$("#project").onclick = () => {
+  if (projected) navigate(8);
+  else {
+    close();
+    go(8, false, null, null, "logits");
+    history.pushState(null, "", "#flight/8/logits");
+  }
+};
 $("#settings").onclick = () => {
   panel(
     "Model settings",
@@ -1248,6 +1284,9 @@ const move = navigation(world, {
   step: stepStage,
   map: showMap,
   board: () => destinations,
+  tile: (dx, dy) => {
+    if (projected) wall.step(dx, dy);
+  },
   jump,
 });
 $("#phase").textContent = "●  Ready for input";
@@ -1269,6 +1308,7 @@ window.onresize = () => {
     selectHead(head);
   } else if ([3, 5, 6, 7, 10].includes(selected))
     go(selected, false, V(-9.6 + gateLayer * 7, 0, 0));
+  else if (projected) go(8, false, null, null, "logits");
   else go(selected);
 };
 let presented = false,
@@ -1630,6 +1670,8 @@ const shared = createSharing(() => {
     scale: $("#heightScale").value,
     record: current?.id,
     stage: selected,
+    projected,
+    ...(projected ? wall.link() : {}),
     layer: gateLayer,
     bridge: bridgeView,
     head: selectedLink?.h ?? solo,
@@ -1673,6 +1715,7 @@ function route(instant = false) {
   if (!view) return;
   if (!current) {
     if (bridgeView) setLink(view.query, Math.max(0, view.head), view.key);
+    else if (projected) wall.remember(view);
     else if (selected === 4) selectHead(view.head);
     else if (selected === 1) updateEmbedding(view.query, view.component);
   }
@@ -1683,6 +1726,9 @@ function route(instant = false) {
   }
 }
 function arrive(path, id, block, instant, preserve) {
+  if (path === "flight" && id === "8" && block === "logits")
+    return go(8, instant, null, null, "logits");
+
   if (path === "flight" && ["encoder", "cross", "dual"].includes(id)) {
     if (!model.encoder) {
       cfg.architecture = "Encoder–decoder";
@@ -1820,7 +1866,10 @@ canvas.addEventListener("pointermove", (e) => {
   const hit = !e.buttons && world.pick(e.clientX, e.clientY),
     entry = entries[hit?.entry];
   world.highlight(entry || current);
-  if ($("aside").hidden) world.outline(hit?.rank, hit?.key?.channel);
+  if ($("aside").hidden) {
+    if (projected && (hit?.rank ?? -1) < 0) wall.highlight();
+    else world.outline(hit?.rank, hit?.key?.channel);
+  }
   canvas.style.cursor = hit ? "pointer" : "";
   if (hit) {
     const caption =
@@ -1843,12 +1892,25 @@ canvas.addEventListener("pointermove", (e) => {
   } else showHint(e, null);
 });
 canvas.onpointerleave = () => {
-  if ($("aside").hidden) world.outline();
+  if ($("aside").hidden) projected ? wall.highlight() : world.outline();
   $("#tip").hidden = true;
   world.highlight(current);
 };
 window.addEventListener("keydown", (e) => {
   if ($("#snapshot").open || focus.key(e)) return;
+  if (
+    e.key.toLowerCase() === "z" &&
+    projected &&
+    !tour.active() &&
+    $("aside").hidden &&
+    !e.target.matches("input,select,textarea") &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey
+  ) {
+    if (!e.repeat) $("#focusTerm").click();
+    return;
+  }
   if (e.key === "Escape") {
     if (tour.reading()) {
       tour.back();
@@ -1924,7 +1986,7 @@ $("#inspect").onclick = () => {
         : !selected
           ? "Attention"
           : stages[selected][0],
-    selected === 1 ? component : -1,
+    selected === 1 ? component : projected ? wall.selected() : -1,
   );
 };
 

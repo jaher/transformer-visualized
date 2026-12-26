@@ -1,3 +1,5 @@
+import { elevation, outputDeck } from "./output-deck.mjs";
+import { wallX } from "./projection.mjs";
 import { cellMesh } from "./alloy.mjs";
 import { intersectCell, chamberBase } from "./reactor.mjs";
 import { bridge } from "./bridge.js";
@@ -355,7 +357,7 @@ function normFace(model, layer, { box, hit }, plaque, i, index) {
   );
 }
 
-export function instruments(scene, lens, focus, selection, rise, finish) {
+export function instruments(scene, lens, focus, selection, rise, finish, mask) {
   const materials = [
     new T.MeshStandardMaterial({
       metalness: 0.56,
@@ -397,8 +399,8 @@ export function instruments(scene, lens, focus, selection, rise, finish) {
   }
   function build() {
     clear();
-    if (![1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12].includes(stage)) return;
-    if (stage >= 11 && !model.encoder) {
+    if (![1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13].includes(stage)) return;
+    if ((stage === 11 || stage === 12) && !model.encoder) {
       stage = 0;
       transition = null;
       focus.set(0, 0, 0);
@@ -408,7 +410,11 @@ export function instruments(scene, lens, focus, selection, rise, finish) {
     object.userData.instrument = stage;
     object.userData.narrow = innerWidth / innerHeight < 0.76;
     object.rotation.y = stage >= 4 ? 0 : -Math.PI / 2;
-    if (stage >= 11) {
+    if (stage === 13) {
+      object.rotation.y = -Math.PI / 2;
+      object.position.set(wallX, elevation, 0);
+      object.add(mask.build(model, true));
+    } else if (stage >= 11) {
       object.position.set(-7.94 + 7 * layer, 8.35, stage === 11 ? -11 : -5.77);
       object.rotation.y = -Math.PI / 2;
     } else if (stage === 1) object.position.set(-13, 0.862, 0);
@@ -426,7 +432,8 @@ export function instruments(scene, lens, focus, selection, rise, finish) {
     const tool = hardware(finish);
     atlas ??= lettering(512);
     atlas.begin();
-    if (stage >= 11)
+    if (stage === 13) outputDeck(model, tool, atlas.plaque);
+    else if (stage >= 11)
       bridge(
         model,
         layer,
@@ -468,7 +475,7 @@ export function instruments(scene, lens, focus, selection, rise, finish) {
     draw(amount);
   }
   function set(next, bank = 0, instant = false) {
-    if (![1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12].includes(next)) next = 0;
+    if (![1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13].includes(next)) next = 0;
     const narrow = innerWidth / innerHeight < 0.76;
     const change =
       stage !== next ||

@@ -3242,3 +3242,149 @@ body.clear
     monospace;
   font-variant-numeric: tabular-nums;
 }
+#outputs {
+  display: flex;
+  grid-column: 1/-1;
+  gap: 5px;
+  align-items: center;
+  margin-top: 6px;
+}
+#outputs button {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  padding: 0 3px;
+  height: 30px;
+  font-size: 12px;
+  margin: 0;
+}
+#outputs #project {
+  color: #ffce83;
+  border-color: #77552e;
+  background: #332615ad;
+}
+#outputs #project:hover {
+  background: #5a3e1b;
+}
+#outputs #contrast:hover {
+  background: #182744;
+}
+@media (max-width: 900px) {
+  #outputs {
+    margin-top: 0;
+  }
+}
+@media (max-height: 680px) and (max-width: 600px) {
+  #prediction {
+    grid-template-columns: minmax(68px, 1fr) 88px minmax(116px, 0.92fr);
+  }
+  #outputs {
+    grid-column: auto;
+    gap: 3px;
+  }
+  #outputs button {
+    font-size: 11px;
+  }
+  #prediction #contrast {
+    font-size: 11px;
+    flex: 1.22;
+  }
+  #prediction label[for="heightScale"] {
+    font-size: 10px;
+  }
+}
+
+.projecting #prediction :is(label, #contrast, #leaders) {
+  display: none;
+}
+#projector {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 59px;
+  gap: 5px;
+  grid-column: 1/-1;
+}
+#projector select {
+  font-size: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 3px;
+  height: 34px;
+}
+#projector button {
+  padding: 0 6px;
+  height: 34px;
+  grid-column: 1/-1;
+  font:
+    13px ui-monospace,
+    monospace;
+  color: var(--mint);
+}
+#outputs #focusTerm {
+  color: #adefff;
+}
+.projecting #prediction {
+  padding: 9px;
+}
+@media (max-width: 900px) and (min-height: 681px),
+  (max-width: 600px) and (min-height: 461px) {
+  .projecting #prediction {
+    display: grid;
+    gap: 6px;
+    grid-template-columns: 1fr 80px;
+    width: min(96%, 425px);
+  }
+  .projecting #projector {
+    grid-template-columns: minmax(88px, 1fr) 64px 108px;
+  }
+  .projecting #inspectTerm {
+    grid-column: auto;
+  }
+}
+@media (max-height: 680px) and (max-width: 600px) {
+  #prediction:not(:has(#projector:not([hidden]))) {
+    grid-template-columns: 1fr 50px 122px;
+  }
+  #prediction label[for="heightScale"] span {
+    display: none;
+  }
+  #prediction:not(:has(#projector:not([hidden])))
+    label[for="heightScale"]
+    select {
+    width: 50px;
+  }
+}
+@media (max-height: 460px) and (max-width: 600px) {
+  body:has(#prediction:not([hidden])):not(:has(aside:not([hidden]))) #mini {
+    display: none;
+  }
+  #prediction:not(:has(#projector:not([hidden]))) {
+    width: calc(100% - 104px);
+    padding: 5px 8px;
+  }
+  .projecting #prediction {
+    display: block;
+    top: 72px;
+    left: auto;
+    bottom: auto;
+    right: 50px;
+    transform: none;
+    width: 145px;
+    padding: 6px;
+  }
+  .projecting #projector {
+    grid-template-columns: minmax(0, 1fr) 53px;
+  }
+  .projecting #outputs {
+    margin-top: 4px;
+  }
+  .projecting #hud {
+    display: none;
+  }
+  .projecting #wallToken {
+    font-size: 11px;
+  }
+}
+.projecting #outputs {
+  grid-column: 1/-1;
+}

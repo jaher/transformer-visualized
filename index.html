@@ -15,7 +15,7 @@
     </script>
     <title>Transformer Atlas</title>
     <link rel="icon" href="assets/logo.svg" />
-    <link rel="stylesheet" href="flight.css?v=unembedding1" />
+    <link rel="stylesheet" href="flight.css?v=rostrum1" />
   </head>
   <body>
     <canvas
@@ -205,7 +205,16 @@
         </select></label
       >
       <div id="leaders"></div>
-      <button id="contrast">Compare<span> weights</span> ↗</button>
+      <div id="projector" hidden>
+        <select id="wallToken" aria-label="Word by logit rank"></select>
+        <select id="wallChannel" aria-label="State channel"></select>
+        <button id="inspectTerm">Inspect</button>
+      </div>
+      <div id="outputs">
+        <button id="focusTerm" aria-label="Zoom on selected term" hidden>Zoom</button>
+        <button id="project" title="Inspect the projection wall">Logits</button>
+        <button id="contrast" title="Compare weights">Compare ↗</button>
+      </div>
     </section>
     <aside hidden>
       <div class="row">
@@ -313,6 +322,6 @@
       <div id="linkLine"><input id="snapshotUrl" readonly aria-label="View link"><button id="copyView" class="primary">Copy link</button></div>
       <p id="linkStatus" role="status"></p>
     </dialog>
-    <script type="module" src="assets/flight.js?v=unembedding1"></script>
+    <script type="module" src="assets/flight.js?v=rostrum1"></script>
   </body>
 </html>

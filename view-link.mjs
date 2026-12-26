@@ -13,8 +13,9 @@ export const choices = {
 };
 const layers = [3, 4, 5, 6, 7, 10];
 const beams = ["Auto", "All queries", "Last query"];
-function locationFor({ record, stage, layer, bridge, cfg }) {
+function locationFor({ record, stage, layer, bridge, cfg, projected }) {
   if (record) return "node/" + record;
+  if (projected && stage === 8) return "flight/8/logits";
   if (bridge) return "flight/" + bridge + "/" + (layer + 1);
   if (stage === 0 && cfg.architecture === choices.architecture[1])
     return "flight/dual";
@@ -40,6 +41,11 @@ export function encodeView(state, withText = false, withAngle = false) {
   if (scale === "Linear") params.set("height", "Linear");
   if (scope !== "Auto" && beams.includes(scope)) params.set("beams", scope);
   if (!record) {
+    if (state.projected && state.wall) {
+      params.set("rank", state.wall.rank + 1);
+      params.set("c", state.wall.channel + 1);
+      if (state.zoom) params.set("zoom", "1");
+    }
     if ((bridge || stage === 4) && head >= 0) params.set("h", head + 1);
     if ((bridge || stage === 1) && query >= 0) params.set("q", query + 1);
     if (bridge && key >= 0) params.set("k", key + 1);
@@ -103,6 +109,8 @@ export function decodeView(hash) {
     query: index("q", 16),
     key: index("k", 16),
     component: Math.max(0, index("c", 16)),
+    rank: index("rank", 19),
+    zoom: params.get("zoom") === "1",
     scope: beams.includes(params.get("beams")) ? params.get("beams") : "Auto",
     scale: params.get("height") === "Linear" ? "Linear" : "Root",
     angle: camera(params.get("pose")),

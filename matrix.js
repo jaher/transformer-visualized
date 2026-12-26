@@ -4,18 +4,25 @@ import * as T from "three";
 // Keep all four softmax matrices on the GPU. The selected head determines
 // which component of the per-cell attribute to read, including the mask.
 export function masks(selection) {
+  const active = new T.Vector2(-1, -1);
   const material = new T.ShaderMaterial({
     side: T.DoubleSide,
-    uniforms: { selection: { value: selection } },
+    uniforms: {
+      selection: { value: selection },
+      activeTile: { value: active },
+    },
     vertexShader: `
-      uniform vec3 selection;
+      uniform vec3 selection; uniform vec2 activeTile;
       attribute vec3 cell;
       attribute vec4 weights;
       varying vec3 tint;
-      varying vec4 dial;
+      varying vec4 dial; varying float hot;
       void main(){
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        hot=0.;
         if(cell.z<0.){
+          if(activeTile.x==cell.y)hot=(activeTile.y==cell.x?1.:.33);
+          else if(activeTile.y==cell.x && activeTile.x>=0.)hot=.15;
           tint=weights.x<0.?vec3(.554,.251,1.):vec3(1.,.525,.106);
           if(weights.x==0.)tint=vec3(.19,.315,.47);
           dial=vec4(weights.zw,weights.x,weights.y);
@@ -34,7 +41,7 @@ export function masks(selection) {
       }`,
     fragmentShader: `
       varying vec3 tint;
-      varying vec4 dial;
+      varying vec4 dial; varying float hot;
       float ink(float x,float r,float w){
         return 1.-smoothstep(r-w,r+w,x);
       }
@@ -45,7 +52,7 @@ export function masks(selection) {
         float w=clamp(length(fwidth(p))*.52,.001,.8);
         float detail=1.-smoothstep(.095,.344,w);
         float value=abs(dial.z);
-        vec3 base=tint*(.067+.696*sqrt(value));
+        vec3 base=tint*(.067+.696*sqrt(value))+hot*vec3(.26,.51,.43);
         if(detail<.001){gl_FragColor=vec4(base,1.);return;}
         float r=length(p);
         vec2 corners=max(a-.824,0.);
@@ -68,37 +75,43 @@ export function masks(selection) {
         if(dial.z==0.)line=abs(r-.196)-.048;
         color+=tint*ink(line,0.,w)*(.61+.52*value);
         color+=tint*ink(abs(max(a.x-.843,a.y-.83)),.028,w)*step(.803,min(a.x,a.y));
+        color+=hot*(.08+ink(abs(border-.127),.049,w))*vec3(.52,.96,.88);
         gl_FragColor=vec4(mix(base,color,detail),1.);
       }`,
   });
   let matrices;
-  function build(model) {
+  function build(model, raised = false) {
     const positions = [],
       cells = [],
       values = [],
       indices = [];
     matrices = model.layers.map((layer) => layer.rows);
-    matrices.forEach((rows, l) => {
-      const pitch = 1.47 / rows.length;
-      rows.forEach(({ heads }, i) =>
-        heads[0].weights.forEach((_, j) => {
-          const x = -9.6 + 7 * l + 1.84 + pitch * (j - (rows.length - 1) / 2);
-          const y = 2.01 - pitch * (i - (rows.length - 1) / 2);
-          const k = positions.length / 3;
-          for (const [u, v] of [
-            [-1, -1],
-            [1, -1],
-            [1, 1],
-            [-1, 1],
-          ]) {
-            positions.push(x + u * 0.405 * pitch, y + v * 0.405 * pitch, 3.55);
-            cells.push(i, j, l);
-            values.push(...heads.map((head) => head.weights[j]));
-          }
-          indices.push(k, k + 1, k + 2, k, k + 2, k + 3);
-        }),
-      );
-    });
+    if (!raised)
+      matrices.forEach((rows, l) => {
+        const pitch = 1.47 / rows.length;
+        rows.forEach(({ heads }, i) =>
+          heads[0].weights.forEach((_, j) => {
+            const x = -9.6 + 7 * l + 1.84 + pitch * (j - (rows.length - 1) / 2);
+            const y = 2.01 - pitch * (i - (rows.length - 1) / 2);
+            const k = positions.length / 3;
+            for (const [u, v] of [
+              [-1, -1],
+              [1, -1],
+              [1, 1],
+              [-1, 1],
+            ]) {
+              positions.push(
+                x + u * 0.405 * pitch,
+                y + v * 0.405 * pitch,
+                3.55,
+              );
+              cells.push(i, j, l);
+              values.push(...heads.map((head) => head.weights[j]));
+            }
+            indices.push(k, k + 1, k + 2, k, k + 2, k + 3);
+          }),
+        );
+      });
     // The output wall uses one quad per cell instead of six cube faces.
     // The spare vertex attributes carry per-corner coordinates and sign.
     for (const { rank, d, value, y, z, fraction, threshold } of signedTiles(
@@ -111,7 +124,8 @@ export function masks(selection) {
         [1, 1],
         [-1, 1],
       ]) {
-        positions.push(wallX, y + v * 0.132, z + u * 0.132);
+        if (raised) positions.push(z + u * 0.132, y + v * 0.132, 0.061);
+        else positions.push(wallX, y + v * 0.132, z + u * 0.132);
         cells.push(d, rank, -1);
         values.push(Math.sign(value) * fraction, threshold, u, v);
       }
@@ -154,5 +168,5 @@ export function masks(selection) {
         (weight ? (weight * 100).toFixed(2) + "%" : "Masked"),
     };
   }
-  return { build, cellAt };
+  return { build, cellAt, mark: (rank, channel) => active.set(rank, channel) };
 }

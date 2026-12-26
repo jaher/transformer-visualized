@@ -166,6 +166,10 @@ In [Output](https://jaher.github.io/transformer-visualized/#flight/8), point at 
 
 Fly to either side of the projection wall at the end of the decoder. Its 19 columns run from the most to the least likely word as seen from the input side. Channel 1 is at the bottom. Each light shows one final normalized component multiplied by the corresponding unembedding weight. The illuminated fraction of its ring measures the absolute product relative to the largest of all 304 products. Tap a light to see both factors, or choose a different channel in the inspector. **Stable softmax** shows the common maximum subtracted after temperature scaling, the selected exponential and the sum across the vocabulary.
 
+Select **Logits** at Output to [lift the whole wall above the stack](https://jaher.github.io/transformer-visualized/#flight/8/logits). Word ranks run along the bottom. The bars above the columns show each signed logit, and the marks on the right show the final normalized vector. The word and channel selectors move the outline. Select the number beside them to open its calculation.
+
+**Zoom** or **Z** flies toward that term. Use the D-pad to move left and right between words, up and down between channels. Select **Fit wall** to see all the products again, or **Skyline** to return to probabilities. Shared views save the rank, channel and zoom setting. The ranked word can change when the prompt changes.
+
 ## The demonstration model
 
 Select **Model → Encoder–decoder** or [open both stacks](https://jaher.github.io/transformer-visualized/#flight/dual). Enter a separate source and choose **Encode source**. Three bidirectional encoder blocks feed each decoder block through full four-head cross-attention between self-attention and the MLP. The source and projected memory are reused on prefix extension. The storage readout covers decoder self-attention only. The overview follows the first and last source queries through self-attention and the final target query through cross-attention. In close-up you can inspect any pair.
@@ -260,6 +264,7 @@ node tests/focus.cjs
 node tests/chamber-cells.cjs
 node tests/contribution.cjs
 node tests/projection.cjs
+node tests/wall.cjs
 HEADED=1 ENGINE=firefox RIDE=1 node tests/profile.cjs http://localhost:8080/ firefox
 HEADED=1 ENGINE=webkit RIDE=1 node tests/profile.cjs http://localhost:8080/ webkit
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual

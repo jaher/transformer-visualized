@@ -160,6 +160,11 @@ export function navigation(world, actions) {
           else results[next]?.focus();
         }
       } else {
+        if (panel.hidden) {
+          const dx = Number(once(15)) - Number(once(14));
+          const dy = Number(once(12)) - Number(once(13));
+          if (dx || dy) actions.tile(dx, dy);
+        }
         if (!panel.hidden) {
           if (panel.querySelector("#packetLane")) {
             const x = Number(once(15)) - Number(once(14));
