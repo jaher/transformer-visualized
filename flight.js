@@ -1,3 +1,4 @@
+import { bankStatus } from "./cache-flow.mjs";
 import { hints } from "./hints.js";
 import { createSharing } from "./share.js";
 import { decodeView, choices } from "./view-link.mjs";
@@ -1315,7 +1316,15 @@ function tick(time) {
       $("#phase").textContent !== trace.step.label
     ) {
       $("#phase").textContent = trace.step.label;
+      $("#readout").toggleAttribute(
+        "data-writing",
+        trace.step.section === "KV cache",
+      );
       $("#readout").textContent = trace.step.readout;
+    }
+    if (trace.step.section === "KV cache") {
+      const text = bankStatus(trace, model);
+      if ($("#readout").textContent !== text) $("#readout").textContent = text;
     }
     presentFrame = trace;
     if (signal) signal(trace, timeline.steps, model);

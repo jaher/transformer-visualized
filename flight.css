@@ -2677,3 +2677,16 @@ body:has(#narrator:not([hidden])) #prediction {
     margin-top: -6px;
   }
 }
+
+@media (max-width: 500px) {
+  #readout[data-writing]:enabled {
+    font-size: 11px;
+    padding-inline: 7px;
+    letter-spacing: -0.2px;
+  }
+  #readout[data-writing]:enabled::before {
+    content: "↗";
+    padding-right: 6px;
+    margin-right: 6px;
+  }
+}

@@ -121,6 +121,10 @@ The brightest beam marks the selected key. Each other head shows its strongest c
 
 At the [KV cache](https://jaher.github.io/transformer-visualized/#flight/5), the four connections at the top show which heads share a KV group. Choose **Dense** or **Paged** to see the allocated slots. Each drawer represents one token and group. Blue lamps show the key, violet lamps the value and amber lamps the low-rank latent in MLA mode. Click a drawer or head to see the corresponding token, vectors, storage and padding. Choose **Block** to fly to another vault.
 
+Run a prompt in the [decoder](https://jaher.github.io/transformer-visualized/#overview). At each Q · KV step, a light advances up the bank under that block. Tap the left or right lamp on a drawer to inspect its key and value pair. Blue and violet brightness comes from the respective vector lengths. The single amber lamp in MLA tracks the compressed vector. The thin mint divider marks a reused token.
+
+Pause or drag the timeline through a write. The byte counter counts whole token records in the current layer, including quantization scales. The denominator includes empty slots in the final page. With the loop enabled, only new rows light up in sequence until the context has to be recomputed. The playback spreads writes out so you can follow them. Its timing is illustrative.
+
 ### Trace a stored scalar
 
 In [Quantization](https://jaher.github.io/transformer-visualized/#flight/10), compare the same prompt with FP32, FP8, INT8 and INT4 KV storage. Each pair of bars compares the projection before storage with the value actually consumed downstream. The default scalar has the largest absolute error in the selected record. Select a pair or bit to read the error, packed byte offset and reconstructed value.
@@ -218,6 +222,7 @@ node tests/composer.cjs
 node tests/share.cjs
 node tests/river.cjs
 node tests/hints.cjs
+node tests/cache-flow.cjs
 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ dual
 SOURCE=16 DENSE=1 DETAIL=flight/dual node tests/profile.cjs http://localhost:8080/ long
 node tests/throughput.cjs http://localhost:8080/

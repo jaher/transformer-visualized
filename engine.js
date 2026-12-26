@@ -1,4 +1,5 @@
 import { diamonds } from "./beacons.mjs";
+import { bankLayout } from "./cache-flow.mjs";
 import { bypass } from "./bypass.js";
 import { railLift } from "./head-view.mjs";
 import { facade } from "./facade.js";
@@ -157,6 +158,7 @@ export function engine(canvas) {
   const frames = portals();
   const orbMat = emitter();
   const light = new T.MeshBasicMaterial();
+  // Compute cool key light and grazing reflections per vertex on CPU WebGL.
   // The light strips and the station faces share one draw on CPU WebGL.
   // Only the station vertices carry normals, since the lamps emit light.
   const indicators = new T.ShaderMaterial({
@@ -547,7 +549,15 @@ export function engine(canvas) {
         0.34,
       );
       plaque(model.cfg.norm, mint, x - 0.24, 2.92, 0, 2.2, 0.24, "left");
-      plaque(model.cfg.precision, blue, x + 1.74, -1.82, 4.49, 1.3, 0.26);
+      plaque(
+        "KV · " + model.cfg.precision,
+        blue,
+        x + 1.74,
+        -1.685,
+        4.49,
+        1.92,
+        0.25,
+      );
       plaque("MASK", mint, x + 1.84, 2.99, 3.57, 1.5, 0.3);
       plaque(model.cfg.mlp, violet, x + 4.88, -3.11, 3.88, 2.4, 0.34);
       for (let b = 0; b < 3; b++)
@@ -579,19 +589,6 @@ export function engine(canvas) {
           : "SwiGLU",
       );
       zone("Residual", l, x + 1.7, 0, 0, 2.94, 0.82, 6.3);
-      zone(
-        "Attention",
-        l,
-        x + 1.45,
-        -2.36,
-        3.98,
-        2.7,
-        1.9,
-        0.64,
-        0,
-        n - 1,
-        "KV cache",
-      );
       zone(
         "Attention",
         l,
@@ -658,6 +655,23 @@ export function engine(canvas) {
         });
       }
       const channels = cache[0].latent ? 1 : model.groups;
+      const { depth, pitch } = bankLayout(store);
+      for (let g = 0; g < channels; g++) {
+        const x0 = x + 1.7 + 0.64 * (g - (channels - 1) / 2);
+        const z0 = 3.67 + depth + (store.pages.length > 1 ? 0.15 : 0);
+        for (const side of [-1, 1]) {
+          box(
+            x0 + side * 0.283,
+            -2.47,
+            3.67 + depth * 0.5,
+            0.038,
+            1.31,
+            depth + 0.06,
+            steel,
+          );
+          seed(x0 + side * 0.237, -2.97, z0 + 0.062, -7, pitch, l, mint);
+        }
+      }
       box(x + 1.7, -2.3, 3.57, 2.88, 1.58, 0.11, dark);
       for (const s of [-1, 1])
         led(x + 1.7 + s * 1.42, -2.32, 4.12, 0.04, 1.6, 0.05, blue);
@@ -741,22 +755,46 @@ export function engine(canvas) {
           const v = cache[i].latent || cache[i].K[g];
           const ax = x + 1.7 + 0.64 * (g - (channels - 1) / 2);
           const page = Math.floor(i / store.pageSize);
-          const depth = { 32: 0.54, 8: 0.31, 4: 0.16 }[store.bits];
           const port = 3.67 + depth / 2 + (page % 2) * 0.15;
-          const pitch = 1.13 / Math.max(6, store.pageSize * store.pages.length);
           const level = -2.97 + i * pitch;
-          const tone = cache[i].latent
-            ? violet
-            : [blue, mint, gold][[32, 8, 4].indexOf(store.bits)];
+          const face = port + depth / 2 + 0.012;
           box(ax, level, port, 0.51, pitch * 0.82, depth, steel);
-          led(
+          const lamp = (dx, width, values, color) =>
+            led(
+              ax + dx,
+              level,
+              face,
+              width,
+              pitch * 0.593,
+              0.023,
+              new T.Color(color).multiplyScalar(
+                0.178 + 0.87 * Math.tanh(Math.hypot(...values) / 2),
+              ),
+            );
+          if (cache[i].latent) lamp(0, 0.411, v, gold);
+          else {
+            lamp(-0.109, 0.19, v, "#50d3ff");
+            lamp(0.109, 0.19, cache[i].V[g], "#c787ff");
+          }
+          if (i < model.reuse)
+            led(ax, level, face + 0.017, 0.023, pitch * 0.706, 0.018, mint);
+          zone(
+            "KV cache",
+            l,
             ax,
             level,
-            port + depth / 2 + 0.012,
-            0.42,
-            pitch * 0.6,
-            0.023,
-            new T.Color(tone).multiplyScalar(0.46 + 0.34 * Math.tanh(v[0])),
+            face,
+            0.507,
+            pitch * 0.994,
+            0.053,
+            cache[i].latent ? 0 : (g * 4) / model.groups,
+            i,
+            (cache[i].latent ? "Latent" : "KV " + (g + 1)) +
+              " · T" +
+              (i + 1) +
+              " · P" +
+              (page + 1) +
+              (i < model.reuse ? " · Reused" : ""),
           );
           if (model.cfg.layout === "Paged" && i % 4 === 0)
             led(
@@ -955,7 +993,7 @@ export function engine(canvas) {
       traces.finish(software ? clippers : null),
       mask.build(model),
     );
-    lens.load(seeds, model.tokens.length, model.encoder);
+    lens.load(seeds, model.tokens.length, model.encoder, model.layers[0].store);
     gates.load(model);
   }
   const pointer = new T.Raycaster();

@@ -1103,3 +1103,36 @@ The two-stack table uses the first encoder flight release as a benchmark. The ca
 | Shared indicators | 52.18, 54.72, 51.51 | 52.18 | 233.30, 166.60, 166.70 | 16.80, 16.80, 16.80 |
 
 The 95th percentile in these six runs stayed between 16.7 and 16.8 ms. The new median was 2.89 FPS lower, with a 233.3 ms stall in one run. Station culling reduces submitted work and the measured cold launch time. First-motion latency remains a separate issue.
+
+## Projection and reuse in the decoder vault
+
+Each attention bank now shows the two halves of each stored pair, one compressed record for MLA, or a thin mint divider on a reused row. The playback shader reads a three-element count of rows already filled, including partial progress through the current row. The byte count only advances after a whole row is complete. This changes the existing emissive batch and particle buffer. It needs no separate render target.
+
+The CPU checks cover 416 fresh and incremental passes with 6,240 staged writes. A browser test reads the counts used by WebGL during playback and checks 16 drawer taps. At the same magnification, compare the first bank from the same front angle with the profile argument below.
+
+```sh
+DETAIL="flight/0?view=1&pose=-7.9,-2.47,4.03,-1.12,0.525,5.7" node tests/profile.cjs http://localhost:8080/ vault
+```
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 59.6 | 2 | 2 | 30.39 |
+| Desktop zoom | 43.5 | 10.1 | 11581 | 8.62 |
+| Desktop inside | 48.8 | 17 | 15568 | 11.29 |
+| Fold overview | 59.9 | 2 | 2 | 11.56 |
+| Fold zoom | 56 | 9.8 | 9808 | 6.47 |
+| Fold inside | 57 | 18 | 10924 | 10.1 |
+
+| Build and prompt | View | FPS | Draws | Triangles | Texture MiB |
+|---|---|---:|---:|---:|---:|
+| Original, 5 | Desktop detail | 59.9 | 2 | 2 | 30.39 |
+| Original, 5 | Desktop zoom | 49.5 | 9.3 | 5359 | 8.62 |
+| Original, 5 | Fold detail | 59.9 | 2 | 2 | 11.56 |
+| Original, 5 | Fold zoom | 59.9 | 9.2 | 2589 | 6.47 |
+| Animated vault, 5 | Desktop detail | 60 | 2 | 2 | 30.39 |
+| Animated vault, 5 | Desktop zoom | 57 | 8.8 | 5104 | 8.62 |
+| Animated vault, 5 | Fold detail | 60 | 2 | 2 | 11.56 |
+| Animated vault, 5 | Fold zoom | 60 | 9.2 | 2599 | 6.47 |
+
+
+The four close views stayed near 60 FPS after settling. The vault close-up zoom increased from 49.5 to 57 desktop FPS in this run, with the number of submitted faces depending on the pose when sampled. The wider zoom and ride regressed to 43.5 and 48.8 desktop FPS. The interior test submitted fewer triangles and the adaptive software preview ended at 591 × 369. First-motion stalls and the loss of fine detail at that resolution are still visible. These single profiles use real browser time. The functional test for the progress indicator uses a controlled clock.

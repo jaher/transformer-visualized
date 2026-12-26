@@ -1,3 +1,4 @@
+import { bankLayout, recordsAt } from "./cache-flow.mjs";
 import { bypassShader } from "./junctions.mjs";
 import { releaseGraphics } from "./recovery.js";
 import { reflection } from "./mirror.mjs";
@@ -47,6 +48,9 @@ export function optics(
     pixel: { value: new T.Vector2() },
     clock: { value: 0 },
     sweep: { value: -60 },
+    fillKV: { value: new T.Vector3() },
+    addressing: { value: new T.Vector3() },
+    projecting: { value: -1 },
     addAt: { value: -100 },
     plane: { value: 0 },
     eye: { value: camera.matrixWorld },
@@ -73,7 +77,7 @@ export function optics(
             worldRay=mat3(eye)*dir;
             gl_Position=vec4(position.xy,0.,1.);
           }`,
-        fragmentShader: `varying vec2 v; varying vec3 worldRay; uniform sampler2D source,depthMap,bloom,still;uniform float focus,clock,sweep,plane;uniform vec3 rise,focal,district,districtSize;uniform vec2 pixel,reading;uniform mat4 eye,projectInv;
+        fragmentShader: `varying vec2 v; varying vec3 worldRay; uniform sampler2D source,depthMap,bloom,still;uniform float focus,clock,sweep,plane;uniform vec3 rise,focal,district,districtSize;uniform vec2 pixel,reading;uniform vec3 fillKV,addressing;uniform mat4 eye,projectInv;
 float linearDepth(float d){return .09*180./(180.-d*(180.-.09));}
 float spot(vec3 p){
  if(districtSize.x>0.){
@@ -119,6 +123,19 @@ return factor*(1.-focal.y*(1.-local)*.95);}
  float inMachine=corridor*(1.-smoothstep(15.97,16.03,abs(p.x)))*(1.-smoothstep(5.97,6.03,abs(p.y)));
  c*=1.-.44*inMachine*smoothstep(.7,2.,p.x-sweep);
  c+=energy*(.5*c+vec3(.085,.19,.21));
+ // A drawer stays dark until its K/V record is deposited. Limit the
+ // effect to the three memory faces, excluding the header and page rails.
+ if(p.z>3.66 && p.z<4.41 && p.y> -3.07 && p.y < -1.87){
+    int bank=int(clamp(floor((p.x+11.4)/7.),0.,2.));
+    vec2 local=vec2((p.x+7.9-float(bank)*7.)/.64+.5*(addressing.z-1.),(p.y+2.97)/addressing.x);
+    vec2 cell=floor(local+.5);
+    float row=cell.y;
+    if(cell.x>=0.&&cell.x<addressing.z&&row>=0.&&row<addressing.y&&all(lessThan(abs(cell-local),vec2(.412,.45)))){
+      float amount=clamp(fillKV[bank]-row,0.,1.);
+      c=mix(c*.216+vec3(.001,.007,.02),c,amount);
+      c+=vec3(.27,.41,.32)*amount*(1.-amount)*3.;
+    }
+ }
  }
 `;
   const preview = pass(`
@@ -157,10 +174,15 @@ return factor*(1.-focal.y*(1.-local)*.95);}
     depthTest: false,
     blending: T.AdditiveBlending,
     vertexShader: `${bypassShader}
-uniform float clock,sweep,plane,addAt;uniform vec2 resolution;attribute vec4 path;attribute vec3 tint;attribute vec3 edge;uniform vec3 selection,rise,focal;uniform float rowScope;varying vec3 color;
+uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting;uniform vec2 resolution;attribute vec4 path;attribute vec3 tint;attribute vec3 edge;uniform vec3 selection,rise,focal;uniform float rowScope;varying vec3 color;
  void main(){
  vec3 p=position;float phase=fract(clock*path.z+path.w);
- if(path.x==9.){
+ if(path.x==-7.){
+    if(projecting!=path.z) {gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
+    p.y+=path.y*(fillKV[int(path.z)]-.5);
+    phase=.5;
+ }
+ else if(path.x==9.){
   float f=phase*path.y;
   if(f>=1.){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
   p=mix(position,edge,f);phase=.5;
@@ -209,6 +231,7 @@ uniform float clock,sweep,plane,addAt;uniform vec2 resolution;attribute vec4 pat
  color=tint*(.58+1.8*wake)*(.5+.5*sin(3.14159*phase));
  if(path.x>=7.)color*=2.4*focal.y;else if(focal.z!=4.)color*=1.-.92*focal.y;
  if(path.x==6.)color*=1.8;
+ if(path.x==-7.)color*=2.7;
  if(path.x==4.){
    float core=1.-path.y;
    color=mix(tint,vec3(.94,1.,1.),.29*core*core)*core*(.86+wake)*
@@ -280,7 +303,12 @@ uniform float clock,sweep,plane,addAt;uniform vec2 resolution;attribute vec4 pat
     pulses.matrix = object.matrix;
     particles.add(pulses);
   }
-  function load(seeds, tokens, pair) {
+  function load(seeds, tokens, pair, store) {
+    uniforms.addressing.value.set(
+      bankLayout(store).pitch,
+      tokens,
+      Math.max(1, store.width / 8),
+    );
     mirror.reset();
     uniforms.twin.value = pair ? 1 : 0;
     // Extra token geometry reduces the fill budget on software WebGL only.
@@ -376,6 +404,14 @@ uniform float clock,sweep,plane,addAt;uniform vec2 resolution;attribute vec4 pat
     const sweep = progress == null ? -50 : -14 + progress * 28;
     uniforms.sweep.value = sweep;
     uniforms.plane.value = plane;
+    if (trace)
+      uniforms.fillKV.value.set(
+        recordsAt(trace, 0),
+        recordsAt(trace, 1),
+        recordsAt(trace, 2),
+      );
+    uniforms.projecting.value =
+      trace?.step.section === "KV cache" ? trace.step.layer : -1;
     uniforms.addAt.value =
       trace && !trace.step.source && trace.step.section === "Residual"
         ? trace.step.x

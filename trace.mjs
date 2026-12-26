@@ -1,3 +1,4 @@
+import { projectionOffset } from "./cache-flow.mjs";
 import { additions } from "./junctions.mjs";
 // One itinerary drives both the progress strip and the travelling vectors.
 // Only the spatial position interpolates. Values always come from the
@@ -44,7 +45,7 @@ export function sequence(model, source = false) {
       stat(norm, cache.at(-1).pre),
     );
     block(
-      0.79,
+      projectionOffset,
       source ? "Q · K · V" : "Q · KV cache",
       source ? "Encoder" : "KV cache",
       cache.map((c) => c.Q.flat()),
