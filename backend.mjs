@@ -33,7 +33,7 @@ export function motionPressure() {
   return (now, moving) => {
     const gap = previous === null ? 0 : now - previous;
     previous = moving ? now : null;
-    if (!moving || gap < 3 || gap > 240) {
+    if (!moving || gap < 3 || gap > 500) {
       reset();
       return false;
     }

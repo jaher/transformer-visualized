@@ -31,8 +31,14 @@ const playwright = require("playwright"),
     await p.addInitScript(() => {
       const proto = WebGL2RenderingContext.prototype,
         textures = new Map();
-      let draws = 0,
+      let blits = 0,
+        draws = 0,
         tris = 0;
+      const copy = proto.blitFramebuffer;
+      proto.blitFramebuffer = function (...args) {
+        blits++;
+        return copy.apply(this, args);
+      };
       for (const fn of [
         "drawArrays",
         "drawElements",
@@ -119,11 +125,12 @@ const playwright = require("playwright"),
             1048576
           ).toFixed(2),
           resolution: [c.width, c.height],
+          blits: +(blits / framesCount).toFixed(1),
         };
       };
       let framesCount = 0;
       window.mark = () => {
-        draws = tris = 0;
+        draws = tris = blits = 0;
         window.begun = performance.now();
         framesCount = 0;
       };

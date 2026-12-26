@@ -18,10 +18,17 @@ const { chromium } = require("playwright");
       let now = 8000,
         q = [],
         triangles = 0,
+        blits = 0,
         draws = 0;
       Object.defineProperty(performance, "now", { value: () => now });
+      window.present = requestAnimationFrame.bind(window);
       window.requestAnimationFrame = (fn) => q.push(fn);
       const gl = WebGL2RenderingContext.prototype;
+      const copy = gl.blitFramebuffer;
+      gl.blitFramebuffer = function (...args) {
+        blits++;
+        return copy.apply(this, args);
+      };
       for (const name of [
         "drawArrays",
         "drawElements",
@@ -31,6 +38,15 @@ const { chromium } = require("playwright");
         const draw = gl[name];
         gl[name] = function (...args) {
           draws++;
+          if (
+            window.measureSurface &&
+            args[0] === this.TRIANGLES &&
+            args[1] > 300
+          )
+            window.submittedWidth = Math.max(
+              window.submittedWidth,
+              this.getParameter(this.VIEWPORT)[2],
+            );
           if (args[0] === this.TRIANGLES)
             triangles +=
               (args[name.includes("Arrays") ? 2 : 1] *
@@ -39,13 +55,15 @@ const { chromium } = require("playwright");
           return draw.apply(this, args);
         };
       }
-      window.frame = (dt) => {
+      window.frame = (dt, cost = 0) => {
         const batch = q;
         now += dt;
         q = [];
-        triangles = draws = 0;
-        for (const fn of batch) fn(now);
-        return { triangles, draws };
+        triangles = blits = draws = 0;
+        const stamp = now;
+        now += cost;
+        for (const fn of batch) fn(stamp);
+        return { triangles, draws, blits };
       };
     });
     for (const width of [1360, 344]) {
@@ -58,37 +76,90 @@ const { chromium } = require("playwright");
       await p.waitForFunction(
         () => {
           if (document.getElementById("boot").hidden) return true;
-          frame(24);
+          // Simulate expensive browser work during both warm-up frames.
+          frame(24, 3000);
           return false;
         },
         null,
         { polling: 70 },
       );
-      const checks = await p.evaluate(() => {
+      const rates = await p.evaluate(() => {
+        const value = () => document.getElementById("fps").textContent;
+        frame(50);
+        const first = value();
+        for (let i = 1; i < 24; i++) frame(50);
+        const active = value();
+        frame(3100);
+        const stall = value();
+        document.dispatchEvent(new Event("visibilitychange"));
+        frame(17000);
+        const resume = value();
+        for (let i = 0; i < 12; i++) frame(100);
+        return [first, active, stall, resume, value()];
+      });
+      assert.deepEqual(rates, ["", "20 FPS", "<1 FPS", "", "10 FPS"]);
+      const checks = await p.evaluate(async () => {
         const el = (id) => document.getElementById(id);
         const surface = el("world");
         const gl = surface.getContext("webgl2");
         frame(2300);
         frame(290);
         // Perform the same jump at three different distances.
-        return ["plus", "plus", "minus"].map((what) => {
+        const checks = [];
+        const pixels = () => {
+          const { width, height } = surface;
+          const data = new Uint8Array(width * height * 4);
+          gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data);
+          return data;
+        };
+        for (const what of ["plus", "plus", "minus"]) {
           el(what).click();
           const preview = frame(16.67);
           const complete = frame(240);
           for (let i = 0; i < 9; i++) frame(34);
           const still = frame(16.67);
           const { width, height } = surface;
-          return {
+          // The compositor discards the drawing buffer between real
+          // animation callbacks. A synchronous series of draws cannot
+          // detect a clear between presentation and the next overlay.
+          const prior = pixels();
+          await new Promise(present);
+          const next = await new Promise((resolve) =>
+            present(() => {
+              frame(0);
+              resolve(pixels());
+            }),
+          );
+          let diff = 0,
+            bright = 0;
+          for (let i = 0; i < prior.length; i += 4) {
+            for (let j = i; j < i + 3; j++)
+              diff += Math.abs(prior[j] - next[j]);
+            if (next[i + 1] > 115) bright++;
+          }
+          checks.push({
+            bright: bright / (width * height),
+            delta: diff / (width * height * 3),
             preview,
             complete,
             still,
             width,
             height,
             err: gl.getError(),
-          };
-        });
+          });
+        }
+        return checks;
       });
-      for (const { preview, complete, still, err, width: w } of checks) {
+      for (const {
+        preview,
+        complete,
+        still,
+        err,
+        width: w,
+        delta,
+        bright,
+      } of checks) {
+        assert(delta < 1 && bright > 0.004, JSON.stringify({ delta, bright }));
         assert.equal(err, 0);
         assert.equal(w, width);
         assert(complete.triangles > 22000, JSON.stringify(complete));
@@ -96,10 +167,58 @@ const { chromium } = require("playwright");
           preview.triangles < complete.triangles * 0.93,
           JSON.stringify(checks),
         );
-        assert.deepEqual(still, { triangles: 2, draws: 2 });
+        // This suite forces SwiftShader. A settled frame must copy the
+        // original color image once and submit only the moving points.
+        assert.deepEqual(still, { triangles: 0, draws: 1, blits: 1 });
+        assert.equal(preview.blits, 0);
       }
+      await p.emulateMedia({ reducedMotion: "reduce" });
+      const sweep = await p.evaluate(() => {
+        const surface = document.getElementById("world");
+        window.measureSurface = true;
+        const widths = [];
+        for (let i = 0; i < 14; i++) {
+          window.submittedWidth = 0;
+          surface.dispatchEvent(
+            new WheelEvent("wheel", {
+              deltaY: i % 2 ? 18 : -18,
+              clientX: innerWidth / 2,
+              clientY: innerHeight / 2,
+              cancelable: true,
+            }),
+          );
+          frame(125);
+          widths.push(window.submittedWidth);
+        }
+        // Jump directly to alternating stations at the same slow rate.
+        // Their labels need the normal preview budget even after a
+        // sustained, slow wheel movement has reduced the motion scale.
+        const cuts = [];
+        for (let i = 0; i < 16; i++) {
+          window.submittedWidth = 0;
+          history.replaceState(null, "", i % 2 ? "#flight/1" : "#flight/3");
+          window.onhashchange();
+          frame(125);
+          cuts.push(window.submittedWidth);
+        }
+        window.measureSurface = false;
+        frame(300);
+        for (let i = 0; i < 9; i++) frame(34);
+        return { widths, cuts, settled: surface.width };
+      });
+      assert(sweep.widths.every((n) => n > 0));
+      assert(sweep.widths[12] < sweep.widths[0] * 0.79, JSON.stringify(sweep));
+      assert(
+        sweep.cuts.every((n) => n === sweep.widths[0]),
+        JSON.stringify(sweep),
+      );
+      assert.equal(sweep.settled, width);
+      await p.emulateMedia({ reducedMotion: "no-preference" });
+      console.log("125 ms frames", sweep);
       console.log(
         width,
+        "maximum image delta after a real present",
+        Math.max(...checks.map((x) => x.delta)),
         "preview and full triangle counts",
         checks.map((x) => [x.preview.triangles, x.complete.triangles]),
       );

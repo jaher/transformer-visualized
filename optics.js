@@ -376,6 +376,7 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
     software,
     trace,
     receipt,
+    jumped,
   ) {
     carry(receive(receipt) ?? trace);
     uniforms.inPass.value = trace ? 1 : 0;
@@ -394,7 +395,7 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
     if (adaptive)
       quality = adaptiveQuality.observe(
         time - previous,
-        changed && wasMoving,
+        changed && wasMoving && !jumped && !cut && !document.hidden,
         software,
       );
     previous = time;
@@ -408,10 +409,12 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
     renderer.getSize(viewport);
     const area = viewport.x * viewport.y * density * density;
     const fast = moving && quality < 0.8;
+    const requested =
+      jumped && adaptive && software ? Math.max(quality, 0.58) : quality;
     const motionScale =
-      adaptive && quality < 0.62
-        ? Math.min(quality, Math.max(0.38, Math.sqrt(motionBudget / area)))
-        : quality;
+      adaptive && requested < 0.62
+        ? Math.min(requested, Math.max(0.38, Math.sqrt(motionBudget / area)))
+        : requested;
     // On large software-rendered frames, present the moving preview
     // directly and leave bilinear scaling to the browser compositor.
     const direct = fast && adaptive && software && area > 560000;
@@ -488,7 +491,38 @@ uniform vec3 fillKV; uniform float clock,sweep,plane,addAt,projecting,inPass;uni
     }
     if (fast && !direct) uniforms.sweep.value = -50;
     uniforms.clock.value = (trace?.elapsed ?? time) * 0.001;
-    renderer.render(direct ? preview : playback, camera);
+    if (
+      software &&
+      !moving &&
+      sweep <= -40 &&
+      uniforms.blend.value === 1 &&
+      film.width === res.x &&
+      film.height === res.y
+    ) {
+      // An idle frame has no color transform. Use the driver copy path
+      // instead of dispatching a fragment for every background pixel.
+      const gl = renderer.getContext();
+      // Start a fresh back buffer before copying. With
+      // preserveDrawingBuffer off, Chromium can otherwise defer the
+      // implicit post-compositor clear until the first particle draw.
+      renderer.clear(true, false, false);
+      renderer.setRenderTarget(film);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      gl.blitFramebuffer(
+        0,
+        0,
+        res.x,
+        res.y,
+        0,
+        0,
+        res.x,
+        res.y,
+        gl.COLOR_BUFFER_BIT,
+        gl.NEAREST,
+      );
+      // Rebind both targets through Three so its state cache stays in sync.
+      renderer.setRenderTarget(null);
+    } else renderer.render(direct ? preview : playback, camera);
     uniforms.sweep.value = sweep;
     renderer.autoClear = false;
     renderer.render(particles, camera);

@@ -75,6 +75,7 @@ export function engine(canvas) {
   scene.add(new T.Points(starGeo, starlight()));
   const surface = floor(scene);
   let motion,
+    jumped = false,
     renderMode = "Auto";
   // Move the optical center into the unobstructed part of the viewport.
   // The orbit target and world-space ray casting remain in scene coordinates.
@@ -168,6 +169,10 @@ export function engine(canvas) {
     if (instant || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       camera.position.copy(target).add(offset);
       controls.target.copy(target);
+      // An immediate destination change is independent of the previous
+      // frame. Repeated reduced-motion cuts give no timing evidence
+      // about how quickly the adapter can draw a continuous flight.
+      jumped = true;
       motion = null;
       controls.update();
     }
@@ -1179,7 +1184,7 @@ export function engine(canvas) {
       const active =
         time < movingUntil && renderMode === "Auto" && !document.hidden;
       previousView.copy(camera.matrixWorld);
-      if (pressure(time, active)) {
+      if (pressure(time, active && !jumped)) {
         software = true;
         lens.quality(0.58);
       }
@@ -1199,7 +1204,9 @@ export function engine(canvas) {
       software,
       trace,
       receipt,
+      jumped,
     );
+    jumped = false;
   }
   return {
     interrupt() {

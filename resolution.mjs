@@ -22,11 +22,12 @@ export function density(width, height, dpr, mode, software, sizeLimit) {
 export function motionQuality() {
   let samples = 0,
     misses = 0,
+    consecutive = 0,
     comfortable = 0,
     requested = 1,
     quality = 1;
   function clear() {
-    samples = misses = 0;
+    samples = misses = consecutive = 0;
   }
   function reset(value) {
     clear();
@@ -35,7 +36,7 @@ export function motionQuality() {
     return quality;
   }
   function observe(gap, active, software) {
-    if (!active || gap < 3 || gap > 100) {
+    if (!active || gap < 3 || gap > 500) {
       if (comfortable >= 105) {
         quality = Math.min(requested, quality + (software ? 0.045 : 0.095));
         comfortable = 0;
@@ -44,11 +45,14 @@ export function motionQuality() {
       return quality;
     }
     samples++;
+    // A slow software adapter can take longer than 100 ms to draw
+    // every frame. Count sustained misses without waiting 21 frames.
+    consecutive = software && gap >= 48 ? consecutive + 1 : 0;
     if (gap > 22) {
       misses += gap > 40 ? 2 : 1;
       comfortable = Math.max(0, comfortable - 20);
     } else comfortable++;
-    if (samples >= 21) {
+    if (samples >= 21 || consecutive >= 6) {
       if (misses >= 4) {
         const floor = software ? 0.435 : 0.57;
         quality = Math.max(floor, quality * (misses >= 9 ? 0.82 : 0.9));

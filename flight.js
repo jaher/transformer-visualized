@@ -1427,8 +1427,14 @@ window.onresize = () => {
 let presented = false,
   submitted = false;
 let lastCheck = 0,
-  last = performance.now(),
+  last = null,
   count = 0;
+function clearRate() {
+  last = null;
+  count = 0;
+  $("#fps").textContent = "";
+}
+document.addEventListener("visibilitychange", clearRate);
 // Keep the frequently updated HUD out of layout while a pass is moving.
 const progressBar = $("#progress div"),
   scrubber = $("#scrub"),
@@ -1461,7 +1467,7 @@ screenCanvas.addEventListener("webglcontextlost", (event) => {
   world.release();
   $("#boot").firstChild.textContent = "Restoring the 3D view… ";
   $("#boot").hidden = false;
-  $("#fps").textContent = "";
+  clearRate();
 });
 screenCanvas.addEventListener("webglcontextrestored", () => {
   if (lostAt === null) return;
@@ -1619,15 +1625,22 @@ function tick(time) {
     if (restoring) time = keepPose(performance.now());
     restoring = false;
     presented = true;
-    last = time;
-    count = 0;
   } else if (!submitted) submitted = true;
-  else count++;
   lastVisible = time;
-  if (presented && time - last > 1200) {
-    $("#fps").textContent = Math.round((count * 1000) / (time - last)) + " FPS";
-    last = time;
-    count = 0;
+  // A callback timestamp can precede a long shader compile. Measure
+  // completed submissions after reveal and omit time in hidden tabs.
+  if (presented && !document.hidden) {
+    const done = performance.now();
+    if (last === null) last = done;
+    else if (done > last) {
+      count++;
+      if (done - last >= 1200) {
+        const rate = (count * 1000) / (done - last);
+        $("#fps").textContent = (rate < 1 ? "<1" : Math.round(rate)) + " FPS";
+        last = done;
+        count = 0;
+      }
+    }
   }
   requestAnimationFrame(tick);
 }

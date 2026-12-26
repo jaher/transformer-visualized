@@ -1806,3 +1806,33 @@ For a half turn, the browser test reads the view matrix sent to WebGL every 50 m
 | Fold inside | 51.8 | 19.5 | 11062 | 10 |
 
 All 73 local Chromium cases passed, including all 256 station panels. The previous flight samples were 46 and 59 FPS. The revised route shows more of the machine in mid-turn and still misses the 60 FPS target in motion. Each flight covers the same interval of the pass, but time-based camera samples and software renderer load can vary.
+
+## Presenting a settled frame on software WebGL
+
+When the image already matches the canvas and no sweep or blend is active, the renderer can copy the color buffer directly, then draw the animated particles. That replaces a two-triangle background draw with **one framebuffer blit**. The profiler counts these transfers separately. A first version could lose the copied image on the next particle draw because Chromium deferred a clear. The renderer now clears the back buffer before the copy. Six checks across real display frames found a maximum RGB difference of zero. A separate seeded WebGL comparison matched all 32,627,152 pixels in 64 frames at desktop and fold widths.
+
+For a controlled comparison I alternated both builds in one Chromium process, warmed each view and synchronized with a pixel read on each side of a batch. These are five-trial medians for 60 frames each, at 1360 × 850.
+
+| Settled view | Previous ms per frame | New ms per frame | Draws | Blits |
+|---|---:|---:|---:|---:|
+| Overview | 11.468 | 4.298 | 2 → 1 | 0 → 1 |
+| Token entrance | 11.278 | 7.075 | 2 → 1 | 0 → 1 |
+
+These timings measure throughput at rest. Motion, live highlights, resizing and refinement still use shaders. In a heavy concurrent run of the copy prototype, motion samples fell to 7.96, 14.16 and 15.74 FPS. The previous controller discarded gaps over 100 ms. The revised one responds to six consecutive slow software frames and ignores gaps over 500 ms. In a repeatable test at 125 ms intervals the moving surface stepped from 788 to 646 to 591 pixels wide, then returned to 1360. On a 344 px screen the offscreen widths were 200, 164, 150 and 344. All 68 sampled camera and packet states matched.
+
+An early build applied this rule to reduced-motion jumps and dimmed four amber station borders below the 1.6% coverage threshold. The controller now excludes instant jumps and viewport cuts from timing feedback. In each viewport a sequence of 16 jumps immediately after slow wheel movement kept its normal preview width. All 512 station border checks passed without changing the threshold.
+
+I repeated the five-trial comparison on the corrected build with the benchmark and the browser suite assigned separate CPU cores. Median frame time fell from 8.227 to 4.035 ms at rest and 9.993 to 6.705 ms at the entrance. The two sets of absolute times differ with load. Each pair compares identical CPU assignments and viewport sizes.
+
+The HUD now measures submission intervals after the first image. The test delayed the first two frames by three seconds each, then measured 20 FPS, under 1 FPS during a real stall in the visible interval, and 10 FPS on resuming after 17 seconds hidden. These checks control time explicitly. The table below uses the browser clock.
+
+| View | FPS | Draws | Triangles | Texture MiB |
+|---|---:|---:|---:|---:|
+| Desktop overview | 60.2 | 1 | 0 | 30.39 |
+| Desktop zoom | 29.6 | 11.8 | 14308 | 8.62 |
+| Desktop inside | 36.9 | 18.4 | 17075 | 11.29 |
+| Fold overview | 60 | 1 | 0 | 11.56 |
+| Fold zoom | 59.1 | 10.3 | 10712 | 6.47 |
+| Fold inside | 53.7 | 19.5 | 10976 | 10 |
+
+All 73 local Chromium cases passed, including a field comparison for 256 stations. Firefox and WebKit passed the cross-browser sample. The overview takes one additional blit per frame. Zoom and flight take none. In the standard route desktop zoom dropped from 59.3 to 29.6 FPS. I checked the same two builds in two alternating trials of three batches per route, reversing the tab order for the second trial. Each batch contained 72 frames at 788 px wide. Across the six batches the median moving frame time was 22.75 → 22.11 ms for zoom and 32.07 → 30.97 ms for flight. The faster build changed with the trial order. Both submitted 21,067 triangles for zoom and 20,823 for flight. Motion still falls short of 60 FPS on this software renderer.

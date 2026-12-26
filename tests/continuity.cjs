@@ -92,7 +92,13 @@ const assert = require("node:assert/strict");
       const el = (id) => document.getElementById(id);
       const poses = [];
       const proto = WebGL2RenderingContext.prototype;
-      let draws = 0;
+      let blits = 0,
+        draws = 0;
+      const copy = proto.blitFramebuffer;
+      proto.blitFramebuffer = function (...args) {
+        blits++;
+        return copy.apply(this, args);
+      };
       for (const name of [
         "drawArrays",
         "drawArraysInstanced",
@@ -116,13 +122,14 @@ const assert = require("node:assert/strict");
         advance(180);
         advance(360);
         advance(100);
-        draws = 0;
+        blits = draws = 0;
         for (let f = 0; f < 5; f++) advance(20);
         poses.push({
           stop: i + 1,
           title: el("storytitle").textContent,
           width: el("world").width,
           draws: draws / 5,
+          blits: blits / 5,
         });
       }
       return poses;
@@ -130,10 +137,19 @@ const assert = require("node:assert/strict");
     assert.deepEqual(errors, []);
     assert.equal(new Set(stopped.map((s) => s.title)).size >= 8, true);
     assert.deepEqual(
-      stopped.filter((p) => p.width !== 1360 || p.draws < 2 || p.draws > 5),
+      stopped.filter(
+        (p) =>
+          p.width !== 1360 ||
+          p.draws < 1 ||
+          p.blits > 1 ||
+          p.draws + p.blits < 2 ||
+          p.draws + p.blits > 5,
+      ),
       [],
     );
-    console.log("All 18 tour stops returned to 1360px and ≤5 draws per frame.");
+    console.log(
+      "All 18 tour stops returned to 1360px and ≤5 draws and blits combined per frame.",
+    );
   } finally {
     await browser.close();
   }

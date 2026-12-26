@@ -40,3 +40,18 @@ for (const software of [false, true]) {
 console.log(
   "Presentation budgets, slow-frame response, hysteresis and recovery passed",
 );
+
+// The motion controller must still work below 10 FPS. Consecutive
+// misses can reduce the moving preview only, never a settled frame.
+for (const gap of [50, 84, 125, 172, 310, 480]) {
+  const q = motionQuality();
+  q.reset(0.58);
+  for (let i = 0; i < 5; i++) assert.equal(q.observe(gap, true, true), 0.58);
+  assert.equal(q.observe(3500, true, true), 0.58);
+  for (let i = 0; i < 5; i++) assert.equal(q.observe(gap, true, true), 0.58);
+  assert.equal(q.observe(gap, false, true), 0.58);
+  for (let i = 0; i < 5; i++) assert.equal(q.observe(gap, true, true), 0.58);
+  assert(Math.abs(q.observe(gap, true, true) - 0.58 * 0.82) < 1e-8);
+  for (let i = 0; i < 6; i++) q.observe(gap, true, true);
+  assert.equal(q.observe(16, false, true), 0.435);
+}
